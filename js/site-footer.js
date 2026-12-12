@@ -498,7 +498,7 @@
     if (!document.querySelector('link[href*="calculator-mobile-ux.css"]')) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = '/css/calculator-mobile-ux.css?v=' + WM_ASSET_V;
+      link.href = '/css/calculator-mobile-ux.css?v=20261212-estimate-order1';
       document.head.appendChild(link);
     }
 
@@ -516,7 +516,7 @@
       if (needUx) {
         // quote-store owns the estimate state; the UX layer reads it on init.
         ensureQuoteStore(function () {
-          loadScript('/js/calculator-mobile-ux.js?v=20261212-quote-cover1', function () {
+          loadScript('/js/calculator-mobile-ux.js?v=20261212-estimate-order1', function () {
             window.__wmQuoteCartAssetsLoading = false;
           });
         });

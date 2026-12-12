@@ -1215,6 +1215,30 @@ body.grills-product-page .calc-sticky-exact {
  color: #0F172A;
  font-weight: 500;
 }
+
+/* Estimate cards use a single column for the current card wrappers on phones. */
+@media (max-width: 768px) {
+ .cart-item {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: none;
+  gap: 0.35rem;
+ }
+ .cart-item > * { grid-area: auto / 1; min-width: 0; }
+ .cart-item-head { flex-wrap: wrap; }
+ .cart-item-head .cart-item-title { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+ .cart-item-head .cart-item-cat { max-width: 100%; flex-shrink: 1; overflow-wrap: anywhere; }
+ .cart-item-amount { justify-self: end; text-align: right; white-space: normal; overflow-wrap: anywhere; }
+ .cart-item-actions { flex-wrap: wrap; }
+ .cart-detail-row { grid-template-columns: minmax(0, 38%) minmax(0, 1fr); }
+ .cart-detail-row :is(dt, dd) { overflow-wrap: anywhere; }
+}
+.cart-order-note {
+ margin: .42rem 0 0; color: #475569; font-size: .75rem; line-height: 1.35;
+}
+.cart-actions-tax {
+ display: flex; flex-wrap: wrap; justify-content: space-between; gap: .15rem .6rem;
+ margin: 0 0 .5rem; color: #334155; font-size: .75rem;
+}
 .cart-share-row {
  display: grid;
  grid-template-columns: 1fr 1fr;

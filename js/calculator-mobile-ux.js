@@ -2432,12 +2432,46 @@
  scroll.appendChild(body);
  }
 
+ function domesticOrderEstimate (cart) {
+ if (!cart.length || !cart.every(function (it) {
+   var w = it && it.weosWindow;
+   return w && w.basis === 'verified' && w.serviceScope !== 'supply_only' &&
+     Number.isFinite(it.exactAmount) && it.exactAmount > 0;
+ })) return null;
+ var subtotalPaise = cart.reduce(function (sum, it) { return sum + Math.round(it.exactAmount * 100); }, 0);
+ var gstPaise = Math.round(subtotalPaise * .18);
+ return { subtotalPaise: subtotalPaise, gstPaise: gstPaise, totalPaise: subtotalPaise + gstPaise };
+ }
+
+ // This goes to order review, not to the older Razorpay amount contract.
+ function buildOrderReviewText (cart) {
+ var lines = ['WoodenMax order request', 'Please confirm measurements, delivery/installation scope and final payment amount.'];
+ var lead = readLead() || {};
+ var site = [lead.city, lead.pincode].filter(Boolean).join(' · ');
+ lines.push(site ? 'Delivery site: ' + site : 'Delivery PIN / destination: ');
+ cart.forEach(function (it, index) {
+   var specs = (it.details || []).filter(function (r) {
+     return /^(glass|window layout|profile series|exterior finish|finish|insect screen|scope)$/i.test(String(r.label || '').trim());
+   }).map(function (r) { return String(r.value || '').trim(); }).filter(Boolean);
+   lines.push((index + 1) + '. ' + displayProductName(it) + (it.area ? ' · ' + it.area : '') +
+     ' · Qty ' + cartItemQtyLabel(it) + ' · ' + itemAmountLabel(it) + (specs.length ? '\n   ' + specs.join(' · ') : ''));
+ });
+ var total = domesticOrderEstimate(cart);
+ if (total) {
+   lines.push('Subtotal: ' + windowEstimateMoney(total.subtotalPaise / 100));
+   lines.push('GST (18%): ' + windowEstimateMoney(total.gstPaise / 100));
+   lines.push('Estimated total incl. GST (before freight): ' + windowEstimateMoney(total.totalPaise / 100));
+ }
+ return lines.join('\n');
+ }
+
  function buildCartActionsHtml (cart) {
  var total = cartGrandTotal(cart);
  var subExact = total.exact;
  var allMirror = isCartAllMirror(cart);
  var mixed = isCartMixed(cart);
- var mirrorExact = getCartPaymentPlan(cart, 'mirror_full');
+ var canMirrorPay = allMirror && !mixed && !hasWeosWindow(cart) && subExact > 0;
+ var orderEstimate = domesticOrderEstimate(cart);
 
  var html =
  '<div class="cart-actions-bar">' +
@@ -2445,6 +2479,9 @@
  '<span class="cart-actions-summary-label">' + (hasWeosPending(cart) ? 'Estimate subtotal' : 'Subtotal') + ' · ' + cart.length + ' item' + (cart.length === 1 ? '' : 's') + '</span>' +
  '<span class="cart-actions-summary-value">' + (quoteLocalSummary(cart) || fmtINR(subExact + cart.reduce(function (n, it) { return n + itemIndicativeAmount(it); }, 0))) + '</span>' +
  '</div>' +
+ (orderEstimate ? '<div class="cart-actions-tax"><span>GST (18%): ' + escapeHtml(windowEstimateMoney(orderEstimate.gstPaise / 100)) +
+ '</span><strong>Estimated total incl. GST: ' + escapeHtml(windowEstimateMoney(orderEstimate.totalPaise / 100)) +
+ '</strong></div>' : '') +
  '<div class="cart-actions-grid">';
 
  html +=
@@ -2453,15 +2490,17 @@
  '<span>Download PDF</span>' +
  '</button>';
 
- if (allMirror && !mixed) {
+ if (canMirrorPay) {
  html +=
  '<button type="button" class="cart-action-btn cart-action-btn--buy" data-cart-action="book-order" data-pay-choice="mirror_full">' +
  '<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>' +
- '<span>' + escapeHtml(mirrorExact.label) + '</span>' +
+ '<span>Continue to Payment</span>' +
  '</button>' +
  '</div>';
  } else {
- html += '</div>';
+ html += '<button type="button" class="cart-action-btn cart-action-btn--buy" data-cart-action="request-order" aria-describedby="cartOrderReviewNote">' +
+ '<span>Request Order</span></button></div>' +
+ '<p id="cartOrderReviewNote" class="cart-order-note">Final price and delivery are confirmed on WhatsApp before payment.</p>';
  }
 
  html +=
@@ -2544,12 +2583,10 @@
  '</div>';
  });
 
- var total = cartGrandTotal(cart);
- var subExact = total.exact;
+ if (!hasWeosWindow(cart)) {
+ var subExact = cartGrandTotal(cart).exact;
  var freeTransport = subExact >= 1500000;
- var gstMid = hasWeosWindow(cart) ?
- Math.round((subExact + cart.reduce(function (n,it) { return n + itemIndicativeAmount(it); },0)) * 18) / 100
- : Math.round(subExact * 0.18);
+ var gstMid = Math.round(subExact * 0.18);
  var allMirror = isCartAllMirror(cart);
  var mixed = isCartMixed(cart);
 
@@ -2573,7 +2610,7 @@
  '</p>' +
  '</div>';
 
- if (!hasWeosWindow(cart)) html += '<p class="cart-foot-note">' +
+ html += '<p class="cart-foot-note">' +
  (mixed
  ? '<strong>Mixed estimate:</strong> only ₹1,000 booking online — site assessment &amp; BOQ for all items. '
  : (allMirror
@@ -2582,10 +2619,12 @@
  'Receipt + timeline emailed to you &amp; WoodenMax. ' +
  '<a href="/policies/gst-transport-policy" target="_blank" rel="noopener">Policy →</a></p>';
 
- if (hasWeosWindow(cart)) {
- html += '<p class="cart-foot-note">This is a project estimate. Final pricing follows specification and site review.</p>';
- } else {
  html += buildBookSlotFooterHtml();
+ } else {
+ var exports = cart.some(function (it) { return it.weosWindow && it.weosWindow.serviceScope === 'supply_only'; });
+ html += '<p class="cart-foot-note">' + (exports
+   ? 'Export supply only. Freight and destination charges are confirmed separately.'
+   : 'Prices shown are estimates. Freight and final order details are confirmed before payment.') + '</p>';
  }
  body.innerHTML = html;
  }
@@ -4321,6 +4360,10 @@
  if (choice === 'order_full' && isCartAllMirror(cartItems)) choice = 'mirror_full';
  if (choice === 'mirror_full' && !isCartAllMirror(cartItems)) choice = 'order_full';
  openForm('book-order', choice);
+ } else if (action === 'request-order') {
+ var orderCart = readCart();
+ if (orderCart.length) window.open('https://wa.me/917895328080?text=' +
+   encodeURIComponent(buildOrderReviewText(orderCart)), '_blank', 'noopener');
  } else if (action === 'share-whatsapp') {
  shareCartWhatsApp();
  } else if (action === 'share-email') {
