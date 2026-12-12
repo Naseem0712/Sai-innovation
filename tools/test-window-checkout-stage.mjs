@@ -116,3 +116,37 @@ test('Git preview smoke mode exposes only health even with test flags or legacy 
  }
  await worker.scheduled({},env,{waitUntil(){assert.fail('Preview cannot schedule email work');}});
 });
+
+test('75% is rounded once; remainder and manually entered payments never exceed the quote', async () => {
+ const {windowPaymentTerms,windowPayNow}=await import('../worker/window-payment-terms.js');
+ const terms=windowPaymentTerms(1397442);
+ assert.deepEqual(terms,{advancePaise:1048082,beforeDeliveryPaise:349360,advanceDuePaise:1048082,outstandingPaise:1397442});
+ assert.equal(windowPayNow(terms,'advance'),1048082);
+ assert.equal(windowPayNow(terms,'full'),1397442);
+ assert.equal(windowPayNow(terms,'other',500000),500000);
+ assert.equal(windowPaymentTerms(1397442,500000).advanceDuePaise,548082);
+ const afterAdvance=windowPaymentTerms(1397442,1048082);
+ assert.equal(afterAdvance.advanceDuePaise,0);
+ assert.equal(windowPayNow(afterAdvance,'full'),349360);
+ for(const bad of [0,-1,NaN,100.1,1397443,1397441]) {
+  assert.throws(()=>windowPayNow(terms,'other',bad),RangeError);
+ }
+ assert.throws(()=>windowPayNow(terms,'unsupported',500000),RangeError);
+});
+test('test gateway receives only the chosen advance or custom amount calculated from the sealed quote', async () => {
+ const {testWindowPayment}=await import('../worker/window-payment-test.js');
+ const env={...enabled,WINDOW_CHECKOUT_SANDBOX:'1',WINDOW_TEST_RAZORPAY_KEY_ID:'rzp_test_fixture',
+  WINDOW_TEST_RAZORPAY_KEY_SECRET:'synthetic-secret',WINDOW_TEST_CHECKOUT_SIGNING_SECRET:'test-signing-key-'.repeat(3)};
+ const quote=await testWindowPayment('quote',input,env,{priceRequest:pricing()});
+ const verifyRequest=(expected)=>async (_url, opts)=>{
+  assert.equal(JSON.parse(opts.body).amount,expected);
+  return Response.json({id:'order_fixture',amount:expected,currency:'INR'});
+ };
+ const a=await testWindowPayment('order',{testQuote:quote.testQuote,choice:'advance',acceptedPaise:quote.advancePaise},env,{request:verifyRequest(1048082)});
+ assert.equal(a.amountPaise,1048082);
+ const b=await testWindowPayment('order',{testQuote:quote.testQuote,choice:'other',customPaise:500000,acceptedPaise:500000},env,{request:verifyRequest(500000)});
+ assert.equal(b.amountPaise,500000);
+ const never=()=>assert.fail('Do not create a gateway order for an invalid amount');
+ await assert.rejects(testWindowPayment('order',{testQuote:quote.testQuote,choice:'advance',acceptedPaise:500000},env,{request:never}));
+ await assert.rejects(testWindowPayment('order',{testQuote:quote.testQuote,choice:'other',customPaise:1400000,acceptedPaise:1400000},env,{request:never}));
+});

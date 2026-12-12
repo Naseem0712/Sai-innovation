@@ -3,6 +3,7 @@
  */
 import { hmacSha256Hex, timingSafeEqual, workerErr } from './http.js';
 import { checkWindowCheckout } from './window-checkout.js';
+import { windowPaymentTerms, windowPayNow } from './window-payment-terms.js';
 
 const TTL = 15 * 60 * 1000;
 const API = 'https://api.razorpay.com/v1';
@@ -53,21 +54,25 @@ export async function testWindowPayment (endpoint, input, env, deps = {}) {
     // A changed price is not silently accepted: review updates the displayed
     // amount first, then a second, explicit click is required to create an order.
     if (!['estimate_checked','price_updated'].includes(quote.status)) return quote;
-    return {...quote, canPay:true, testOnly:true,
+    return {...quote, ...windowPaymentTerms(quote.totalPaise), canPay:true, testOnly:true,
       testQuote:await seal(config,{stage:'quote',amount:quote.totalPaise,receipt:'test_wm_'+crypto.randomUUID().slice(0,24)})};
   }
   if (endpoint === 'order') {
     const quote = await unseal(config,input?.testQuote,'quote');
-    if (input?.acceptedPaise !== quote.amount) throw workerErr('Review the test total first.','VALIDATION');
+    const choice = input?.choice ?? 'full';
+    let amount;
+    try { amount = windowPayNow(windowPaymentTerms(quote.amount),choice,input?.customPaise); }
+    catch (err) { throw workerErr(err.message,'VALIDATION'); }
+    if (input?.acceptedPaise !== amount) throw workerErr('Review the amount to pay first.','VALIDATION');
     const rsp = await razorpay(config,request,'/orders',{
-      amount:quote.amount,currency:'INR',receipt:quote.receipt,
+      amount,currency:'INR',receipt:quote.receipt,
       notes:{purpose:'woodenmax_window_sandbox_only'},
     });
-    if (!ref.test(rsp.id || '') || rsp.amount !== quote.amount || rsp.currency !== 'INR') {
+    if (!ref.test(rsp.id || '') || rsp.amount !== amount || rsp.currency !== 'INR') {
       throw workerErr('Razorpay test order did not match the accepted amount.','VALIDATION');
     }
-    return {testOnly:true,orderId:rsp.id,amountPaise:quote.amount,currency:'INR',keyId:config.key,
-      proof:await seal(config,{stage:'order',orderId:rsp.id,amount:quote.amount})};
+    return {testOnly:true,orderId:rsp.id,amountPaise:amount,currency:'INR',keyId:config.key,
+      proof:await seal(config,{stage:'order',orderId:rsp.id,amount})};
   }
   if (endpoint === 'verify') {
     const order = await unseal(config,input?.proof,'order');

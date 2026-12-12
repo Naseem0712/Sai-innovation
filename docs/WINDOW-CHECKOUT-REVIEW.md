@@ -89,3 +89,21 @@ email, Browser Rendering, or Razorpay bindings. `GET /health` reports
 `mode: "preview-smoke"` and `paymentsEnabled: false`; order, payment, and write routes
 are closed. A successful Git preview build does not enable checkout. Use a separately
 configured sandbox Worker with test credentials for an end-to-end payment test.
+
+### 75/25 terms and custom payment
+
+The sandbox Place Order button checks the configured cart and delivery PIN, shows
+the GST-inclusive final total and 75% / 25% split, then allows the buyer to choose
+advance, full balance, or another amount before clicking Pay. The quote is sealed
+on the server, and the server validates the selected amount before requesting a
+Razorpay Test Mode order. Payment capture is verified before showing a test receipt.
+
+Safe production release still requires binding payments to a verified, accepted
+quote and its version with the final delivery and GST breakdown. Keep a durable
+ledger of verified captures per quote, process provider events idempotently, and
+reserve any pending payment amount to prevent concurrent overpayment. Confirm an
+order only when captured funds reach the 75% advance. Show a below-advance payment
+as received without confirming the order. Do not release delivery until the
+outstanding balance is zero. Paid, outstanding and eligibility are computed by
+the server, never by the customer's submitted amount. Sandbox capture writes
+nothing to a production ledger and does not create a real order.

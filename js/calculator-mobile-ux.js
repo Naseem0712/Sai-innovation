@@ -2484,17 +2484,39 @@
  dlg.id = 'wmWindowPaymentTest';
  dlg.style.cssText = 'width:min(90vw,380px);padding:18px;border:1px solid #dbe3ed;border-radius:12px;color:#13243a;background:white;margin:auto';
  dlg.setAttribute('aria-labelledby','wmWindowTestTitle');
- dlg.innerHTML = '<h2 id="wmWindowTestTitle">Window payment · test mode</h2><p>No real payment or order. Use Razorpay test details only.</p>' +
+ dlg.innerHTML = '<h2 id="wmWindowTestTitle">Place Order · test mode</h2><p>No real payment or order. Use Razorpay test details only.</p>' +
    '<form><label for="wmWindowTestPin">Delivery PIN</label> <input required pattern="[1-9][0-9]{5}" id="wmWindowTestPin" inputmode="numeric" maxlength="6" style="width:9em">' +
    '<p data-wm-test-status role="status" style="white-space:pre-line"></p>' +
+   '<fieldset data-test-payment-plan hidden><legend>Choose payment</legend>' +
+   '<label for="wmTestPayKind">Pay now</label> <select id="wmTestPayKind"><option value="advance">75% advance</option><option value="full">Full quote amount</option><option value="other">Other amount</option></select>' +
+   '<div data-test-custom hidden><label for="wmTestCustom">Amount in ₹</label> <input id="wmTestCustom" inputmode="decimal" maxlength="13"></div></fieldset>' +
    '<button type="submit" class="cart-action-btn cart-action-btn--buy">Check total</button> ' +
    '<button type="button" class="cart-action-btn">Close</button></form>';
  document.body.appendChild(dlg);
  var form = dlg.querySelector('form'), pin = dlg.querySelector('input');
  var pay = form.querySelector('[type=submit]'), close = form.querySelector('[type=button]');
  var status = dlg.querySelector('[data-wm-test-status]');
+ var plan = dlg.querySelector('[data-test-payment-plan]'), payKind = dlg.querySelector('#wmTestPayKind');
+ var customBox = dlg.querySelector('[data-test-custom]'), custom = dlg.querySelector('#wmTestCustom');
  var accepted = null;
  var cents = function (p) { return windowEstimateMoney(p / 100); };
+ function selectedPaise () {
+   if (!accepted) return null;
+   if (payKind.value === 'advance') return accepted.advancePaise;
+   if (payKind.value === 'full') return accepted.totalPaise;
+   var raw = custom.value.trim();
+   if (!/^\d{1,10}(?:\.\d{1,2})?$/.test(raw)) return null;
+   var parts = raw.split('.');
+   var amount = Number(parts[0]) * 100 + Number(((parts[1] || '')+'00').slice(0,2));
+   return amount >= 100 && amount <= accepted.totalPaise ? amount : null;
+ }
+ function updatePayChoice () {
+   customBox.hidden = payKind.value !== 'other';
+   var amount = selectedPaise();
+   pay.textContent = amount === null ? 'Review amount' : 'Pay ' + cents(amount) + ' (test)';
+ }
+ payKind.addEventListener('change',updatePayChoice);
+ custom.addEventListener('input',updatePayChoice);
  async function call (step, body) {
    var response = await fetch(base + '/api/window-checkout/test/' + step,{
      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error'
@@ -2504,7 +2526,7 @@
    return data;
  }
  function reset () {
-   accepted = null; pin.disabled = false; pay.textContent = 'Check total';
+   accepted = null; pin.disabled = false; plan.hidden = true; pay.textContent = 'Check total';
  }
  close.addEventListener('click',function () { dlg.close(); });
  dlg.addEventListener('close',function () { dlg.remove(); },{once:true});
@@ -2523,7 +2545,8 @@
        });
        var review = await call('quote',{pincode:pin.value,items:items});
        if (review.testOnly !== true || review.canPay !== true || review.currency !== 'INR' ||
-           !Number.isSafeInteger(review.totalPaise) || !review.testQuote) {
+           !Number.isSafeInteger(review.totalPaise) || !Number.isSafeInteger(review.advancePaise) ||
+           !Number.isSafeInteger(review.beforeDeliveryPaise) || !review.testQuote) {
          status.textContent = 'This estimate needs price or delivery confirmation. No payment opened.';
          return;
        }
@@ -2531,12 +2554,18 @@
        pin.disabled = true;
        status.textContent = (review.status === 'price_updated' ? 'Price updated. Review the new total below.\n' : '') +
          'Subtotal: ' + cents(review.subtotalPaise) + '\nGST (18%): ' + cents(review.gstPaise) +
-         '\nFreight: ' + cents(review.freightPaise) + '\nTotal: ' + cents(review.totalPaise);
-       pay.textContent = 'Pay ' + cents(review.totalPaise) + ' (test)';
+         '\nFreight: ' + cents(review.freightPaise) + '\nTotal incl. GST: ' + cents(review.totalPaise) +
+         '\n75% advance: ' + cents(review.advancePaise) + '\n25% before delivery: ' + cents(review.beforeDeliveryPaise);
+       plan.hidden = false; payKind.value = 'advance'; custom.value = ''; updatePayChoice();
        return;
      }
-     var expected = accepted.totalPaise;
-     var order = await call('order',{testQuote:accepted.testQuote,acceptedPaise:expected});
+     var expected = selectedPaise();
+     if (expected === null || (expected < accepted.totalPaise && accepted.totalPaise - expected < 100)) {
+       status.textContent = 'Enter an amount within the quote total without leaving less than ₹1 unpaid.';
+       return;
+     }
+     var order = await call('order',{testQuote:accepted.testQuote,acceptedPaise:expected,choice:payKind.value,
+       ...(payKind.value === 'other' ? {customPaise:expected} : {})});
      if (order.testOnly !== true || order.amountPaise !== expected || order.currency !== 'INR' ||
          !/^rzp_test_/.test(order.keyId || '')) throw new Error('Test order does not match the amount shown.');
      if (!window.Razorpay) await new Promise(function (resolve,reject) {
@@ -2603,7 +2632,7 @@
  html += '<button type="button" class="cart-action-btn cart-action-btn--buy" data-cart-action="request-order" aria-describedby="cartOrderReviewNote">' +
  '<span>Request Order</span></button>' +
  (windowPaymentTestApi() && cart.every(function (it) {return !!it.weosWindow;})
-   ? '<button type="button" class="cart-action-btn cart-action-btn--buy" data-cart-action="test-window-payment">Test window payment</button>' : '') +
+   ? '<button type="button" class="cart-action-btn cart-action-btn--buy" data-cart-action="test-window-payment">Place Order (test)</button>' : '') +
  '</div>' +
  '<p id="cartOrderReviewNote" class="cart-order-note">Final price and delivery are confirmed on WhatsApp before payment.</p>';
  }
