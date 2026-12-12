@@ -134,3 +134,40 @@
   [data-wm-mobile-calculator] .wm-villa-minimul > .container { width:100%; }
   [data-wm-mobile-calculator] :is(.wm-track-actions,.minimul-actions) > * { max-width:100%; }
 }
+
+/* Match the size cards to the active calculator, not the retired price table. */
+.wm-floating-calculator-finder[hidden],.wm-window-preset-deck[hidden],
+.wm-live-window-packages .wm-std-pkg-card[hidden] { display:none !important; }
+.wm-floating-calculator-finder { display:none; }
+.wm-live-window-packages :is(.wm-std-pkg-price,.wm-std-pkg-note,.wm-std-pkg-actions,.wm-std-pkg-booking-price,[data-action="pkg-custom-top"]) { display:none !important; }
+.wm-live-configure-card,.wm-floating-calculator-finder {
+  min-height:44px; padding:.48rem .78rem; color:#23221d; background:#faf7ef;
+  border:1px solid #91816a; border-radius:999px; font:600 .83rem/1.15 system-ui,sans-serif;
+  cursor:pointer;
+}
+.wm-live-configure-card { width:100%; margin-top:.4rem; }
+.wm-live-configure-card:focus-visible,.wm-floating-calculator-finder:focus-visible { outline:2px solid #6f5031; outline-offset:3px; }
+@media(max-width:767px) {
+  body.wm-finder-ready [data-wm-inline-finder] { display:none !important; }
+  body.wm-finder-ready .wm-track-hero .wm-track-actions:has(>[data-wm-inline-finder]:only-child) { display:none; }
+  .wm-floating-calculator-finder {
+    display:block; position:fixed; right:max(8px,env(safe-area-inset-right)); top:35%;
+    z-index:40; box-shadow:0 4px 15px rgba(36,30,22,.15);
+  }
+  body:has(dialog[open], [aria-modal="true"]:not([hidden]):not([aria-hidden="true"]), #wmMobileDrawer:not([hidden])) .wm-floating-calculator-finder { visibility:hidden; }
+  [data-wm-mobile-calculator] :is(h2,h3) { scroll-margin-top:6rem; }
+  .wm-window-preset-deck fieldset {
+    min-width:0; margin:0; padding:.65rem; border:1px solid #d8cebd;
+    border-radius:.7rem; background:#f9f6ef;
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem;
+  }
+  .wm-window-preset-deck legend { padding:0 .3rem; font-weight:700; }
+  .wm-window-preset-deck button {
+    display:grid; text-align:left; gap:.28rem; min-height:44px; min-width:0;
+    padding:.5rem; background:#fff; border:1px solid #c6baab; border-radius:.5rem; color:#292820;
+  }
+  .wm-window-preset-deck button[aria-pressed="true"] { background:#efe7d9;border-color:#8c7354; }
+  .wm-window-preset-deck .wm-size-result img { display:none; }
+}
+
+.villa-card:has(.minimul-size[data-villa-card]:not(:disabled)),.wm-live-window-packages .wm-std-pkg-card:not([hidden]) { cursor:pointer; }

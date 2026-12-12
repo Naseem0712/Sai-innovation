@@ -61,7 +61,54 @@ window.woodenMaxCompactElevation = (source, width, height) => {
     return [node, marker];
   });
 
+  const gallery = slot.closest('header[data-product-page-layout="gallery-first"], header.wm-track-hero');
+  const cardDeck = gallery && presets ? document.createElement('section') : null;
+  if (cardDeck) {
+    cardDeck.className = 'wm-window-preset-deck';
+    cardDeck.dataset.wmSizeDeck = calculator.id;
+    cardDeck.setAttribute('aria-label', 'Configure a standard window size');
+    gallery.after(cardDeck);
+    cardDeck.hidden = true;
+  }
+  const jump = (heading = false) => {
+    const target = heading ? calculator.querySelector('h2, h3') || calculator : calculator;
+    target.scrollIntoView({block:'start',behavior:'instant'});
+    if (heading) {
+      if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+      target.focus({preventScroll:true});
+    }
+  };
+  window.woodenMaxFocusCalculator = () => jump(true);
+
+  const finder = document.createElement('button');
+  finder.type = 'button';
+  finder.className = 'wm-floating-calculator-finder';
+  finder.textContent = 'Calculator Finder';
+  finder.setAttribute('aria-controls',calculator.id);
+  finder.hidden = true;
+  document.body.append(finder);
+  document.body.classList.add('wm-finder-ready');
+  document.addEventListener('click', event => {
+    const card = event.target.closest?.('.villa-card, .wm-live-window-packages .wm-std-pkg-card:not([hidden])');
+    if (!card || event.target.closest('button, a, input, select, summary')) return;
+    card.querySelector('.minimul-size[data-villa-card]:not(:disabled), .wm-live-configure-card')?.click();
+  });
+  finder.addEventListener('click', () => { jump(true); updateFinder(); });
+  let finderFrame = 0;
+  function updateFinder() {
+    if (finderFrame) return;
+    finderFrame = requestAnimationFrame(() => {
+      finderFrame = 0;
+      const rect = calculator.getBoundingClientRect();
+      finder.hidden = !phone.matches || !slot.contains(calculator) || !rect.height || rect.bottom > 0;
+    });
+  }
+  window.addEventListener('scroll',updateFinder,{passive:true});
+  window.addEventListener('resize',updateFinder,{passive:true});
+  if ('ResizeObserver' in window) new ResizeObserver(updateFinder).observe(calculator);
+
   const sync = () => {
+    updateFinder();
     if (phone.matches) {
       if (slot.contains(calculator)) return;
       slot.hidden = false;
@@ -69,7 +116,10 @@ window.woodenMaxCompactElevation = (source, width, height) => {
       if (form && drawing) {
         form.before(previewRow);
         for (const [node] of marks) previewRow.append(node);
-        if (presets) {
+        if (cardDeck) {
+          cardDeck.hidden = false;
+          cardDeck.append(presets);
+        } else if (presets) {
           const end = calculator.querySelector(".wm-installation-accordion, .wm-track-actions");
           if (end) (calculator.querySelector(".wm-installation-accordion") || end).after(presets);
           else form.append(presets);
@@ -79,6 +129,7 @@ window.woodenMaxCompactElevation = (source, width, height) => {
       for (const [node, marker] of marks) marker.after(node);
       previewRow.remove();
       if (presets) presetOrigin.after(presets);
+      if (cardDeck) cardDeck.hidden = true;
       origin.after(calculator);
       slot.hidden = true;
     }

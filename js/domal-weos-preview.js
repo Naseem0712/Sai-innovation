@@ -14,7 +14,7 @@
   const add = root.querySelector('[data-add-estimate]');
   const amount = root.querySelector('[data-package-amount]');
   const foreignAmount = root.querySelector('[data-market-amount]');
-  let sizes = [...root.querySelectorAll('[data-size]')];
+  let sizes = [...root.querySelectorAll('[data-size]'), ...(document.querySelectorAll?.('[data-wm-size-deck] [data-size]') || [])];
   const form = root.querySelector('form');
   const status = root.querySelector('.domal-live-status');
   let specPanel, specTable;
@@ -129,6 +129,7 @@
       const [w,h] = button.dataset.size.split(',');
       field('width').value = w; field('height').value = h;
       field('width').dispatchEvent(new Event('input', { bubbles:true }));
+      if (button.closest?.('.wm-window-preset-deck')) window.woodenMaxFocusCalculator?.();
     });
   }
   function configurePresetSizes(largeSeries, seriesLabel) {
@@ -170,6 +171,50 @@
       fieldset.append(b);
       return b;
     });
+  }
+  function connectWindowCards() {
+    const sections = document.querySelectorAll?.('.wm-std-pkg[data-product-id="29mm-sliding"], .wm-std-pkg[data-product-id="top-hung-casement"]') || [];
+    for (const section of sections) {
+      const sectionSeries = section.dataset.productId === 'top-hung-casement' ? '40mm_casement_standard' : '29mm_premium';
+      const model = catalogue.series.find(s => s.id === sectionSeries);
+      if (!model) continue;
+      const opening = model.openings?.find(o=>o.id==='top_hung');
+      const layout = model.configurations?.find(c=>c.tracks===2 && c.glass_count===2 && c.mesh_count===0);
+      if (!opening && !layout) continue;
+      const supported = (opening || layout).glasses || model.glasses || [];
+      const mm = n => Math.round(Number(n)*304.8*100)/100;
+      function refresh() {
+        section.classList.add('wm-live-window-packages');
+        const pitch = section.querySelector('.wm-std-pkg-sub');
+        const copy = 'Select a size to open the live calculator. Price updates with your options.';
+        if (pitch && pitch.textContent !== copy) pitch.textContent = copy;
+        section.querySelectorAll('.wm-std-pkg-card').forEach(card=>{
+          const width = mm(card.dataset.w), height = mm(card.dataset.h);
+          const glassMm = Number(card.dataset.glass || (opening ? 6 : 8));
+          const glass = glassMm+'mm_toughened';
+          const valid = card.dataset.mesh === '0' && width > 0 && height > 0 &&
+            supported.some(g=>g.id===glass);
+          card.hidden = !valid;
+          if (!valid || card.querySelector('.wm-live-configure-card')) return;
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'wm-live-configure-card';
+          button.textContent = 'Configure & price';
+          button.setAttribute('aria-label', 'Configure '+card.dataset.w+' by '+card.dataset.h+' ft '+(opening?'top-hung casement':'S29 sliding window'));
+          card.append(button);
+          button.addEventListener('click', () => {
+            configureCatalogue({series:sectionSeries, opening:opening?.id, ...(layout ? {config:configKey(layout,0)} : {}), glass, finish:'black'});
+            field('width').value=width;
+            field('height').value=height;
+            field('qty').value=1;
+            field('width').dispatchEvent(new Event('input',{bubbles:true}));
+            window.woodenMaxFocusCalculator?.();
+          });
+        });
+      }
+      refresh();
+      if ('MutationObserver' in window) new MutationObserver(refresh).observe(section,{childList:true,subtree:true});
+    }
   }
   async function loadCatalogue() {
     const reserved = root.dataset.cataloguePage;
@@ -526,6 +571,7 @@
         if (previous) { previous.hidden = true; root.parentElement.classList.add('wm-window-catalogue-active'); }
         root.hidden = false;
       }
+      if (loaded) connectWindowCards();
       start();
     });
   } else start();
