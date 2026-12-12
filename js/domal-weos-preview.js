@@ -345,6 +345,40 @@
       {label:'Shutter interlock', value:'Three overlapping joints when closed; all four glass shutters move on separate tracks'}
     ];
   }
+  let initialLayout;
+  function paintQuickLayout() {
+    if (!drawing) return false;
+    const width = +field('width').value, height = +field('height').value;
+    const opening = casement ? field('opening')?.value || (starting.page === 'top-hung-casement-window' ? 'top_hung' : 'side_hung_left') : '';
+    const src = opening === 'custom' ? '' : window.woodenMaxQuickWindowLayout?.({
+      width,height,opening,glassCount:configuration?.glass_count ?? (tracks === 4 ? 4 : 2),
+      meshCount:configuration?.mesh_count ?? (tracks === 3 ? 1 : 0),stackSide:field('stack_side')?.value
+    });
+    if (!src) {
+      drawing.hidden=true;
+      drawing.removeAttribute('src');
+      return false;
+    }
+    const alt = 'Layout preview for a '+width+' × '+height+' mm opening';
+    if (drawing.src !== src) drawing.src = src;
+    drawing.alt = alt;
+    drawing.setAttribute('data-wm-preview-stage','layout');
+    drawing.hidden = false;
+    if (root.hidden && root.dataset.keepLegacy && !initialLayout) {
+      initialLayout = document.createElement('figure');
+      initialLayout.className = 'wm-fast-window-example';
+      const image = document.createElement('img');
+      image.src = src;
+      image.alt = alt;
+      image.setAttribute('data-wm-preview-stage','layout');
+      const label = document.createElement('figcaption');
+      label.textContent = 'Example layout · '+width+' × '+height+' mm';
+      initialLayout.append(image,label);
+      root.before(initialLayout);
+    }
+    return true;
+  }
+
   function schedule() {
     active?.abort();
     clearTimeout(timer);
@@ -355,10 +389,7 @@
     updatePresetCard();
     waiting = false;
     setPrice(null);
-    if (drawing) {
-      drawing.hidden = true;
-      drawing.removeAttribute('src');
-    }
+    const layoutReady = paintQuickLayout();
     if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
     if (!page || !form.checkValidity() || (casement && field('opening').value === 'custom')) {
       syncButtonAndQuoteLink();
@@ -367,12 +398,12 @@
     }
     waiting = true;
     syncButtonAndQuoteLink();
-    status.textContent = fourTrackBudget ? 'Updating 4-track CAD drawing and budget…' : 'Updating window drawing and price…';
+    status.textContent = layoutReady ? 'Layout ready. Checking the detailed drawing and price…' : 'Updating window drawing and price…';
     timer = setTimeout(async () => {
       const controller = new AbortController();
       active = controller;
       const slow = setTimeout(() => {
-        if (current === serial) status.textContent = 'Still loading your drawing and price. Keep this size selected.';
+        if (current === serial) status.textContent = layoutReady ? 'Layout ready. Detailed drawing and price are still loading.' : 'Still loading your drawing and price. Keep this size selected.';
       }, 6500);
       const selection = input();
       const reviewGlass = fourTrackReview(selection.glass) && !FOUR_TRACK_GLASS.has(selection.glass);
@@ -406,6 +437,7 @@
         blobUrl = URL.createObjectURL(new Blob([elevation], { type: 'image/svg+xml' }));
         if (drawing) {
           drawing.src = blobUrl;
+          drawing.setAttribute('data-wm-preview-stage','cad');
           drawing.alt = `${casement ? openingLabel() : tracks + "-track"} layout drawing for ${request.width} × ${request.height} mm`;
           drawing.hidden = false;
         }
@@ -451,7 +483,7 @@
           retry.hidden = rejected;
           status.textContent = reviewGlass ? 'Send your size to check the fit and quote this glass.' : rejected
             ? 'This selection needs a quote. Send the opening size and options.'
-            : 'The preview service hasn’t responded. Retry without changing your size.';
+            : layoutReady ? 'Layout preview shown. Live price is unavailable right now. Retry without changing your size.' : 'The preview service hasn’t responded. Retry without changing your size.';
         }
       } finally {
         clearTimeout(slow);
@@ -572,7 +604,7 @@
   }
   if (root.dataset.cataloguePage) {
     add.disabled = true;
-    status.textContent = 'Loading window series and prices…';
+    status.textContent = paintQuickLayout() ? 'Layout ready. Loading window options and price…' : 'Loading window series and prices…';
     Promise.all([loadCatalogue(), window.woodenMaxWindowCountry?.() || Promise.resolve('IN')]).then(([loaded,country]) => {
       if (loaded) {
         marketCountry = country || 'IN';
@@ -584,6 +616,8 @@
         const previous = root.parentElement.querySelector('[data-wm-legacy-window]');
         if (previous) { previous.hidden = true; root.parentElement.classList.add('wm-window-catalogue-active'); }
         root.hidden = false;
+        initialLayout?.remove();
+        initialLayout = null;
       }
       if (loaded) connectWindowCards();
       start();
