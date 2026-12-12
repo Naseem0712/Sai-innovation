@@ -2484,7 +2484,7 @@
  dlg.id = 'wmWindowPaymentTest';
  dlg.style.cssText = 'width:min(90vw,380px);padding:18px;border:1px solid #dbe3ed;border-radius:12px;color:#13243a;background:white;margin:auto';
  dlg.setAttribute('aria-labelledby','wmWindowTestTitle');
- dlg.innerHTML = '<h2 id="wmWindowTestTitle">Place Order · test mode</h2><p>No real payment or order. Use Razorpay test details only.</p>' +
+ dlg.innerHTML = '<h2 id="wmWindowTestTitle">Pay Estimate · test mode</h2><p>No real payment or order. Use Razorpay test details only.</p>' +
    '<form><label for="wmWindowTestPin">Delivery PIN</label> <input required pattern="[1-9][0-9]{5}" id="wmWindowTestPin" inputmode="numeric" maxlength="6" style="width:9em">' +
    '<p data-wm-test-status role="status" style="white-space:pre-line"></p>' +
    '<fieldset data-test-payment-plan hidden><legend>Choose payment</legend>' +
@@ -2498,7 +2498,7 @@
  var status = dlg.querySelector('[data-wm-test-status]');
  var plan = dlg.querySelector('[data-test-payment-plan]'), payKind = dlg.querySelector('#wmTestPayKind');
  var customBox = dlg.querySelector('[data-test-custom]'), custom = dlg.querySelector('#wmTestCustom');
- var accepted = null;
+ var accepted = null, hosted = null;
  var cents = function (p) { return windowEstimateMoney(p / 100); };
  function selectedPaise () {
    if (!accepted) return null;
@@ -2526,7 +2526,7 @@
    return data;
  }
  function reset () {
-   accepted = null; pin.disabled = false; plan.hidden = true; pay.textContent = 'Check total';
+   accepted = null; hosted = null; pin.disabled = false; plan.hidden = true; pay.textContent = 'Check total';
  }
  close.addEventListener('click',function () { dlg.close(); });
  dlg.addEventListener('close',function () { dlg.remove(); },{once:true});
@@ -2535,6 +2535,16 @@
    if (pay.disabled) return;
    pay.disabled = true;
    try {
+     if (hosted) {
+       var receipt = await call('link-status',{proof:hosted.proof});
+       if (receipt.testOnly !== true) throw new Error('No test payment confirmation received.');
+       if (!receipt.verified) { status.textContent = 'Test payment not confirmed yet. Complete payment on Razorpay, then check again.'; return; }
+       status.textContent = 'Test payment verified: ' + cents(receipt.amountPaise) +
+         '\nBalance: ' + cents(receipt.balancePaise) + '\nAdvance still due: ' + cents(receipt.advanceDuePaise) +
+         '\nPayment reference: ' + receipt.paymentId + '\nNo real order was created or email sent.';
+       pay.hidden = true;
+       return;
+     }
      if (!accepted) {
        status.textContent = 'Checking window rate and confirmed delivery…';
        // Only send the information needed to verify the product and delivery; no lead data.
@@ -2564,32 +2574,21 @@
        status.textContent = 'Enter an amount within the quote total without leaving less than ₹1 unpaid.';
        return;
      }
-     var order = await call('order',{testQuote:accepted.testQuote,acceptedPaise:expected,choice:payKind.value,
+     var link = await call('link',{testQuote:accepted.testQuote,acceptedPaise:expected,choice:payKind.value,
        ...(payKind.value === 'other' ? {customPaise:expected} : {})});
-     if (order.testOnly !== true || order.amountPaise !== expected || order.currency !== 'INR' ||
-         !/^rzp_test_/.test(order.keyId || '')) throw new Error('Test order does not match the amount shown.');
-     if (!window.Razorpay) await new Promise(function (resolve,reject) {
-       var sdk = document.createElement('script'); sdk.src = 'https://checkout.razorpay.com/v1/checkout.js';
-       sdk.onload = resolve; sdk.onerror = function () { reject(new Error('Could not load Razorpay test checkout.')); };
-       document.head.appendChild(sdk);
-     });
-     if (!dlg.isConnected) return;
-     await new Promise(function (resolve,reject) {
-       var popup = new window.Razorpay({key:order.keyId,order_id:order.orderId,amount:expected,currency:'INR',
-         name:'WoodenMax TEST ONLY',description:'No real order is created',
-         handler:function (fields) { call('verify',{...fields,proof:order.proof}).then(resolve,reject); },
-         modal:{ondismiss:function () {reject(new Error('Test checkout closed. No order created.'));}}
-       });
-       popup.open();
-     }).then(function (receipt) {
-       if (receipt.testOnly !== true || receipt.verified !== true || receipt.amountPaise !== expected) {
-         throw new Error('Test payment is not confirmed.');
-       }
-       status.textContent = 'Test payment verified: ' + cents(expected) + '. No real order was created.';
-       reset();
-       pay.hidden = true;
-     });
-   } catch (error) { reset(); status.textContent = error.message || 'Test checkout could not be completed.'; }
+     var target = new URL(link.paymentUrl || '');
+     if (link.testOnly !== true || link.amountPaise !== expected || link.currency !== 'INR' ||
+         !link.proof || target.origin !== 'https://rzp.io' || target.username || target.password) {
+       throw new Error('Test payment link does not match the amount shown.');
+     }
+     hosted = link;
+     plan.hidden = true;
+     status.textContent = 'Amount on Razorpay: ' + cents(expected) + ' (test only). ';
+     var launch = document.createElement('a');
+     launch.href = target.href; launch.target = '_blank'; launch.rel = 'noopener noreferrer'; launch.textContent = 'Open Razorpay test payment';
+     status.appendChild(launch);
+     pay.textContent = 'Check payment';
+   } catch (error) { if (!hosted) reset(); status.textContent = error.message || 'Test checkout could not be completed.'; }
    finally { pay.disabled = false; }
  });
  dlg.showModal();
@@ -2632,7 +2631,7 @@
  html += '<button type="button" class="cart-action-btn cart-action-btn--buy" data-cart-action="request-order" aria-describedby="cartOrderReviewNote">' +
  '<span>Request Order</span></button>' +
  (windowPaymentTestApi() && cart.every(function (it) {return !!it.weosWindow;})
-   ? '<button type="button" class="cart-action-btn cart-action-btn--buy" data-cart-action="test-window-payment">Place Order (test)</button>' : '') +
+   ? '<button type="button" class="cart-action-btn cart-action-btn--buy" data-cart-action="test-window-payment">Pay Estimate (test)</button>' : '') +
  '</div>' +
  '<p id="cartOrderReviewNote" class="cart-order-note">Final price and delivery are confirmed on WhatsApp before payment.</p>';
  }

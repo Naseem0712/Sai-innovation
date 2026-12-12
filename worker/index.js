@@ -544,7 +544,7 @@ export default {
 
     try {
       if (request.method === 'POST') {
-        const windowTest = /^\/api\/window-checkout\/test\/(quote|order|verify)$/.exec(path);
+        const windowTest = /^\/api\/window-checkout\/test\/(quote|order|verify|link|link-status)$/.exec(path);
         if (windowTest) {
           let body;
           try { body = await request.json(); } catch {

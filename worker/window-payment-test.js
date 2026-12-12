@@ -57,6 +57,49 @@ export async function testWindowPayment (endpoint, input, env, deps = {}) {
     return {...quote, ...windowPaymentTerms(quote.totalPaise), canPay:true, testOnly:true,
       testQuote:await seal(config,{stage:'quote',amount:quote.totalPaise,receipt:'test_wm_'+crypto.randomUUID().slice(0,24)})};
   }
+  if (endpoint === 'link') {
+    const quote = await unseal(config,input?.testQuote,'quote');
+    let amount;
+    try { amount = windowPayNow(windowPaymentTerms(quote.amount),input?.choice,input?.customPaise); }
+    catch (err) { throw workerErr(err.message,'VALIDATION'); }
+    if (input?.acceptedPaise !== amount) throw workerErr('Review the amount to pay first.','VALIDATION');
+    const link = await razorpay(config,request,'/payment_links',{
+      amount,currency:'INR',reference_id:quote.receipt,accept_partial:false,
+      expire_by:Math.floor(quote.expires/1000),description:'WoodenMax estimate payment rehearsal',
+      notify:{sms:false,email:false},reminder_enable:false,
+    });
+    let target;
+    try { target = new URL(link.short_url); } catch { target = null; }
+    if (!/^plink_[A-Za-z0-9_]{5,80}$/.test(link.id || '') || link.reference_id !== quote.receipt ||
+        link.amount !== amount || link.currency !== 'INR' || link.status !== 'created' || !target ||
+        target.origin !== 'https://rzp.io' || target.username || target.password || target.pathname === '/') {
+      throw workerErr('Razorpay test link did not match the accepted amount.','VALIDATION');
+    }
+    return {testOnly:true,amountPaise:amount,currency:'INR',paymentUrl:target.href,
+      proof:await seal(config,{stage:'link',linkId:link.id,receipt:quote.receipt,amount,total:quote.amount})};
+  }
+  if (endpoint === 'link-status') {
+    const proof = await unseal(config,input?.proof,'link');
+    const link = await razorpay(config,request,'/payment_links/'+encodeURIComponent(proof.linkId));
+    if (link.id !== proof.linkId || link.reference_id !== proof.receipt ||
+        link.currency !== 'INR' || link.amount !== proof.amount) {
+      throw workerErr('Razorpay test payment link did not match the estimate.','VALIDATION');
+    }
+    if (link.status !== 'paid') return {testOnly:true,verified:false};
+    const row = Array.isArray(link.payments) && link.payments.length === 1 && link.payments[0];
+    if (link.amount_paid !== proof.amount || !/^order_[A-Za-z0-9_]{5,80}$/.test(link.order_id || '') ||
+        !row || row.amount !== proof.amount || row.status !== 'captured' || !/^pay_[A-Za-z0-9_]{5,80}$/.test(row.payment_id || '')) {
+      throw workerErr('Matching test payment was not confirmed.','VALIDATION');
+    }
+    const paid = await razorpay(config,request,'/payments/'+encodeURIComponent(row.payment_id));
+    if (paid.id !== row.payment_id || paid.order_id !== link.order_id || paid.status !== 'captured' ||
+        paid.amount !== proof.amount || paid.currency !== 'INR' || paid.amount_refunded !== 0) {
+      throw workerErr('Matching captured test payment was not confirmed.','VALIDATION');
+    }
+    const terms = windowPaymentTerms(proof.total,paid.amount);
+    return {testOnly:true,verified:true,currency:'INR',paymentId:paid.id,amountPaise:paid.amount,
+      quoteTotalPaise:proof.total,advanceDuePaise:terms.advanceDuePaise,balancePaise:terms.outstandingPaise};
+  }
   if (endpoint === 'order') {
     const quote = await unseal(config,input?.testQuote,'quote');
     const choice = input?.choice ?? 'full';

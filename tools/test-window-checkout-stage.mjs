@@ -150,3 +150,40 @@ test('test gateway receives only the chosen advance or custom amount calculated 
  await assert.rejects(testWindowPayment('order',{testQuote:quote.testQuote,choice:'advance',acceptedPaise:500000},env,{request:never}));
  await assert.rejects(testWindowPayment('order',{testQuote:quote.testQuote,choice:'other',customPaise:1400000,acceptedPaise:1400000},env,{request:never}));
 });
+
+test('hosted estimate payment opens only a verified Razorpay test link and checks capture without an embedded checkout', async () => {
+ const {testWindowPayment}=await import('../worker/window-payment-test.js');
+ const env={...enabled,WINDOW_CHECKOUT_SANDBOX:'1',WINDOW_TEST_RAZORPAY_KEY_ID:'rzp_test_fixture',
+  WINDOW_TEST_RAZORPAY_KEY_SECRET:'synthetic-secret',WINDOW_TEST_CHECKOUT_SIGNING_SECRET:'test-signing-key-'.repeat(3)};
+ const quote=await testWindowPayment('quote',input,env,{priceRequest:pricing()});
+ const amount=quote.advancePaise;
+ let link;
+ const fake=(short_url)=>async (url,opts)=>{
+  assert.equal(url,'https://api.razorpay.com/v1/payment_links');
+  const data=JSON.parse(opts.body);
+  assert.equal(data.amount,amount);
+  assert.equal(data.accept_partial,false);
+  assert.deepEqual(data.notify,{email:false,sms:false});
+  link={id:'plink_fixture',reference_id:data.reference_id,amount,currency:'INR',short_url,status:'created'};
+  return Response.json(link);
+ };
+ const choice={testQuote:quote.testQuote,choice:'advance',acceptedPaise:amount};
+ await assert.rejects(testWindowPayment('link',choice,env,{request:fake('https://example.invalid/pay')}));
+ await assert.rejects(testWindowPayment('link',{...choice,acceptedPaise:100},env,{request:()=>assert.fail('Invalid total must not open a link')}));
+ const result=await testWindowPayment('link',choice,env,{request:fake('https://rzp.io/i/test-fixture')});
+ const status={proof:result.proof};
+ assert.deepEqual(await testWindowPayment('link-status',status,env,{request:async()=>Response.json(link)}),{testOnly:true,verified:false});
+ const capture={id:'pay_fixture',order_id:'order_fixture',amount,status:'captured',currency:'INR',amount_refunded:0};
+ const payment=async (url,patch={})=>{
+  if (url.endsWith('/payment_links/plink_fixture')) return Response.json({...link,status:'paid',amount_paid:amount,
+   order_id:'order_fixture',payments:[{payment_id:capture.id,amount,status:'captured'}]});
+  assert.equal(url,'https://api.razorpay.com/v1/payments/pay_fixture');
+  return Response.json({...capture,...patch});
+ };
+ assert.deepEqual(await testWindowPayment('link-status',status,env,{request:payment}),{
+   testOnly:true,verified:true,currency:'INR',paymentId:'pay_fixture',amountPaise:1048082,
+   quoteTotalPaise:1397442,advanceDuePaise:0,balancePaise:349360
+ });
+ await assert.rejects(testWindowPayment('link-status',status,env,{request:url=>payment(url,{amount_refunded:100})}));
+ await assert.rejects(testWindowPayment('link-status',status,env,{request:url=>payment(url,{order_id:'order_wrong'})}));
+});

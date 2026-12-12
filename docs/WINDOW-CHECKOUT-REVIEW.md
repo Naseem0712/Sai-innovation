@@ -107,3 +107,20 @@ as received without confirming the order. Do not release delivery until the
 outstanding balance is zero. Paid, outstanding and eligibility are computed by
 the server, never by the customer's submitted amount. Sandbox capture writes
 nothing to a production ledger and does not create a real order.
+
+### No embedded checkout: Pay Estimate
+
+The new test UI opens an exact-amount Razorpay Standard Payment Link instead of
+loading an embedded Razorpay checkout. It shows the chosen 75% advance, full
+amount, or custom amount before creating a link. It rechecks the link and captured
+payment server-side, confirming the ID, amount and currency before showing a test
+receipt summary. No live keys, email, or production database are used.
+
+Production must preserve the exact estimate PDF snapshot and quote version
+before creating a real link. Once a capture is reconciled, generate a separate
+amount slip from the persisted payment (payment ID, paid now, paid to date, balance,
+GST-inclusive quote total). Serve both documents to the authenticated buyer and
+queue the same files for the buyer and the merchant, once per captured payment.
+For estimate-only sharing, send only the estimate PDF when the customer explicitly
+requests a copy; do not include a payment slip for an unpaid estimate or silently
+email other recipients. No PDF or email is wired to the test preview.
