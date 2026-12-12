@@ -111,7 +111,7 @@ function installFetchStub () {
 function makeEnv (db) {
   return {
     DB: db,
-    CF_ACCOUNT_ID: 'acct_test',
+    CF_ACCOUNT_ID: 'a'.repeat(32), // synthetic hex ID, matches Worker validation
     CF_BROWSER_TOKEN: 'tok_test',
     RESEND_API_KEY: 're_test',
     ADMIN_EMAIL: 'info@woodenmax.com',

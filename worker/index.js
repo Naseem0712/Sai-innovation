@@ -16,6 +16,9 @@
  *   GET  /health                    configuration probe
  */
 import { corsHeaders, jsonResponse, errCode } from './http.js';
+import { checkWindowCheckout } from './window-checkout.js';
+import { testWindowPayment } from './window-payment-test.js';
+import {handleWindowEstimateWebhook,drainWindowEstimateDocuments} from './window-estimate-webhook.js';
 import {
   getRazorpayCredentials,
   razorpayMode,
@@ -133,6 +136,12 @@ async function handleCreateOrder (request, env) {
   const quote = await getQuote(env, quoteId);
   if (!quote) {
     return jsonResponse({ success: false, error: 'Quote not found. Please rebuild your estimate.' }, 400, request);
+  }
+  if (quote.items.some(item => item?.weosWindow)) {
+    // This route is the legacy booking/pre-tax payment flow. A current window
+    // quote must not silently take that route while checkout is in review.
+    return jsonResponse({success:false,code:'WINDOW_ORDER_REVIEW_REQUIRED',
+      error:'Confirm the final window order and delivery before payment.'},409,request);
   }
 
   let amountPaise;
@@ -526,11 +535,35 @@ export default {
     const url = new URL(request.url);
     const path = normalizeApiPath(url.pathname);
 
+    // Git branch smoke previews must never use live payment or order resources.
+    if (env.WINDOW_CHECKOUT_SMOKE_ONLY === '1') {
+      if (request.method === 'GET' && path === '/health') {
+        return jsonResponse({ ok: true, mode: 'preview-smoke', paymentsEnabled: false }, 200, request);
+      }
+      return jsonResponse({ success: false, error: 'Unavailable in smoke preview' }, 404, request);
+    }
+
     try {
       if (request.method === 'POST') {
+        const windowTest = /^\/api\/window-checkout\/test\/(quote|order|verify|link|link-status)$/.exec(path);
+        if (windowTest) {
+          let body;
+          try { body = await request.json(); } catch {
+            return jsonResponse({success:false,error:'Invalid JSON body'},400,request);
+          }
+          return jsonResponse(await testWindowPayment(windowTest[1],body,env),200,request);
+        }
+        if (path === '/api/window-checkout/review') {
+          let body;
+          try { body = await request.json(); } catch {
+            return jsonResponse({success:false,error:'Invalid JSON body'},400,request);
+          }
+          return jsonResponse(await checkWindowCheckout(body,env),200,request);
+        }
         if (path === '/api/quote') return await handleSaveQuote(request, env);
         if (path === '/api/create-order') return await handleCreateOrder(request, env);
         if (path === '/api/verify-payment') return await handleVerifyPayment(request, env, ctx);
+        if (path === '/api/window-estimate/payment-webhook') return await handleWindowEstimateWebhook(request,env,ctx);
         if (path === '/api/razorpay-webhook') return await handleWebhook(request, env, ctx);
         if (isJsonRequest(request)) {
           return jsonResponse({ success: false, error: 'Unknown JSON endpoint: ' + path }, 404, request);
@@ -566,6 +599,12 @@ export default {
 
   /** Cron: retry anything the queue still owes. */
   async scheduled (event, env, ctx) {
+    if (env.WINDOW_CHECKOUT_SMOKE_ONLY === '1') return;
+    if (env.WINDOW_ESTIMATE_WEBHOOK_ENABLED === '1' && env.WINDOW_ESTIMATE_EMAIL_ENABLED === '1') {
+      ctx.waitUntil(drainWindowEstimateDocuments(env).then(report=>{
+        if(report.failed)console.error('Window estimate email jobs pending retry:',report.failed);
+      }).catch(()=>console.error('Window estimate email drain failed.')));
+    }
     ctx.waitUntil(
       drainEmailQueue(env, { limit: 50 }).catch((e) => console.error('email drain failed', e && e.message))
     );

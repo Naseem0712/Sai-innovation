@@ -1,0 +1,36 @@
+name: Payment Worker checks
+
+on:
+  push:
+    paths:
+      - 'worker/**'
+      - 'tools/test-*order*.mjs'
+      - 'tools/test-*checkout*.mjs'
+      - 'tools/test-estimate-order-review.cjs'
+      - 'js/calculator-mobile-ux.js'
+      - 'migrations/**'
+      - '.github/workflows/payment-worker-checks.yml'
+  pull_request:
+    paths:
+      - 'worker/**'
+      - 'tools/test-*order*.mjs'
+      - 'tools/test-*checkout*.mjs'
+      - 'tools/test-estimate-order-review.cjs'
+      - 'js/calculator-mobile-ux.js'
+      - 'migrations/**'
+      - '.github/workflows/payment-worker-checks.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tools/test-window-checkout-stage.mjs tools/test-order-pipeline.mjs tools/test-estimate-order-review.cjs
