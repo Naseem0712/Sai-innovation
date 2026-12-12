@@ -54,3 +54,22 @@ test('existing mirror-only payment path remains available',()=>{
  assert.match(html,/data-cart-action="book-order" data-pay-choice="mirror_full"/);
  assert.doesNotMatch(html,/data-cart-action="request-order"/);
 });
+
+test('window cart offers payment information before connection and exactly one WhatsApp order action',()=>{
+ for (const cart of [[windowItem],[windowItem,mirror],[{...windowItem,weosWindow:{basis:'indicative'}}],[{...windowItem,weosWindow:null}]]) {
+  const html=render.buildCartActionsHtml(cart);
+  assert.match(html,/data-cart-action="payment-options" aria-expanded="false" aria-controls="cartPaymentOptions"/);
+  assert.match(html,/id="cartPaymentOptions" class="cart-order-note" hidden/);
+  assert.match(html,/Online payment is not available/);
+  assert.equal((html.match(/data-cart-action="request-order"/g)||[]).length,1);
+  assert.doesNotMatch(html,/data-cart-action="share-whatsapp"|data-cart-action="book-order"/);
+  assert.match(html,/data-cart-action="export-pdf"/);
+  assert.match(html,/data-cart-action="share-email"/);
+ }
+});
+test('other request-only carts have one WhatsApp action and mirror sharing remains available',()=>{
+ const rated={category:'Pergola',qty:1,exactAmount:3000};
+ assert.equal((render.buildCartActionsHtml([rated]).match(/data-cart-action="request-order"/g)||[]).length,1);
+ assert.doesNotMatch(render.buildCartActionsHtml([rated]),/data-cart-action="share-whatsapp"|data-cart-action="payment-options"/);
+ assert.match(render.buildCartActionsHtml([mirror]),/data-cart-action="share-whatsapp"/);
+});

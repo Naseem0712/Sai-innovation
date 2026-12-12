@@ -2472,6 +2472,10 @@
  var mixed = isCartMixed(cart);
  var canMirrorPay = allMirror && !mixed && !hasWeosWindow(cart) && subExact > 0;
  var orderEstimate = domesticOrderEstimate(cart);
+ var showWindowPayment = hasWeosWindow(cart) || cart.some(function (item) {
+   return item && /aluminium windows/i.test(String(item.category || ''));
+ });
+ var orderButton = '<button type="button" class="cart-action-btn cart-action-btn--buy" data-cart-action="request-order" aria-describedby="cartOrderReviewNote">Request on WhatsApp</button>';
 
  var html =
  '<div class="cart-actions-bar">' +
@@ -2497,18 +2501,23 @@
  '<span>Continue to Payment</span>' +
  '</button>' +
  '</div>';
+ } else if (showWindowPayment) {
+ html += '<button type="button" class="cart-action-btn cart-action-btn--buy" data-cart-action="payment-options" aria-expanded="false" aria-controls="cartPaymentOptions">Payment Options</button></div>' +
+ '<p id="cartOrderReviewNote" class="cart-order-note">Final price and delivery are confirmed before payment.</p>' +
+ '<div id="cartPaymentOptions" class="cart-order-note" hidden><strong>Online payment is not available for this estimate yet.</strong><br>Request your order on WhatsApp to confirm the final amount, applicable GST and delivery. No payment has been taken.</div>';
  } else {
- html += '<button type="button" class="cart-action-btn cart-action-btn--buy" data-cart-action="request-order" aria-describedby="cartOrderReviewNote">' +
- '<span>Request Order</span></button></div>' +
+ html += orderButton + '</div>' +
  '<p id="cartOrderReviewNote" class="cart-order-note">Final price and delivery are confirmed on WhatsApp before payment.</p>';
  }
 
- html +=
- '<div class="cart-actions-share">' +
+ html += '<div class="cart-actions-share">';
+ if (showWindowPayment && !canMirrorPay) html += orderButton;
+ if (canMirrorPay) html +=
  '<button type="button" class="cart-share-wa cart-share-wa--compact" data-cart-action="share-whatsapp">' +
  '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.11.547 4.091 1.507 5.818L0 24l6.335-1.662A11.944 11.944 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0z"/></svg>' +
  'WhatsApp' +
- '</button>' +
+ '</button>';
+ html +=
  '<button type="button" class="cart-share-email cart-share-email--compact" data-cart-action="share-email">' +
  '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>' +
  'Email' +
@@ -4360,6 +4369,12 @@
  if (choice === 'order_full' && isCartAllMirror(cartItems)) choice = 'mirror_full';
  if (choice === 'mirror_full' && !isCartAllMirror(cartItems)) choice = 'order_full';
  openForm('book-order', choice);
+ } else if (action === 'payment-options') {
+ var paymentInfo = sheet.querySelector('#cartPaymentOptions');
+ if (paymentInfo) {
+ paymentInfo.hidden = !paymentInfo.hidden;
+ t.setAttribute('aria-expanded', String(!paymentInfo.hidden));
+ }
  } else if (action === 'request-order') {
  var orderCart = readCart();
  if (orderCart.length) window.open('https://wa.me/917895328080?text=' +
