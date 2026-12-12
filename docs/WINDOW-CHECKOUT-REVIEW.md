@@ -81,3 +81,11 @@ Use a known verified WEOS configuration, or an isolated review fixture for
 automated testing. An indicative configuration cannot be paid even here. Tests
 exercise the official gateway contract with mocked responses; a successful
 mock test is not a live or Razorpay-dashboard transaction.
+
+### Git-integrated Worker preview
+
+The `[previews.vars]` block intentionally enables smoke mode only. It sets no database,
+email, Browser Rendering, or Razorpay bindings. `GET /health` reports
+`mode: "preview-smoke"` and `paymentsEnabled: false`; order, payment, and write routes
+are closed. A successful Git preview build does not enable checkout. Use a separately
+configured sandbox Worker with test credentials for an end-to-end payment test.

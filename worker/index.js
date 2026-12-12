@@ -534,6 +534,14 @@ export default {
     const url = new URL(request.url);
     const path = normalizeApiPath(url.pathname);
 
+    // Git branch smoke previews must never use live payment or order resources.
+    if (env.WINDOW_CHECKOUT_SMOKE_ONLY === '1') {
+      if (request.method === 'GET' && path === '/health') {
+        return jsonResponse({ ok: true, mode: 'preview-smoke', paymentsEnabled: false }, 200, request);
+      }
+      return jsonResponse({ success: false, error: 'Unavailable in smoke preview' }, 404, request);
+    }
+
     try {
       if (request.method === 'POST') {
         const windowTest = /^\/api\/window-checkout\/test\/(quote|order|verify)$/.exec(path);
@@ -589,6 +597,7 @@ export default {
 
   /** Cron: retry anything the queue still owes. */
   async scheduled (event, env, ctx) {
+    if (env.WINDOW_CHECKOUT_SMOKE_ONLY === '1') return;
     ctx.waitUntil(
       drainEmailQueue(env, { limit: 50 }).catch((e) => console.error('email drain failed', e && e.message))
     );

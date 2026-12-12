@@ -101,3 +101,18 @@ test('sandbox charges exactly the amount explicitly accepted and verifies captur
  assert.deepEqual(receipt,{testOnly:true,verified:true,amountPaise:quote.totalPaise,currency:'INR'});
  await assert.rejects(testWindowPayment('verify',fields,env,{request:async()=>Response.json({...captured,status:'authorized'})}));
 });
+
+test('Git preview smoke mode exposes only health even with test flags or legacy credentials', async () => {
+ const env={...enabled,WINDOW_CHECKOUT_SMOKE_ONLY:'1',WINDOW_TEST_CHECKOUT_ENABLED:'1',
+   RAZORPAY_KEY_ID:'rzp_live_fixture',RAZORPAY_KEY_SECRET:'unused'};
+ const get=(path)=>worker.fetch(new Request('https://preview.invalid'+path),env,{});
+ const health=await get('/health');
+ assert.equal(health.status,200);
+ assert.deepEqual(await health.json(),{ok:true,mode:'preview-smoke',paymentsEnabled:false});
+ assert.equal((await get('/api/quote/fixture')).status,404);
+ for (const path of ['/api/quote','/api/create-order','/api/razorpay-webhook','/api/window-checkout/review','/api/window-checkout/test/order']) {
+   const response=await worker.fetch(new Request('https://preview.invalid'+path,{method:'POST'}),env,{});
+   assert.equal(response.status,404);
+ }
+ await worker.scheduled({},env,{waitUntil(){assert.fail('Preview cannot schedule email work');}});
+});

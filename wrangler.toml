@@ -43,3 +43,8 @@ migrations_dir = "migrations"
 # Retries any order email the queue still owes.
 [triggers]
 crons = ["*/15 * * * *"]
+
+# Git branch previews are smoke-test only. Never copy the production D1,
+# Browser Rendering, email, or Razorpay configuration into this block.
+[previews.vars]
+WINDOW_CHECKOUT_SMOKE_ONLY = "1"
