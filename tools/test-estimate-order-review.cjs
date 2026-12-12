@@ -17,6 +17,8 @@ const render=new Function(source.slice(start,end)+`
  const isCartAllMirror=cart=>cart.every(item=>item.category==='Mirror Profiles');
  const isCartMixed=cart=>cart.some(item=>item.category==='Mirror Profiles')&&!isCartAllMirror(cart);
  const cartGrandTotal=cart=>({exact:cart.reduce((n,item)=>n+(item.exactAmount||0),0)});
+ const location={hostname:'fixture.pages.dev'};
+ const window={get WOODENMAX_WINDOW_TEST_API(){return globalThis.__wmTestEndpoint;}};
  const UI={addMore:'Add configuration'};
  return {domesticOrderEstimate,buildOrderReviewText,buildCartActionsHtml};
 `)();
@@ -53,4 +55,32 @@ test('existing mirror-only payment path remains available',()=>{
  const html=render.buildCartActionsHtml([mirror]);
  assert.match(html,/data-cart-action="book-order" data-pay-choice="mirror_full"/);
  assert.doesNotMatch(html,/data-cart-action="request-order"/);
+});
+
+test('window cart offers payment information before connection and exactly one WhatsApp order action',()=>{
+ for (const cart of [[windowItem],[windowItem,mirror],[{...windowItem,weosWindow:{basis:'indicative'}}],[{...windowItem,weosWindow:null}]]) {
+  const html=render.buildCartActionsHtml(cart);
+  assert.match(html,/data-cart-action="payment-options" aria-expanded="false" aria-controls="cartPaymentOptions"/);
+  assert.match(html,/id="cartPaymentOptions" class="cart-order-note" hidden/);
+  assert.match(html,/Online payment is not available/);
+  assert.equal((html.match(/data-cart-action="request-order"/g)||[]).length,1);
+  assert.doesNotMatch(html,/data-cart-action="share-whatsapp"|data-cart-action="book-order"/);
+  assert.match(html,/data-cart-action="export-pdf"/);
+  assert.match(html,/data-cart-action="share-email"/);
+ }
+});
+test('other request-only carts have one WhatsApp action and mirror sharing remains available',()=>{
+ const rated={category:'Pergola',qty:1,exactAmount:3000};
+ assert.equal((render.buildCartActionsHtml([rated]).match(/data-cart-action="request-order"/g)||[]).length,1);
+ assert.doesNotMatch(render.buildCartActionsHtml([rated]),/data-cart-action="share-whatsapp"|data-cart-action="payment-options"/);
+ assert.match(render.buildCartActionsHtml([mirror]),/data-cart-action="share-whatsapp"/);
+});
+
+test('payment details are visible across previews, while test payments need the explicit sandbox endpoint',()=>{
+ assert.doesNotMatch(render.buildCartActionsHtml([windowItem]),/Pay Estimate \(test\)/);
+ globalThis.__wmTestEndpoint='https://sandbox.workers.dev';
+ try {
+   assert.match(render.buildCartActionsHtml([windowItem]),/Pay Estimate \(test\)/);
+   assert.doesNotMatch(render.buildCartActionsHtml([windowItem,mirror]),/Pay Estimate \(test\)/);
+ } finally { delete globalThis.__wmTestEndpoint; }
 });
