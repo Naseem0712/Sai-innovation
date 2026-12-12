@@ -171,3 +171,6 @@
 }
 
 .villa-card:has(.minimul-size[data-villa-card]:not(:disabled)),.wm-live-window-packages .wm-std-pkg-card:not([hidden]) { cursor:pointer; }
+
+.wm-window-preview-retry[hidden] { display:none !important; }
+.wm-window-preview-retry:not([hidden]) { min-height:44px; margin:.25rem 0 .5rem; cursor:pointer; }

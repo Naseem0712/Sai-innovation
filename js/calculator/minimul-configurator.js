@@ -110,7 +110,15 @@
   };
   const fingerprint = (x) => JSON.stringify(x);
   const setPrice = (m) => {status.textContent = m;};
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.className = 'minimul-button wm-window-preview-retry';
+  retry.textContent = 'Retry price';
+  retry.hidden = true;
+  status.after(retry);
+  retry.addEventListener('click', () => schedule());
   const schedule = () => {
+    retry.hidden = true;
     h.min = w.min = unit.value === 'ft' ? '0.01' : '1';
     clearTimeout(queued);
     prior?.abort();
@@ -146,14 +154,16 @@
     queued = setTimeout(async () => {
       const controller = new AbortController();
       prior = controller;
-      const fiveSeconds = setTimeout(() => controller.abort(), 7500);
-      let res;
+      const slow = setTimeout(() => {
+        if (generation === serial) setPrice('Drawing ready. The online budget is still loading.');
+      },6500);
       try {
-        res = await fetch('https://weos.allukraft.com/api/public/woodenmax/minimul-preview', {
-          method:'POST',headers:{'Content-Type':'application/json'}, body:JSON.stringify(x),signal:controller.signal
+        const url = 'https://weos.allukraft.com/api/public/woodenmax/minimul-preview';
+        const options = {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(x),signal:controller.signal};
+        const d = window.woodenMaxWindowJson ? await window.woodenMaxWindowJson(url,options) : await fetch(url,options).then(r=>{
+          if (!r.ok) throw Error('Preview unavailable');
+          return r.json();
         });
-        if (!res.ok) throw new Error('preview unavailable');
-        const d = await res.json();
         if (generation !== serial) return;
         current.installation = d.installationGeometry;
         if (typeof d.svg === 'string' && d.svg.length < 65000 && /^\s*<svg[\s>]/.test(d.svg)) {
@@ -173,9 +183,12 @@
         }
         setPrice('Price by confirmed quote. Send your selected configuration for review.');
       } catch (error) {
-        if (generation === serial) setPrice('Online budget unavailable. You can still save or send the exact configuration for a quote.');
+        if (generation === serial) {
+          retry.hidden = [400,404,422].includes(error.status);
+          setPrice('Online budget unavailable. You can still save or send the exact configuration for a quote.');
+        }
       } finally {
-        clearTimeout(fiveSeconds);
+        clearTimeout(slow);
         if (generation === serial) save.disabled = false;
       }
     }, 280);

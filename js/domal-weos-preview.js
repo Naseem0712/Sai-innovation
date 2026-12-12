@@ -17,6 +17,18 @@
   let sizes = [...root.querySelectorAll('[data-size]'), ...(document.querySelectorAll?.('[data-wm-size-deck] [data-size]') || [])];
   const form = root.querySelector('form');
   const status = root.querySelector('.domal-live-status');
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.className = 'wm-track-primary wm-window-preview-retry';
+  retry.textContent = 'Retry preview';
+  retry.hidden = true;
+  status?.insertAdjacentElement?.('afterend',retry);
+  retry.addEventListener('click', () => schedule());
+  const getWindowJson = window.woodenMaxWindowJson || (async (url, options) => {
+    const r = await fetch(url, options);
+    if (!r.ok) throw Error('Preview unavailable');
+    return r.json();
+  });
   let specPanel, specTable;
   if (status && typeof status.insertAdjacentElement === 'function') {
     specPanel = document.createElement('details');
@@ -219,14 +231,10 @@
   async function loadCatalogue() {
     const reserved = root.dataset.cataloguePage;
     if (!reserved) return false;
-    const controller = new AbortController();
-    const expiry = setTimeout(() => controller.abort(), 9000);
     try {
       const url = new URL('https://weos.allukraft.com/api/public/woodenmax/window-options');
       url.searchParams.set('page', reserved);
-      const r = await fetch(url, {signal:controller.signal,headers:{Accept:'application/json'}});
-      if (!r.ok) return false;
-      const json = await r.json();
+      const json = await getWindowJson(url, {headers:{Accept:'application/json'}});
       if (!Array.isArray(json.series) || !json.series.length) return false;
       catalogue = json;
       page = reserved;
@@ -253,7 +261,7 @@
       return true;
     } catch {
       return false;
-    } finally { clearTimeout(expiry); }
+    }
   }
   const input = () => ({
     width: +field('width').value, height: +field('height').value, qty: +field('qty').value,
@@ -341,6 +349,7 @@
     active?.abort();
     clearTimeout(timer);
     const current = ++serial;
+    retry.hidden = true;
     latest = null;
     showSpecs([]);
     updatePresetCard();
@@ -362,7 +371,9 @@
     timer = setTimeout(async () => {
       const controller = new AbortController();
       active = controller;
-      const timeout = setTimeout(() => controller.abort(), 8000);
+      const slow = setTimeout(() => {
+        if (current === serial) status.textContent = 'Still loading your drawing and price. Keep this size selected.';
+      }, 6500);
       const selection = input();
       const reviewGlass = fourTrackReview(selection.glass) && !FOUR_TRACK_GLASS.has(selection.glass);
       const directGlass = fourTrackBudget ? FOUR_TRACK_GLASS.has(selection.glass) : catalogue ? !!selection.glass : (casement ? CASEMENT_GLASS : GLASS).has(selection.glass);
@@ -372,12 +383,11 @@
       const request = { ...dataInput, page, glass: directGlass ? selection.glass : reviewGlass ? '8mm_toughened' : '6mm_toughened',
         finish: directFinish ? selection.finish : 'black', ...(fourTrackBudget ? {stack_side: stackSide} : {}), ...(catalogue ? {market} : {}) };
       try {
-        const response = await fetch('https://weos.allukraft.com/api/public/woodenmax/window-preview', {
+        const data = await getWindowJson('https://weos.allukraft.com/api/public/woodenmax/window-preview', {
           method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify(request), signal: controller.signal
         });
-        if (!response.ok) throw Error('Preview unavailable');
-        const data = await response.json();
+        clearTimeout(slow);
         if (current !== serial) return;
         const sameLayout = fourTrackBudget
           ? (data.system === 'sliding' && data.trackCount === 4 && data.estimateMethod === 'three_track_cost_reference' &&
@@ -435,12 +445,16 @@
           : latest.amountInr
           ? [latest.basis === 'indicative' ? 'Budget estimate.' : 'Window package amount.', ...latest.notes].join(' ')
           : 'Base layout preview. The selected glass, finish or add-on still needs price confirmation.';
-      } catch {
-        if (current === serial) status.textContent = reviewGlass ? 'Send your size to check the fit and quote this glass.' : catalogue
-          ? 'Could not load the price for this size. Try a different size or retry.' :
-            'Drawing or price unavailable. You can still save this configuration to My Estimate.';
+      } catch (error) {
+        if (current === serial) {
+          const rejected = [400,404,422].includes(error.status);
+          retry.hidden = rejected;
+          status.textContent = reviewGlass ? 'Send your size to check the fit and quote this glass.' : rejected
+            ? 'This selection needs a quote. Send the opening size and options.'
+            : 'The preview service hasn’t responded. Retry without changing your size.';
+        }
       } finally {
-        clearTimeout(timeout);
+        clearTimeout(slow);
         if (current === serial) { waiting = false; syncButtonAndQuoteLink(); }
       }
     }, 250);
