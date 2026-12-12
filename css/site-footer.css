@@ -498,3 +498,53 @@ body.wm-track-page .wm-track-table :is(thead th,tbody tr:nth-child(even) > *) {
   body .wmf-cta { padding: .55rem .7rem; }
 }
 body .wm-track-shell a:not(.wm-track-primary) { color: var(--wm-ui-muted); }
+
+/* Retire pre-theme navy panels in the shared product and guide layouts.
+   Only exact legacy inline surfaces are selected; leave media and hero overlays alone. */
+body :where(section):is([style*="background:#0f172a;" i],[style*="background: #0f172a;" i],
+  [style*="background:#111827;" i],[style*="background: #111827;" i],
+  [style*="background:#0b1220;" i],[style*="background: #0b1220;" i]),
+body section[style*="background: #1a1a1a;" i]:has(.related-products) {
+  background: var(--wm-ui-paper,#f3f0e9) !important;
+  color: var(--wm-ui-ink,#1c1817) !important;
+  border-block: 1px solid var(--wm-ui-stone,#c4c1bc);
+}
+body :is(section[style*="background:#0f172a;" i],section[style*="background: #0f172a;" i],
+  section[style*="background:#111827;" i],section[style*="background: #111827;" i],
+  section[style*="background:#0b1220;" i],section[style*="background: #0b1220;" i],
+  section[style*="background: #1a1a1a;" i]:has(.related-products))
+  :is(h1,h2,h3,h4,p,li,strong,small) {
+  color: var(--wm-ui-ink,#1c1817) !important;
+}
+body :is(section[style*="background:#0f172a;" i],section[style*="background: #0f172a;" i],
+  section[style*="background:#111827;" i],section[style*="background: #111827;" i],
+  section[style*="background:#0b1220;" i],section[style*="background: #0b1220;" i],
+  section[style*="background: #1a1a1a;" i]:has(.related-products))
+  a:not(.btn-primary):not([style*="linear-gradient" i]) {
+  color: #624718 !important;
+  text-decoration-color: currentColor;
+}
+body :is(section[style*="background:#0f172a;" i],section[style*="background: #0f172a;" i],
+  section[style*="background: #1a1a1a;" i]:has(.related-products))
+  :is(.related-product-card,a[style*="background: #1e293b;" i],.btn-outline) {
+  background: #fbf8f1 !important;
+  border-color: var(--wm-ui-edge,#a39278) !important;
+}
+body #best-use-cases .seo-use-case-list li {
+  background: #fbf8f1;
+  border-inline-start-color: var(--wm-ui-edge,#a39278);
+}
+body .calc-sticky-view-estimate,
+body .calc-sticky-view-estimate:is(:hover,:focus-visible) {
+  background: linear-gradient(135deg,#fbf8f1,#e9e4da) !important;
+  color: var(--wm-ui-ink,#1c1817) !important;
+  border: 1px solid var(--wm-ui-edge,#a39278);
+  box-shadow: 0 6px 18px rgba(28,24,23,.14);
+}
+body .calc-sticky-view-estimate :is(.calc-sticky-view-label,.calc-sticky-view-meta) {
+  color: var(--wm-ui-ink,#1c1817) !important;
+}
+body .calc-sticky-view-estimate:focus-visible {
+  outline: 2px solid var(--wm-ui-ink,#1c1817);
+  outline-offset: 2px;
+}
