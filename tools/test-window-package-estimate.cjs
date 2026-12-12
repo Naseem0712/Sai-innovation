@@ -127,3 +127,20 @@ test('4-track budget and glass upgrade carry the independent four-shutter drawin
   assert.equal(a.cart.list()[2].weosWindow.basis,'pending');
   assert.match(a.cart.list()[2].weosWindow.drawing,/^data:image\/svg/);
 });
+
+test('unsupported heavier four-track glass keeps a layout but never adds a priced or unpriced cart item', async () => {
+  const a=fixture(false,true);
+  await tick();
+  for (const mm of [10,12]) {
+    a.fields.glass.value=mm+'mm_toughened';
+    a.fields.glass.selectedOptions=[{textContent:mm+' mm clear toughened'}];
+    a.form.handlers.input({target:a.fields.glass});
+    await tick();
+    assert.equal(a.requests.at(-1).glass,'8mm_toughened');
+    assert.equal(a.selectors['[data-add-estimate]'].disabled,true);
+    const count=a.cart.list().length;
+    a.selectors['[data-add-estimate]'].handlers.click();
+    assert.equal(a.cart.list().length,count);
+    assert.ok(new URL(a.selectors['[data-window-quote]'].href).searchParams.get('text').includes(mm+' mm clear toughened'));
+  }
+});

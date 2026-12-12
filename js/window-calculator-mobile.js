@@ -1,3 +1,41 @@
+// Produce a compact presentation-only elevation; keep the full source for PDFs.
+window.woodenMaxCompactElevation = (source, width, height) => {
+  try {
+    const svg = new DOMParser().parseFromString(source, 'image/svg+xml').documentElement;
+    if (svg.localName !== 'svg') return source;
+    const local = svg.querySelector(':scope > [data-window-frame]');
+    const left = local ? Number(local.getAttribute('x')) : -Number(svg.getAttribute('data-model-minx'));
+    const bottom = local ? Number(local.getAttribute('y')) + Number(local.getAttribute('height')) : Number(svg.getAttribute('data-model-maxy'));
+    const w = local ? Number(local.getAttribute('width')) : width;
+    const h = local ? Number(local.getAttribute('height')) : height;
+    if ((!local && !svg.hasAttribute('data-model-minx')) || ![left,bottom,w,h].every(Number.isFinite) || w <= 0 || h <= 0) return source;
+    const top = bottom-h;
+    const edge = Math.min(w,h)*.028;
+    // Clip out the plan/dimension zone without changing frame geometry.
+    const ns = 'http://www.w3.org/2000/svg';
+    const clip = svg.ownerDocument.createElementNS(ns, 'clipPath');
+    clip.id = 'wm-display-elevation';
+    const rect = svg.ownerDocument.createElementNS(ns, 'rect');
+    const crop = [left-edge,top-edge,w+2*edge,h+2*edge];
+    ['x','y','width','height'].forEach((key,i)=>rect.setAttribute(key,crop[i]));
+    clip.append(rect);
+    const group = svg.ownerDocument.createElementNS(ns, 'g');
+    group.setAttribute('clip-path','url(#wm-display-elevation)');
+    svg.querySelectorAll('text,foreignObject').forEach(node=>node.remove());
+    for (const node of Array.from(svg.children)) {
+      if (['title','desc','defs'].includes(node.localName)) continue;
+      // Remove only the full-canvas background, not glass or profile fills.
+      if (node.localName === 'rect' && !node.hasAttribute('x') && !node.hasAttribute('y')) node.remove();
+      else group.append(node);
+    }
+    svg.removeAttribute('width');
+    svg.removeAttribute('height');
+    svg.setAttribute('viewBox',crop.join(' '));
+    svg.append(clip,group);
+    return new XMLSerializer().serializeToString(svg);
+  } catch { return source; }
+};
+
 (() => {
   const slot = document.querySelector('[data-wm-mobile-calculator]');
   if (!slot) return;
@@ -31,7 +69,11 @@
       if (form && drawing) {
         form.before(previewRow);
         for (const [node] of marks) previewRow.append(node);
-        if (presets) form.append(presets);
+        if (presets) {
+          const end = calculator.querySelector(".wm-installation-accordion, .wm-track-actions");
+          if (end) (calculator.querySelector(".wm-installation-accordion") || end).after(presets);
+          else form.append(presets);
+        }
       }
     } else if (slot.contains(calculator)) {
       for (const [node, marker] of marks) marker.after(node);

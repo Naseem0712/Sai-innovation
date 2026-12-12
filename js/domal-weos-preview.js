@@ -27,7 +27,7 @@
     heading.textContent = 'Selected window specifications';
     specTable = document.createElement('dl');
     specPanel.append(heading, specTable);
-    status.insertAdjacentElement('afterend', specPanel);
+    (root.querySelector('.wm-track-actions') || status).insertAdjacentElement('afterend', specPanel);
   }
   function showSpecs(rows) {
     if (!specTable) return;
@@ -58,7 +58,8 @@
   const openingLabel = () => field('opening')?.selectedOptions[0]?.textContent || '';
   const CASEMENT_GLASS = new Set(['6mm_toughened','8mm_toughened']);
   const GLASS = new Set(['5mm_clear_toughened','6mm_toughened','8mm_toughened','10mm_toughened','lam_5_152_5','dgu_5_8_5']);
-  const FOUR_TRACK_GLASS = new Set(['6mm_toughened','8mm_toughened']);
+  const FOUR_TRACK_GLASS = new Set(['5mm_clear_toughened','6mm_toughened','8mm_toughened']);
+  const fourTrackReview = id => fourTrackBudget && ['10mm_toughened','12mm_toughened'].includes(id) && !FOUR_TRACK_GLASS.has(id);
   const FINISH = new Set(['black','white','oak']);
   let timer, active, serial = 0, marketSerial = 0, blobUrl, requested = false, latest = null, waiting = false;
 
@@ -109,7 +110,11 @@
     if (extras) { extras.value = 'none'; extras.disabled = true; extras.closest('label').hidden = true; }
     const limitGlass = openingChoice?.glasses || current?.glasses || model.glasses || [];
     const largeSeries = series === '35mm_gulf' || series === '40mm_prestige';
-    optionRecords(field('glass'), limitGlass, preferred.glass ??
+    const glassOptions = fourTrackBudget ? [...limitGlass,
+      ...[10,12].filter(mm=>!limitGlass.some(g=>g.id===mm+'mm_toughened')).map(mm=>({id:mm+'mm_toughened',label:mm+' mm clear toughened'}))
+    ] : limitGlass;
+    for (const row of limitGlass) if (fourTrackBudget) FOUR_TRACK_GLASS.add(row.id);
+    optionRecords(field('glass'), glassOptions, preferred.glass ??
       ((priorSeries !== series || !root.dataset.presetSeries) && largeSeries && limitGlass.some(g => g.id === '8mm_toughened') ? '8mm_toughened' : undefined));
     configurePresetSizes(largeSeries, model.label);
     const shownFinish = (openingChoice?.finishes || current?.finishes || model.finishes || []).map(f => ({
@@ -133,7 +138,7 @@
     const layout = casement ? openingLabel() : configuration
       ? `${tracks}-track · ${configuration.mesh_count ? 'with mesh' : 'without mesh'}` : '';
     const signature = [series, room, layout].join('|');
-    if (root.dataset.presetSignature === signature) return;
+    if (root.dataset.presetSignature === signature || fourTrackBudget) return;
     root.dataset.presetSignature = signature;
     root.dataset.presetSeries = series;
     let fieldset = sizes[0]?.closest?.('fieldset');
@@ -152,7 +157,14 @@
     sizes = pairs.map(([w,h]) => {
       const b = document.createElement('button');
       b.type = 'button'; b.dataset.size = [w,h].map(v => Math.round(v*304.8*100)/100).join(',');
-      b.textContent = [`${w} × ${h} ft ${title}`, seriesLabel, layout].filter(Boolean).join(' · ');
+      const dim = document.createElement('strong');
+      dim.className = 'wm-size-dim';
+      dim.textContent = `${w} × ${h} ft`;
+      const label = document.createElement('span');
+      label.className = 'wm-size-name';
+      label.textContent = [title, layout].filter(Boolean).join(' · ');
+      b.append(dim,label);
+      if (seriesLabel) b.title = seriesLabel;
       b.setAttribute('aria-pressed', String(b.dataset.size === [+field('width').value,+field('height').value].join(',')));
       wireSize(b);
       fieldset.append(b);
@@ -209,7 +221,7 @@
   });
   function syncButtonAndQuoteLink() {
     const valid = form.checkValidity();
-    add.disabled = !valid || waiting || !store() || (!!catalogue && !latest?.amountInr);
+    add.disabled = fourTrackReview(field('glass').value) || !valid || waiting || !store() || (!!catalogue && !latest?.amountInr);
     const edit = store()?.get(store()?.getEditing());
     const quoted = latest?.amountInr != null;
     add.textContent = edit?.weosWindow?.page === key ? 'Update in My Estimate'
@@ -307,11 +319,12 @@
       active = controller;
       const timeout = setTimeout(() => controller.abort(), 8000);
       const selection = input();
-      const directGlass = catalogue ? !!selection.glass : (fourTrackBudget ? FOUR_TRACK_GLASS : casement ? CASEMENT_GLASS : GLASS).has(selection.glass);
+      const reviewGlass = fourTrackReview(selection.glass) && !FOUR_TRACK_GLASS.has(selection.glass);
+      const directGlass = fourTrackBudget ? FOUR_TRACK_GLASS.has(selection.glass) : catalogue ? !!selection.glass : (casement ? CASEMENT_GLASS : GLASS).has(selection.glass);
       const directFinish = catalogue ? !!selection.finish : FINISH.has(selection.finish);
       const visualOnly = !directGlass || !directFinish || (casement && selection.extras !== 'none');
       const { market, extras, stackSide, ...dataInput } = selection;
-      const request = { ...dataInput, page, glass: directGlass ? selection.glass : '6mm_toughened',
+      const request = { ...dataInput, page, glass: directGlass ? selection.glass : reviewGlass ? '8mm_toughened' : '6mm_toughened',
         finish: directFinish ? selection.finish : 'black', ...(fourTrackBudget ? {stack_side: stackSide} : {}), ...(catalogue ? {market} : {}) };
       try {
         const response = await fetch('https://weos.allukraft.com/api/public/woodenmax/window-preview', {
@@ -334,7 +347,8 @@
           data.quantity !== request.qty || !sameLayout ||
           (catalogue && (data.market !== market || data.serviceScope !== (market === 'IN' ? 'supply_installation' : 'supply_only'))) ||
           typeof data.previewSvg !== 'string' || !data.previewSvg.includes('<svg')) throw Error('Mismatched preview');
-        blobUrl = URL.createObjectURL(new Blob([data.previewSvg], { type: 'image/svg+xml' }));
+        const elevation = window.woodenMaxCompactElevation?.(data.previewSvg, request.width, request.height) || data.previewSvg;
+        blobUrl = URL.createObjectURL(new Blob([elevation], { type: 'image/svg+xml' }));
         if (drawing) {
           drawing.src = blobUrl;
           drawing.alt = `${casement ? openingLabel() : tracks + "-track"} layout drawing for ${request.width} × ${request.height} mm`;
@@ -365,17 +379,19 @@
             config_key:JSON.stringify([page, series, selection.width, selection.height, selection.qty, selection.glass,
               selection.finish, selection.opening, selection.stackSide, data.trackCount, data.glassShutters, data.meshShutters])});
         }
-        status.textContent = catalogue
+        status.textContent = reviewGlass
+          ? 'Layout preview only. Send your size to check the fit and quote this glass.'
+          : catalogue
           ? (latest.amountInr ? 'Package price before GST. Change an option to update the drawing and amount.'
             : 'No price for these dimensions. Adjust the size or choose a different layout.')
           : fourTrackBudget
           ? (latest.amountInr ? '4-track budget amount. Exact clear opening, glass fit and price are confirmed on the project quote.'
             : 'CAD layout shown. Selected glass or finish needs a custom 4-track quote.')
           : latest.amountInr
-          ? [latest.basis === 'indicative' ? 'WEOS budget estimate.' : 'WEOS package amount.', ...latest.notes].join(' ')
+          ? [latest.basis === 'indicative' ? 'Budget estimate.' : 'Window package amount.', ...latest.notes].join(' ')
           : 'Base layout preview. The selected glass, finish or add-on still needs price confirmation.';
       } catch {
-        if (current === serial) status.textContent = catalogue
+        if (current === serial) status.textContent = reviewGlass ? 'Send your size to check the fit and quote this glass.' : catalogue
           ? 'Could not load the price for this size. Try a different size or retry.' :
             'Drawing or price unavailable. You can still save this configuration to My Estimate.';
       } finally {
@@ -421,8 +437,17 @@
       if (s.list().filter(row => row.weosDraftSource).length >= items.filter(it=>it && typeof it.description==='string').length) localStorage.removeItem(storageKey);
     } catch {}
   }
+  const presetAxes = ['width','height'].map(axis=>[axis,form.querySelector?.('[data-four-track-'+axis+']')]);
+  const syncPresetAxes = () => presetAxes.forEach(([axis,picker])=>{
+    if (!picker) return;
+    const ft = String(Math.round(Number(field(axis).value)/304.8*1000)/1000);
+    picker.value = Number(field(axis).value) === Math.round(Number(ft)*304.8*100)/100 && Array.from(picker.options).some(o=>o.value===ft) ? ft : '';
+  });
   form.addEventListener('submit', e => e.preventDefault());
   form.addEventListener('input', e => {
+    const preset = presetAxes.find(([,picker])=>picker === e.target);
+    if (preset && e.target.value) field(preset[0]).value = String(Math.round(Number(e.target.value)*304.8*100)/100);
+    if (!preset || e.target.value) syncPresetAxes();
     if (e.target === field('market')) { syncButtonAndQuoteLink(); void showMarket(latest?.amountInr); return; }
     if (catalogue && (e.target === field('wm_series') || e.target === field('wm_layout') || e.target === field('opening'))) configureCatalogue();
     requested = true;
@@ -435,7 +460,7 @@
   sizes.forEach(wireSize);
   add.addEventListener('click', () => {
     const s = store();
-    if (!s || waiting || !form.checkValidity() || (catalogue && !latest?.amountInr)) return;
+    if (!s || fourTrackReview(field('glass').value) || waiting || !form.checkValidity() || (catalogue && !latest?.amountInr)) return;
     const sel = input(), price = latest?.amountInr ?? null;
     const activeEdit = s.get(s.getEditing());
     const edit = activeEdit?.weosWindow?.page === key;
@@ -474,6 +499,7 @@
   migrateDrafts();
   function start() {
     const editing = editFromStore();
+    syncPresetAxes();
     syncButtonAndQuoteLink();
     if (!editing && page && 'IntersectionObserver' in window) {
       const observer = new IntersectionObserver(entries => {

@@ -80,7 +80,7 @@
       const id = hh > 44 && span > 58 ? label(cx,cy+17,'A'+(count-i),'',8,'#385e79') : '';
       return {shape, symbol:arrow+hardware+id};
     });
-    const outer = rect(left,top,ww,hh,'#fff','#253139','.98');
+    const outer = rect(left,top,ww,hh,'none','#253139','.98').replace('<rect ', '<rect data-window-frame="" ');
     const sill = line(left,bottom-rail*.86,right,bottom-rail*.86,'#405863','.67');
     const mesh = x.rollingMesh ? rect(left+rail,top+rail,ww-rail*2,hh-rail*2,'url(#mesh)','#647a83','.48') : '';
     const dy = bottom+13, dx = left-19;
@@ -104,7 +104,7 @@
       panels.map(p=>p.symbol).join('')+sill+hd+ht+plan+'</svg>';
   };
   const render = (x, svg, installation) => {
-    preview.src = imageUrl(svg);
+    preview.src = imageUrl(window.woodenMaxCompactElevation?.(svg, x.width, x.height) || svg);
     preview.hidden = false;
     caption.textContent = 'Layout illustration only, not a fabrication drawing.' + (x.rollingMesh ? ' Separate rolling screen sized to the full opening.' : '') + ' ' + fixingSpec(x, installation);
   };

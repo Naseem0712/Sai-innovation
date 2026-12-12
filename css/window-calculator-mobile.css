@@ -90,3 +90,47 @@
     order:0 !important;
   }
 }
+
+/* Presentation only: the estimate retains the full dimensioned drawing. */
+.wm-track-config .wm-track-drawing,
+.wm-villa-minimul .minimul-preview { min-height:0; background:transparent; }
+.domal-live .wm-track-drawing img:not([hidden]),
+.domal-live img[data-four-track-layout]:not([hidden]),
+.wm-villa-minimul .minimul-preview img:not([hidden]) {
+  display:block; width:100%; height:clamp(8rem,27vw,21rem); max-width:100%;
+  aspect-ratio:auto; object-fit:contain; margin:0 auto; padding:0;
+  background:transparent; border:0; border-radius:0;
+}
+.wm-installation-accordion { margin:.45rem 0; font-size:.86rem; line-height:1.4; }
+.wm-installation-accordion summary { cursor:pointer; width:fit-content; font-weight:650; padding:.35rem 0; }
+.wm-installation-accordion p { margin:.3rem 0; }
+.domal-live button:has(>.wm-size-dim) {
+  box-sizing:border-box; display:inline-grid; gap:.15rem; white-space:normal; vertical-align:top;
+  text-align:left; margin:.14rem .2rem .14rem 0; padding:.45rem .5rem; color:inherit;
+}
+.wm-size-dim { font-size:.96rem; line-height:1.15; }
+.wm-size-name { font-size:.76rem; line-height:1.25; overflow-wrap:anywhere; }
+@media(max-width:767px) {
+  [data-wm-mobile-calculator]:not([hidden]) {
+    box-sizing:border-box;
+    width:calc(100vw - 16px); max-width:none;
+    margin-inline:calc(50% - 50vw + 8px);
+  }
+  [data-wm-mobile-calculator] .wm-mobile-calc-preview {
+    grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);
+    background:transparent; align-items:center; column-gap:.45rem;
+  }
+  [data-wm-mobile-calculator] .wm-mobile-calc-preview:has(> :only-child) { grid-template-columns:minmax(0,1fr); }
+  [data-wm-mobile-calculator] .wm-mobile-calc-preview img:not([hidden]) {
+    height:clamp(7.2rem,35vw,10.5rem); margin:0; border:0; border-radius:0; background:transparent;
+  }
+  [data-wm-mobile-calculator] .wm-mobile-calc-preview .minimul-preview img:not([hidden]) { height:clamp(8.5rem,45vw,14rem); }
+  [data-wm-mobile-calculator] .domal-live fieldset:has([data-size]) {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.35rem;
+    overflow:visible; white-space:normal; margin:.5rem 0 0;
+  }
+  [data-wm-mobile-calculator] .domal-live fieldset:has([data-size]) :is(button,legend) { margin:0; min-width:0; }
+  [data-wm-mobile-calculator] .wm-size-result img { display:none; }
+  [data-wm-mobile-calculator] .wm-villa-minimul > .container { width:100%; }
+  [data-wm-mobile-calculator] :is(.wm-track-actions,.minimul-actions) > * { max-width:100%; }
+}
