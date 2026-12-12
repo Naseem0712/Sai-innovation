@@ -15,7 +15,7 @@ function fixture () {
   }));
   return window.AlluKraftQuotePdf;
 }
-async function render (lines) {
+async function renderBytes (lines) {
   const result = await fixture().create({
     customer: { name: 'Demo Customer', address: 'Test Area', area: 'test area', district: 'Test City',
       city: 'Test City (123456)', pincode: '123456' },
@@ -23,7 +23,10 @@ async function render (lines) {
     number: 'WMX/20261211/DEMO', lines
   }, pdf);
   assert.equal(result.filename, 'Demo Customer - WMX-20261211-DEMO.pdf');
-  return execFileSync('pdftotext', ['-layout', '-', '-'], { input: Buffer.from(result.bytes), encoding: 'utf8' });
+  return result.bytes;
+}
+async function render (lines) {
+  return execFileSync('pdftotext', ['-layout', '-', '-'], { input: Buffer.from(await renderBytes(lines)), encoding: 'utf8' });
 }
 function line (name, amount, pending = false) {
   return { name, amount, pending, category: 'Aluminium Windows', qty: '1', area: '1000 × 900 mm',
@@ -32,11 +35,10 @@ function line (name, amount, pending = false) {
 test('priced total including GST remains visible; no full total for unpriced configuration', async () => {
   const out = await render([line('Euro', 10624.29), line('3-track', 36337.68),
     line('4-track', 500, true), line('2-track', 27571.97)]);
-  assert.match(out, /Priced items subtotal before GST: INR 74,533\.94/);
+  assert.match(out, /Subtotal for listed amounts before GST: INR 74,533\.94/);
   assert.match(out, /GST \(18%\): INR 13,416\.11/);
-  assert.match(out, /Total incl\. GST \(priced items only\): INR 87,950\.05/);
-  assert.match(out, /Full project grand total: Pending/);
-  assert.match(out, /Item 03 needs a confirmed price/);
+  assert.match(out, /Estimate incl\. GST for items with listed amounts: INR 87,950\.05/);
+  assert.match(out, /Items marked Custom quotation will be priced separately/);
   assert.doesNotMatch(out, /Grand total incl\. GST, before applicable freight/);
   assert.match(out, /Project \/ Site: Test Area, Test City, 123456/);
   assert.doesNotMatch(out, /Test City \(123456\)|Quantity:\s*1|Area \/ Size:/);
@@ -49,7 +51,7 @@ test('fully priced estimate shows the normal grand total', async () => {
 });
 test('all pending does not show a misleading zero total', async () => {
   const out = await render([line('4-track', 0, true)]);
-  assert.match(out, /Full project grand total: Pending/);
+  assert.match(out, /Items marked Custom quotation will be priced separately/);
   assert.doesNotMatch(out, /INR 0\.00/);
 });
 
@@ -81,4 +83,47 @@ test('domestic and export prices never pretend to share one purchase total', asy
   assert.match(out, /Domestic subtotal incl. GST, before freight: INR 11,800\.00/);
   assert.match(out, /Export supply subtotal, before delivery and duties: INR 9,000\.00/);
   assert.doesNotMatch(out, /Grand total incl. GST/);
+});
+
+test('first page describes actual selections and links all six WoodenMax product hubs', async () => {
+  const slides = ['S29 2-Track', 'Domal 3-Track', 'Domal 2-Track', 'S29 4-Glass'].map((name, i) => ({
+    ...line(name, 19500 + i * 100),
+    details: [
+      {label: 'Glass', value: '6 mm clear toughened'},
+      {label: 'Profile series', value: i === 1 || i === 2 ? '27 mm Domal' : 'S29 Premium'},
+      {label: 'Seals', value: 'EPDM gasket + Brush seal'},
+      {label: 'Track section', value: '39.69 × 51.21 mm · wall 1.25 mm'},
+      {label: 'Exterior finish', value: 'Matte black'}
+    ]
+  }));
+  const row = {...line('Euro Casement', 10500), details: [
+    {label: 'Glass', value: '10 mm clear toughened'}, {label: 'Profile series', value: '50 mm Euro'},
+    {label: 'Outer frame', value: '46 × 50 mm · wall 1.5 mm'}
+  ]};
+  const bytes = await renderBytes([...slides, row, row, {...row, name:'40 mm Top-Hung'}]);
+  const out = execFileSync('pdftotext', ['-layout', '-', '-'], { input: Buffer.from(bytes), encoding: 'utf8' });
+  const first = out.split('\f')[0];
+  for (const label of ['About AlluKraft', 'Explore our product range', 'Description of products',
+    'Selected specifications (vary by item)', '6 mm clear toughened', '10 mm clear toughened',
+    '27 mm Domal', 'S29 Premium', '50 mm Euro', '39.69 × 51.21 mm', 'EPDM gasket + Brush seal', 'Matte black']) {
+    assert.ok(first.includes(label), label + ' missing from cover');
+  }
+  assert.equal(first.split('EPDM gasket + Brush seal').length, 2);
+  assert.equal((out.match(/Item [1-7] \| /g) || []).length, 7);
+  assert.match(out, /Grand total incl\. GST, before applicable freight/);
+  const loaded = await pdf.PDFDocument.load(bytes);
+  assert.equal(loaded.getPageCount(), 6);
+  const entry = loaded.getPage(0).node.Annots();
+  const urls = entry.asArray()
+    .map(ref => loaded.context.lookup(ref).lookup(pdf.PDFName.of('A')).lookup(pdf.PDFName.of('URI')).decodeText());
+  for (const hub of ['aluminium-windows', 'pergola', 'glass-railing', 'grills', 'metal-louvers', 'shower-partitions']) {
+    assert.equal(urls.filter(url => url === 'https://woodenmax.in/products/' + hub).length, 1);
+  }
+  if (process.env.WM_QUOTE_TEST_PDF) require('node:fs').writeFileSync(process.env.WM_QUOTE_TEST_PDF, bytes);
+});
+
+test('cover does not claim accessories that are not in the estimate', async () => {
+  const first = (await render([line('Fixed window', 8000)])).split('\f')[0];
+  assert.match(first, /About AlluKraft/);
+  assert.doesNotMatch(first, /EPDM|Brush seal|Selected specifications/);
 });

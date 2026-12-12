@@ -5,6 +5,17 @@
   var W = 595.28, H = 841.89, M = 43, CW = W - 2 * M, BOTTOM = 62;
   var WOODENMAX_URL = 'https://woodenmax.in/';
   var ALLUKRAFT_URL = 'https://allukraft.com/';
+  var PRODUCT_HUBS = [
+    ['Windows', 'aluminium-windows'], ['Pergolas', 'pergola'], ['Railings', 'glass-railing'],
+    ['Grills', 'grills'], ['Louvers', 'metal-louvers'], ['Shower Partitions', 'shower-partitions']
+  ];
+  var COVER_SPECS = [
+    ['Glass', /^(glass|glazing|glass type|glass specification)$/i],
+    ['Profile series', /^(profile series|series)$/i],
+    ['Profile details', /^(extrusion|profile|frame|track section|outer frame|glass sash profile|sash section|interlock profile)$/i],
+    ['Seals', /^(seals?|brush(?: seals?)?|gaskets?|epdm(?: gaskets?)?|weather seals?)$/i],
+    ['Finish', /^(finish|exterior finish|coating)$/i]
+  ];
   var LOGO_URL = '/images/allukraft-quote-logo.png';
   var MONEY = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   var date = function (d) { return d.toLocaleDateString('en-IN', {day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}); };
@@ -22,6 +33,28 @@
   };
   var AREA = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   var MM_PER_UNIT = {mm:1,cm:10,m:1000,in:25.4,inch:25.4,inches:25.4,ft:304.8,feet:304.8};
+  function coverSelections (lines) {
+    return COVER_SPECS.map(function (spec) {
+      var values = new Map();
+      var profileRows = spec[0] === 'Profile details';
+      var profileRoles = new Map();
+      lines.forEach(function (line) {
+        (line.details || []).forEach(function (row) {
+          var value = clean(row.value), label = clean(row.label);
+          if (!spec[1].test(label) || !value) return;
+          if (spec[0] === 'Profile series') value = value.replace(/\s*mm\s+serjes\s+domal/i, ' mm Domal');
+          if (profileRows) value = label + ' ' + value;
+          var key = value.toLowerCase();
+          if (!values.has(key)) values.set(key, value);
+          if (profileRows && !profileRoles.has(label.toLowerCase())) profileRoles.set(label.toLowerCase(), value);
+        });
+      });
+      var limit = profileRows ? 4 : 5;
+      var ordered = profileRows ? new Set([...profileRoles.values(), ...values.values()]) : values.values();
+      return [spec[0], Array.from(ordered).slice(0, limit), values.size > limit];
+    }).filter(function (spec) { return spec[1].length; });
+  }
+
   function openingDimensions (value) {
     var m = clean(value).match(/^([\d,.]+)\s*(mm|cm|m|inches|inch|in|ft|feet)?\s*[×x]\s*([\d,.]+)\s*(mm|cm|m|inches|inch|in|ft|feet)$/i);
     if (!m) return null;
@@ -249,33 +282,48 @@
       ? 'Export supply only. Installation outside India is not provided.'
       : 'This estimate contains domestic and export lines. Export lines are supply only.', {bold:true});
     y -= 12;
-    await paragraph('Thank you for your enquiry. This estimate covers the designs, specifications and prices selected for your project.');
-    y -= 16;
+    await paragraph('About AlluKraft™', {bold:true,size:11});
+    await paragraph('AlluKraft™ is the premium brand of WoodenMax Architectural Elements. We design and manufacture made-to-measure aluminium and glass systems for homes and commercial spaces.', {size:9});
+    y -= 4;
+    await paragraph('Explore our product range', {bold:true,size:9});
+    var hubX = M;
+    for (var h = 0; h < PRODUCT_HUBS.length; h++) {
+      var hub = PRODUCT_HUBS[h];
+      var hubWidth = sizeOf(hub[0], 9, strong);
+      if (hubX + hubWidth > W - M) { y -= 15; hubX = M; }
+      await need(14);
+      await link(hub[0], WOODENMAX_URL + 'products/' + hub[1], hubX, y, 9, strong);
+      hubX += hubWidth + 18;
+    }
+    y -= 29;
     await paragraph('Description of products', {bold:true,size:13});
     var groups = new Map();
     lines.forEach(function (line) {
       var key = clean(line.category) || 'Products';
-      var group = groups.get(key) || {count:0, names:new Set(), selections:new Set()};
+      var group = groups.get(key) || {count:0, names:new Set()};
       group.count++;
       group.names.add(clean(line.name) || 'Product');
-      (line.details || []).forEach(function (d) {
-        if (/^(series|glass|finish|exterior finish|coating|roof|material|profile)$/i.test(clean(d.label)) && clean(d.value)) {
-          group.selections.add(clean(d.value));
-        }
-      });
       groups.set(key,group);
     });
+    var coverSpecs = coverSelections(lines);
+    if (coverSpecs.length) {
+      await paragraph('Selected specifications (vary by item)', {bold:true,size:9});
+      for (var r = 0; r < coverSpecs.length; r++) {
+        var row = coverSpecs[r];
+        await paragraph(row[0] + ': ' + row[1].join('; ') + (row[2] ? '; see design schedule for the rest.' : '.'), {size:9});
+      }
+      y -= 6;
+    }
     var summary = Array.from(groups.entries());
     for (var g = 0; g < summary.length; g++) {
       var data = summary[g];
-      await need(36);
+      await need(31);
       await paragraph((g + 1) + '. ' + data[0] + ' (' + data[1].count + (data[1].count === 1 ? ' configuration)' : ' configurations)'), {bold:true});
-      await paragraph(Array.from(data[1].names).join('; ') + '.');
-      var overview = Array.from(data[1].selections);
-      if (overview.length) await paragraph('Selected specifications: ' + overview.slice(0, 8).join('; ') + '.', {size:9});
-      await paragraph('See the design schedule for sizes and options per item.', {size:9,muted:true});
-      y -= 9;
+      var names = Array.from(data[1].names);
+      await paragraph(names.slice(0, 8).join('; ') + (names.length > 8 ? '; see the design schedule for more.' : '.'), {size:9});
+      y -= 6;
     }
+    await paragraph('See the design schedule for the full profiles, hardware, sizes and options per item.', {size:9,muted:true});
 
     var subtotal = 0, domesticSubtotal = 0, exportSubtotal = 0, customCount = 0, indicativeCount = 0, pricedCount = 0;
     for (var offset = 0; offset < lines.length; offset += 2) {
