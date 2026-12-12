@@ -1,0 +1,57 @@
+# WoodenMax window checkout review
+
+This change is an upload-and-review stage, not a checkout launch. The existing
+mobile estimate and Request Order remain available. Mirror checkout uses its
+existing payment pathway. The new review endpoint never starts a charge.
+
+## GitHub to Cloudflare
+
+The existing `jolly-field-be49` Worker is connected to this repository. Keep
+**Disable builds** enabled while reviewing the pull request. Test changes in GitHub
+with the **Payment Worker checks** workflow; no Cloudflare or Razorpay credentials
+are needed for it.
+
+When a controlled upload is desired, enter the following settings before
+allowing any builds to run:
+
+| Setting | Value |
+| --- | --- |
+| Production branch | `main` |
+| Build command | `node --test tools/test-window-checkout-stage.mjs tools/test-order-pipeline.mjs tools/test-estimate-order-review.cjs` |
+| Deploy command | `npx wrangler versions upload` |
+| Enable Preview builds | Off until the preview has isolated test credentials and data |
+
+The upload command stores a Worker version but does not promote it to active
+traffic. Verify that Cloudflare's displayed command is correct. Version URLs
+can use the resources configured on that version: do not create payment orders,
+write to D1, send test emails or enter card details on a version URL configured
+with production bindings. Use a separate preview or local fixtures with test
+bindings. Existing active deployments and their secrets are not changed by the
+GitHub test workflow.
+
+## Review contribution
+
+`POST /api/window-checkout/review` is inert unless
+`WINDOW_CHECKOUT_REVIEW_ENABLED` is set to `1`. The server rechecks exactly the
+selected line with WEOS, totals in paise and adds GST on the goods subtotal.
+The optional `WINDOW_DELIVERY_QUOTES_JSON` is a merchant-verified map of
+destination PIN to `{"scope":"supply_installation","freightTotalPaise":...}`
+where freight is the final amount including any applicable tax. There is no
+default PIN, free delivery or freight price. Unavailable scope or freight,
+indicative rates, export or any unverified configuration stays manual. No
+customer identity is needed to review a price.
+
+## Remaining go-live checks
+
+- Confirm delivery/installation and freight rules with real fulfilment data.
+- Persist a short-lived verified final quote and bind its immutable total,
+  currency and version to the Razorpay order.
+- Validate captured payments against that stored amount and payment reference;
+  exercise on test credentials, isolated data, receipts and duplicate callbacks.
+- Only after these checks, release the payment button through a controlled
+  promotion. The review response always returns `canPay: false`.
+
+References:
+- [Cloudflare build configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
+- [Cloudflare version URLs and resource sharing](https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/)
+- [Razorpay Standard Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/)

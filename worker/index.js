@@ -16,6 +16,7 @@
  *   GET  /health                    configuration probe
  */
 import { corsHeaders, jsonResponse, errCode } from './http.js';
+import { checkWindowCheckout } from './window-checkout.js';
 import {
   getRazorpayCredentials,
   razorpayMode,
@@ -133,6 +134,12 @@ async function handleCreateOrder (request, env) {
   const quote = await getQuote(env, quoteId);
   if (!quote) {
     return jsonResponse({ success: false, error: 'Quote not found. Please rebuild your estimate.' }, 400, request);
+  }
+  if (quote.items.some(item => item?.weosWindow)) {
+    // This route is the legacy booking/pre-tax payment flow. A current window
+    // quote must not silently take that route while checkout is in review.
+    return jsonResponse({success:false,code:'WINDOW_ORDER_REVIEW_REQUIRED',
+      error:'Confirm the final window order and delivery before payment.'},409,request);
   }
 
   let amountPaise;
@@ -528,6 +535,13 @@ export default {
 
     try {
       if (request.method === 'POST') {
+        if (path === '/api/window-checkout/review') {
+          let body;
+          try { body = await request.json(); } catch {
+            return jsonResponse({success:false,error:'Invalid JSON body'},400,request);
+          }
+          return jsonResponse(await checkWindowCheckout(body,env),200,request);
+        }
         if (path === '/api/quote') return await handleSaveQuote(request, env);
         if (path === '/api/create-order') return await handleCreateOrder(request, env);
         if (path === '/api/verify-payment') return await handleVerifyPayment(request, env, ctx);
