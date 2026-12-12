@@ -124,3 +124,27 @@ queue the same files for the buyer and the merchant, once per captured payment.
 For estimate-only sharing, send only the estimate PDF when the customer explicitly
 requests a copy; do not include a payment slip for an unpaid estimate or silently
 email other recipients. No PDF or email is wired to the test preview.
+
+### Estimate and payment documents
+
+Migration `0002_window_estimate_payments.sql` and `worker/window-estimate-receipts.js`
+provide a quote-version ledger and delivery jobs. The payment flow must:
+
+1. Save an approved quote with immutable PDF bytes, a verified customer email,
+   its version and the final GST-inclusive total. The module checks the PDF hash.
+2. Register an amount-bound hosted link from the merchant's Razorpay account.
+   Only one link stays open for an estimate at a time. Do not register a
+   replacement until the previous link is confirmed cancelled in Razorpay.
+3. Verify the Razorpay callback signature, fetch the link and the payment over
+   the merchant API, then call the ledger. A capture and both delivery jobs are
+   recorded atomically. A duplicate notification cannot duplicate a record.
+4. Serve authorized customer downloads and deliver jobs with the original
+   estimate plus one persisted receipt PDF. Estimate-only email sends no receipt.
+
+The migration is not applied to production. No public payment or email routes are
+enabled by this commit. Before live, connect the merchant approval and verified
+provider callback, private PDF storage, worker renderer, and controlled mail
+processing. Run the complete flow with sandbox capture and test inboxes. Check
+provider idempotency limits before retrying an uncertain delivery outside the
+provider's idempotency window, and reconcile cancellations/refunds outside this
+capture-only ledger.
