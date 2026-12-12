@@ -548,3 +548,37 @@ body .calc-sticky-view-estimate:focus-visible {
   outline: 2px solid var(--wm-ui-ink,#1c1817);
   outline-offset: 2px;
 }
+
+/* Mobile estimate launcher: keep the existing cart action and avoid a full-width overlay. */
+@media (max-width: 768px) {
+  body #calcStickyBar:not(:has(.calc-sticky-bar-content > button:not(.calc-sticky-view-estimate):not([hidden]))) {
+    left: max(.625rem, env(safe-area-inset-left, 0px));
+    right: auto;
+    bottom: max(.625rem, env(safe-area-inset-bottom, 0px));
+    width: max-content;
+    max-width: min(62vw, 12.75rem);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  body #calcStickyBar:not(:has(.calc-sticky-bar-content > button:not(.calc-sticky-view-estimate):not([hidden])))
+    .calc-sticky-view-estimate {
+    min-height: 44px;
+    padding: .4rem .65rem;
+    gap: .35rem;
+    border-radius: 11px;
+  }
+  body #calcStickyBar .calc-sticky-view-stack { min-width: 0; }
+  body #calcStickyBar .calc-sticky-view-label,
+  body #calcStickyBar .calc-sticky-view-meta {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .72rem;
+  }
+  body #calcStickyBar .calc-sticky-view-estimate::after { font-size: .85rem; }
+}
