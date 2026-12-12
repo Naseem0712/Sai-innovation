@@ -84,7 +84,7 @@ window.woodenMaxCompactElevation = (source, width, height) => {
   const finder = document.createElement('button');
   finder.type = 'button';
   finder.className = 'wm-floating-calculator-finder';
-  finder.textContent = 'Calculator Finder';
+  finder.textContent = 'Get Estimate';
   finder.setAttribute('aria-controls',calculator.id);
   finder.hidden = true;
   document.body.append(finder);
