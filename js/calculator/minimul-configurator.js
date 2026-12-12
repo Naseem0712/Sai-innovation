@@ -260,7 +260,6 @@
       save.textContent = 'Add to My Estimate';
     } else store.add(row);
     note.textContent = 'Added to My Estimate. You can add another size or download the project PDF.';
-    window.WoodenMaxQuote?.openCart();
   });
   const restore = () => {
     const store = window.WoodenMaxQuoteStore;

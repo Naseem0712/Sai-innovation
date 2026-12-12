@@ -54,6 +54,12 @@
 # Estimate UX + Razorpay UI — short cache so deploys show up (CDN was serving 7-day-old JS)
 /js/calculator-mobile-ux.js
   Cache-Control: public, max-age=300, must-revalidate
+/js/domal-weos-preview.js
+  Cache-Control: public, max-age=300, must-revalidate
+/js/calculator/minimul-configurator.js
+  Cache-Control: public, max-age=300, must-revalidate
+/js/catalog-quick-calc.js
+  Cache-Control: public, max-age=300, must-revalidate
 /js/razorpay-checkout.js
   Cache-Control: public, max-age=300, must-revalidate
 /js/site-footer.js
