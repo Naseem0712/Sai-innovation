@@ -1,4 +1,6 @@
-/** Isolated Razorpay sandbox rehearsal. No live orders, D1 writes or mail. */
+/** Isolated Razorpay sandbox rehearsal. No live orders, D1 writes or mail.
+ * Keep this module in the preview build; actual activation also requires its test-only flags.
+ */
 import { hmacSha256Hex, timingSafeEqual, workerErr } from './http.js';
 import { checkWindowCheckout } from './window-checkout.js';
 
