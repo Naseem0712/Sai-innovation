@@ -460,6 +460,7 @@
       if (allExport && TERMS[t][0] === 'Tax') clause = 'Export documentation and any taxes or duties applicable to the destination are excluded from this budget estimate. This is not a tax invoice.';
       if (allExport && TERMS[t][0] === 'Transport') clause = 'International packing, freight and insurance are excluded unless itemised in a confirmed quotation.';
       if (allExport && TERMS[t][0] === 'Payment') clause = 'Export payment stages and delivery terms are specified in the confirmed quotation before production.';
+      if (input.estimateOnly && !allExport && TERMS[t][0] === 'Payment') clause = 'This estimate is for planning and site measurement, not a request for payment. Final pricing and payment terms will be agreed with the customer on the confirmed quotation after the site visit.';
       if (allExport && TERMS[t][0] === 'Delivery & installation') clause = 'Export is supply only. We do not provide site installation outside India. The buyer arranges a local installer; dispatch timing is agreed against the final approved drawings and payment.';
       if (allExport && TERMS[t][0] === 'Civil work & site access') clause = 'Site measurements, ready openings, local fixing and all installation work are in the buyer’s scope.';
       if (allExport && TERMS[t][0] === 'Opening variations') clause = 'Confirm finished opening dimensions and local fitting allowances prior to releasing the order for fabrication.';

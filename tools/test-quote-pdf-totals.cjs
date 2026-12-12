@@ -15,18 +15,18 @@ function fixture () {
   }));
   return window.AlluKraftQuotePdf;
 }
-async function renderBytes (lines) {
+async function renderBytes (lines, estimateOnly) {
   const result = await fixture().create({
     customer: { name: 'Demo Customer', address: 'Test Area', area: 'test area', district: 'Test City',
       city: 'Test City (123456)', pincode: '123456' },
     date: new Date('2026-12-11T06:00:00Z'),
-    number: 'WMX/20261211/DEMO', lines
+    number: 'WMX/20261211/DEMO', lines, estimateOnly
   }, pdf);
   assert.equal(result.filename, 'Demo Customer - WMX-20261211-DEMO.pdf');
   return result.bytes;
 }
-async function render (lines) {
-  return execFileSync('pdftotext', ['-layout', '-', '-'], { input: Buffer.from(await renderBytes(lines)), encoding: 'utf8' });
+async function render (lines, estimateOnly) {
+  return execFileSync('pdftotext', ['-layout', '-', '-'], { input: Buffer.from(await renderBytes(lines, estimateOnly)), encoding: 'utf8' });
 }
 function line (name, amount, pending = false) {
   return { name, amount, pending, category: 'Aluminium Windows', qty: '1', area: '1000 × 900 mm',
@@ -126,4 +126,13 @@ test('cover does not claim accessories that are not in the estimate', async () =
   const first = (await render([line('Fixed window', 8000)])).split('\f')[0];
   assert.match(first, /About AlluKraft/);
   assert.doesNotMatch(first, /EPDM|Brush seal|Selected specifications/);
+});
+
+
+test('window site-visit estimate shows GST but does not set a payment percentage',async()=>{
+  const out=await render([line('2-track',23204.64)],true);
+  assert.match(out,/GST \(18%\): INR 4,176\.84/);
+  assert.match(out,/INR 27,381\.48/);
+  assert.match(out,/not a request for payment/);
+  assert.doesNotMatch(out,/50% advance|75% advance/);
 });

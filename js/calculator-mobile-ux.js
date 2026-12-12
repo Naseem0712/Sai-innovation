@@ -2434,20 +2434,32 @@
  scroll.appendChild(body);
  }
 
- function domesticOrderEstimate (cart) {
- if (!cart.length || !cart.every(function (it) {
-   var w = it && it.weosWindow;
-   return w && w.basis === 'verified' && w.serviceScope !== 'supply_only' &&
-     Number.isFinite(it.exactAmount) && it.exactAmount > 0;
- })) return null;
- var subtotalPaise = cart.reduce(function (sum, it) { return sum + Math.round(it.exactAmount * 100); }, 0);
- var gstPaise = Math.round(subtotalPaise * .18);
- return { subtotalPaise: subtotalPaise, gstPaise: gstPaise, totalPaise: subtotalPaise + gstPaise };
+ function windowEstimateCart (cart) {
+ return hasWeosWindow(cart) || cart.some(function (it) {
+   return it && /aluminium windows/i.test(String(it.category || ''));
+ });
  }
 
- // This goes to order review, not to the older Razorpay amount contract.
+ function domesticOrderEstimate (cart) {
+ if (!cart.length || !windowEstimateCart(cart) || cart.some(function (it) {
+   var w = it && it.weosWindow;
+   return !it || !!localWindowAmount(it) || (w && (w.serviceScope === 'supply_only' ||
+     (w.selection && w.selection.market && w.selection.market !== 'IN')));
+ })) return null;
+ var amounts = cart.map(function (it) {
+   return Math.round((itemIndicativeAmount(it) || itemExactAmount(it)) * 100);
+ });
+ var subtotalPaise = amounts.reduce(function (sum, amount) { return sum + amount; }, 0);
+ if (!Number.isSafeInteger(subtotalPaise) || subtotalPaise <= 0) return null;
+ var gstPaise = Math.round(subtotalPaise * .18);
+ var result = { subtotalPaise: subtotalPaise, gstPaise: gstPaise, totalPaise: subtotalPaise + gstPaise };
+ if (amounts.some(function (amount) { return !(amount > 0); })) result.hasUnpriced = true;
+ return result;
+ }
+
+ // An estimate starts a site-measurement conversation, not a payment.
  function buildOrderReviewText (cart) {
- var lines = ['WoodenMax order request', 'Please confirm measurements, delivery/installation scope and final payment amount.'];
+ var lines = ['WoodenMax site visit request', 'Please confirm site measurements and the final quotation, including delivery and installation scope.'];
  var lead = readLead() || {};
  var site = [lead.city, lead.pincode].filter(Boolean).join(' · ');
  lines.push(site ? 'Delivery site: ' + site : 'Delivery PIN / destination: ');
@@ -2462,7 +2474,7 @@
  if (total) {
    lines.push('Subtotal: ' + windowEstimateMoney(total.subtotalPaise / 100));
    lines.push('GST (18%): ' + windowEstimateMoney(total.gstPaise / 100));
-   lines.push('Estimated total incl. GST (before freight): ' + windowEstimateMoney(total.totalPaise / 100));
+   lines.push((total.hasUnpriced ? 'Priced items incl. GST (before freight): ' : 'Estimated total incl. GST (before freight): ') + windowEstimateMoney(total.totalPaise / 100));
  }
  return lines.join('\n');
  }
@@ -2474,10 +2486,9 @@
  var mixed = isCartMixed(cart);
  var canMirrorPay = allMirror && !mixed && !hasWeosWindow(cart) && subExact > 0;
  var orderEstimate = domesticOrderEstimate(cart);
- var showWindowPayment = hasWeosWindow(cart) || cart.some(function (item) {
-   return item && /aluminium windows/i.test(String(item.category || ''));
- });
- var orderButton = '<button type="button" class="cart-action-btn cart-action-btn--buy" data-cart-action="request-order" aria-describedby="cartOrderReviewNote">Request on WhatsApp</button>';
+ var estimateOnly = windowEstimateCart(cart);
+ var orderButton = '<button type="button" class="cart-action-btn cart-action-btn--buy" data-cart-action="request-order" aria-describedby="cartOrderReviewNote">' +
+ (estimateOnly ? 'Site Visit on WhatsApp' : 'Request on WhatsApp') + '</button>';
 
  var html =
  '<div class="cart-actions-bar">' +
@@ -2486,7 +2497,7 @@
  '<span class="cart-actions-summary-value">' + (quoteLocalSummary(cart) || fmtINR(subExact + cart.reduce(function (n, it) { return n + itemIndicativeAmount(it); }, 0))) + '</span>' +
  '</div>' +
  (orderEstimate ? '<div class="cart-actions-tax"><span>GST (18%): ' + escapeHtml(windowEstimateMoney(orderEstimate.gstPaise / 100)) +
- '</span><strong>Estimated total incl. GST: ' + escapeHtml(windowEstimateMoney(orderEstimate.totalPaise / 100)) +
+ '</span><strong>' + (orderEstimate.hasUnpriced ? 'Priced items incl. GST: ' : 'Estimated total incl. GST: ') + escapeHtml(windowEstimateMoney(orderEstimate.totalPaise / 100)) +
  '</strong></div>' : '') +
  '<div class="cart-actions-grid">';
 
@@ -2503,26 +2514,23 @@
  '<span>Continue to Payment</span>' +
  '</button>' +
  '</div>';
- } else if (showWindowPayment) {
- html += '<button type="button" class="cart-action-btn cart-action-btn--buy" data-cart-action="payment-options" aria-expanded="false" aria-controls="cartPaymentOptions">Payment Options</button></div>' +
- '<p id="cartOrderReviewNote" class="cart-order-note">Final price and delivery are confirmed before payment.</p>' +
- '<div id="cartPaymentOptions" class="cart-order-note" hidden><strong>Online payment is not available for this estimate yet.</strong><br>Request your order on WhatsApp to confirm the final amount, applicable GST and delivery. No payment has been taken.</div>';
  } else {
  html += orderButton + '</div>' +
- '<p id="cartOrderReviewNote" class="cart-order-note">Final price and delivery are confirmed on WhatsApp before payment.</p>';
+ '<p id="cartOrderReviewNote" class="cart-order-note">' +
+ (estimateOnly ? 'Final measurements, delivery and price will be confirmed after the site visit.' :
+ 'Final price and delivery are confirmed on WhatsApp before payment.') + '</p>';
  }
 
  html += '<div class="cart-actions-share">';
- if (showWindowPayment && !canMirrorPay) html += orderButton;
  if (canMirrorPay) html +=
  '<button type="button" class="cart-share-wa cart-share-wa--compact" data-cart-action="share-whatsapp">' +
  '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.11.547 4.091 1.507 5.818L0 24l6.335-1.662A11.944 11.944 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0z"/></svg>' +
  'WhatsApp' +
  '</button>';
  html +=
- '<button type="button" class="cart-share-email cart-share-email--compact" data-cart-action="share-email">' +
+ '<button type="button" class="cart-share-email cart-share-email--compact" data-cart-action="' + (estimateOnly ? 'export-pdf' : 'share-email') + '">' +
  '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>' +
- 'Email' +
+ (estimateOnly ? 'Share PDF' : 'Email') +
  '</button>' +
  '<button type="button" class="cart-action-btn cart-action-btn--ghost cart-action-btn--mini" data-cart-action="add-more">' + UI.addMore + '</button>' +
  '</div>' +
@@ -3252,6 +3260,10 @@
  : 'Get-Exact-Price Enquiry · ' + (lead.name || 'Lead') + ' · ' + (lead.city || '—');
 
  var body = buildLeadEmailBody(lead, items, intent, paymentMeta);
+ if (intent === 'export-pdf' && paymentMeta && paymentMeta.estimateNumber) {
+ subject = 'Estimate ' + paymentMeta.estimateNumber + ' · ' + (lead.name || 'Lead');
+ body = 'Estimate number: ' + paymentMeta.estimateNumber + '\n' + body;
+ }
  var requestToken = {};
 
  window.EmailSubmitter.submit({
@@ -3405,7 +3417,7 @@
  quotePdfAssets = Promise.all(['vendor/pdf-lib-1.17.1.min.js', 'allukraft-quote-pdf.js'].map(function (path) {
  return new Promise(function (resolve, reject) {
  var script = document.createElement('script');
- script.src = jsPathPrefix() + path + '?v=' + (path === 'allukraft-quote-pdf.js' ? '20261212-quote-cover1' : version);
+ script.src = jsPathPrefix() + path + '?v=' + (path === 'allukraft-quote-pdf.js' ? '20261212-quote-estimate1' : version);
  var timer = setTimeout(function () {
  script.remove();
  reject(new Error('PDF module load timeout'));
@@ -3424,8 +3436,9 @@
  return quotePdfAssets;
  }
 
- function openQuoteDownload (result, onDownload) {
- var url = URL.createObjectURL(new Blob([result.bytes], { type: 'application/pdf' }));
+ function openQuoteDownload (result, onDownload, offerCopy) {
+ var pdfBlob = new Blob([result.bytes], { type: 'application/pdf' });
+ var url = URL.createObjectURL(pdfBlob);
  var dialog = document.createElement('dialog');
  dialog.id = 'wmPdfReady';
  dialog.setAttribute('aria-labelledby', 'wmPdfReadyTitle');
@@ -3457,6 +3470,30 @@
  anchor.rel = 'noopener';
  // Count the visitor choosing Save PDF, not our popup or email side effect.
  anchor.addEventListener('click', onDownload, {once:true});
+ if (offerCopy) {
+ var copyNote = document.createElement('p');
+ copyNote.style.cssText = 'margin:.65rem 0 0;color:#4b5c70;';
+ copyNote.textContent = 'Keep this PDF and send the same file to WoodenMax (info@woodenmax.com) for the site visit.';
+ var sharePayload = null;
+ try {
+ if (typeof File === 'function' && navigator.share && navigator.canShare) {
+ var candidate = {files:[new File([pdfBlob],result.filename,{type:'application/pdf'})]};
+ if (navigator.canShare(candidate)) sharePayload = candidate;
+ }
+ } catch (_) { /* The original PDF can still be saved and attached manually. */ }
+ if (sharePayload) {
+ var shareButton = document.createElement('button');
+ shareButton.type = 'button'; shareButton.textContent = 'Share same PDF';
+ shareButton.style.cssText = 'width:100%;min-height:42px;margin-top:8px;border:1px solid #a39278;border-radius:8px;background:#f3f0e9;color:#1c1817;font:700 14px system-ui;';
+ shareButton.addEventListener('click',function () {
+ navigator.share(sharePayload).catch(function (error) {
+ if (error.name !== 'AbortError') copyNote.textContent = 'Save this PDF and attach the same file to your email or WhatsApp message.';
+ });
+ });
+ dialog.appendChild(shareButton);
+ }
+ dialog.appendChild(copyNote);
+ }
  function release () {
  dialog.remove();
  setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
@@ -3490,6 +3527,7 @@
  var total = cartGrandTotal(items).exact;
  var request = {
  customer: lead,
+ estimateOnly: windowEstimateCart(items),
  number: 'WMX/' + indiaDate + '/' + randomId,
  date: now,
  lines: items.map(function (it) {
@@ -3521,9 +3559,9 @@
  window.trackEstimatePdfDownload(items.length, total, estimateCalculatorSource(items));
  }
  } catch (eTrack) { /* optional */ }
- });
+ }, request.estimateOnly);
  // Keep the historical lead notification independent of the customer's PDF.
- sendLeadEmail(lead, items, 'export-pdf').then(function (result) {
+ sendLeadEmail(lead, items, 'export-pdf', request.estimateOnly ? {estimateNumber:request.number} : undefined).then(function (result) {
  if (!result || (!result.ok && result.reason !== 'pending')) {
  showToast('warn', 'Your PDF is ready. The email notification could not be sent.');
  }
@@ -4394,12 +4432,6 @@
  if (choice === 'order_full' && isCartAllMirror(cartItems)) choice = 'mirror_full';
  if (choice === 'mirror_full' && !isCartAllMirror(cartItems)) choice = 'order_full';
  openForm('book-order', choice);
- } else if (action === 'payment-options') {
- var paymentInfo = sheet.querySelector('#cartPaymentOptions');
- if (paymentInfo) {
- paymentInfo.hidden = !paymentInfo.hidden;
- t.setAttribute('aria-expanded', String(!paymentInfo.hidden));
- }
  } else if (action === 'request-order') {
  var orderCart = readCart();
  if (orderCart.length) window.open('https://wa.me/917895328080?text=' +
