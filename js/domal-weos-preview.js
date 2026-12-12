@@ -584,7 +584,6 @@
     if (edit) { s.update(activeEdit.itemId,row); s.clearEditing(); } else s.add(row);
     syncButtonAndQuoteLink();
     status.textContent = edit ? 'Window updated in My Estimate.' : 'Window added to My Estimate.';
-    window.WoodenMaxQuote?.openCart();
   });
   document.addEventListener('wm-weos-edit-window', () => { if (editFromStore()) schedule(); });
   migrateDrafts();

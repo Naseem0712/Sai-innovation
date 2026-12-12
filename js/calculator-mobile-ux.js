@@ -1150,7 +1150,7 @@
  var fp = grillCartFingerprint(enriched);
  if (!fp) return s.add(enriched);
  var snapPath = cartItemPagePath(enriched);
- return s.upsert(
+ var result = s.upsert(
  enriched,
  function (existing) {
  // Same page only — an identical grill saved on a different product page
@@ -1159,6 +1159,8 @@
  },
  function (existing, incoming) { return mergeGrillCartLine(existing, incoming); }
  );
+ if (result) scheduleEstimatePulse();
+ return result;
  }
 
  function collapseGrillCartLines (cart) {
@@ -4307,6 +4309,29 @@
  buildCalcStickyBar();
  }
 
+ // One small, layout-free squash and stretch after a successful local add.
+ var estimatePulseQueued = false;
+ function scheduleEstimatePulse () {
+ if (estimatePulseQueued || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+ estimatePulseQueued = true;
+ window.requestAnimationFrame(function () {
+ estimatePulseQueued = false;
+ var sheet = document.getElementById('calcBottomSheet');
+ if (sheet && sheet.classList.contains(SHEET_OPEN)) return;
+ var sticky = document.querySelector('#calcStickyBar.is-visible .calc-sticky-view-estimate');
+ var button = sticky && sticky.getClientRects().length ? sticky : document.querySelector('#wmGlobalQuoteCart:not([hidden])');
+ if (!button || !button.getClientRects().length || typeof button.animate !== 'function') return;
+ if (button._wmEstimatePulse) button._wmEstimatePulse.cancel();
+ button._wmEstimatePulse = button.animate([
+   { transform:'scale(1)', transformOrigin:'left bottom', offset:0 },
+   { transform:'scale(1.09,1.13)', transformOrigin:'left bottom', offset:.30 },
+   { transform:'scale(.985,.97)', transformOrigin:'left bottom', offset:.60 },
+   { transform:'scale(1.012,1.018)', transformOrigin:'left bottom', offset:.80 },
+   { transform:'scale(1)', transformOrigin:'left bottom', offset:1 }
+ ], {duration:430,easing:'ease-out'});
+ });
+ }
+
  var cartUiWired = false;
 
  function wireGlobalCartUi () {
@@ -4448,6 +4473,9 @@
 
  // The store owns cross-tab sync; it re-broadcasts as wm-cart-updated.
  document.addEventListener('wm-cart-updated', function () { syncCartBadges(); });
+ document.addEventListener('wm-quote-event', function (e) {
+ if (e.detail && e.detail.event === 'ProductAdded') scheduleEstimatePulse();
+ });
  window.addEventListener('pageshow', function () {
  syncCartBadges();
  var b = $('#calcStickyBar');

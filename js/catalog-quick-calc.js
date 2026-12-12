@@ -286,8 +286,7 @@
         if (mode === 'cart') {
           whenQuoteReady(function () {
             if (window.WoodenMaxQuote.addCurrent) {
-              var item = window.WoodenMaxQuote.addCurrent();
-              if (item && window.WoodenMaxQuote.openCart) window.WoodenMaxQuote.openCart();
+              window.WoodenMaxQuote.addCurrent();
             }
           });
           return;
