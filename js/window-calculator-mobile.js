@@ -70,13 +70,14 @@ window.woodenMaxCompactElevation = (source, width, height) => {
     gallery.after(cardDeck);
     cardDeck.hidden = true;
   }
-  const jump = (heading = false) => {
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const jump = (heading = false, animate = false) => {
     const target = heading ? calculator.querySelector('h2, h3') || calculator : calculator;
-    target.scrollIntoView({block:'start',behavior:'instant'});
     if (heading) {
       if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
       target.focus({preventScroll:true});
     }
+    target.scrollIntoView({block:'start',behavior:animate && !reducedMotion.matches ? 'smooth' : 'instant'});
   };
   window.woodenMaxFocusCalculator = () => jump(true);
 
@@ -93,7 +94,7 @@ window.woodenMaxCompactElevation = (source, width, height) => {
     if (!card || event.target.closest('button, a, input, select, summary')) return;
     card.querySelector('.minimul-size[data-villa-card]:not(:disabled), .wm-live-configure-card')?.click();
   });
-  finder.addEventListener('click', () => { jump(true); updateFinder(); });
+  finder.addEventListener('click', () => { jump(true, true); updateFinder(); });
   let finderFrame = 0;
   function updateFinder() {
     if (finderFrame) return;
