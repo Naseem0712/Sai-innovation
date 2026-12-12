@@ -55,3 +55,29 @@ References:
 - [Cloudflare build configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
 - [Cloudflare version URLs and resource sharing](https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/)
 - [Razorpay Standard Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/)
+
+## Run the isolated Razorpay sandbox path
+
+Create a **separate test Worker** (or an independently configured Worker Preview).
+Do not add these settings to the active payment Worker. Set
+`WINDOW_CHECKOUT_SANDBOX=1`, `WINDOW_CHECKOUT_REVIEW_ENABLED=1`, and a supported
+test delivery PIN in `WINDOW_DELIVERY_QUOTES_JSON`. Add test-only
+`WINDOW_TEST_RAZORPAY_KEY_ID` and `WINDOW_TEST_RAZORPAY_KEY_SECRET`, and a random
+`WINDOW_TEST_CHECKOUT_SIGNING_SECRET` with at least 32 characters, using
+Cloudflare's secrets settings. Leave the old `RAZORPAY_KEY_ID` unset here. Never
+place secret values in Git or chat.
+
+Set `window.WOODENMAX_WINDOW_TEST_API` to this isolated HTTPS Worker origin in
+the **Pages preview only**, before its estimate script runs. The preview cart
+will show **Test window payment** for window-only carts. The buyer checks
+subtotal, GST, freight and total before pressing the second, amount-labelled
+button. The server signs the accepted amount, creates a test order for exactly
+that amount, and verifies the captured test payment against it. Test responses
+do not write to D1, schedule fulfilment or send emails. Existing live checkout
+continues to ignore this test option, and the sandbox endpoints reject Workers
+with live/legacy Razorpay keys.
+
+Use a known verified WEOS configuration, or an isolated review fixture for
+automated testing. An indicative configuration cannot be paid even here. Tests
+exercise the official gateway contract with mocked responses; a successful
+mock test is not a live or Razorpay-dashboard transaction.

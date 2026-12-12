@@ -17,6 +17,7 @@
  */
 import { corsHeaders, jsonResponse, errCode } from './http.js';
 import { checkWindowCheckout } from './window-checkout.js';
+import { testWindowPayment } from './window-payment-test.js';
 import {
   getRazorpayCredentials,
   razorpayMode,
@@ -535,6 +536,14 @@ export default {
 
     try {
       if (request.method === 'POST') {
+        const windowTest = /^\/api\/window-checkout\/test\/(quote|order|verify)$/.exec(path);
+        if (windowTest) {
+          let body;
+          try { body = await request.json(); } catch {
+            return jsonResponse({success:false,error:'Invalid JSON body'},400,request);
+          }
+          return jsonResponse(await testWindowPayment(windowTest[1],body,env),200,request);
+        }
         if (path === '/api/window-checkout/review') {
           let body;
           try { body = await request.json(); } catch {

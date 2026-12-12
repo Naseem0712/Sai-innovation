@@ -2465,6 +2465,108 @@
  return lines.join('\n');
  }
 
+ function windowPaymentTestApi () {
+ try {
+   var site = location.hostname;
+   if (!/\.pages\.dev$/.test(site)) return null;
+   var api = new URL(window.WOODENMAX_WINDOW_TEST_API || '');
+   return api.protocol === 'https:' && /\.workers\.dev$/.test(api.hostname) &&
+     !api.username && !api.password && api.pathname === '/' ? api.origin : null;
+ } catch (_) { return null; }
+ }
+
+ async function openWindowPaymentTest (cart) {
+ var base = windowPaymentTestApi();
+ if (!base || !cart.length || !cart.every(function (it) {return !!it.weosWindow;})) return;
+ var existing = $('#wmWindowPaymentTest');
+ if (existing) { existing.focus(); return; }
+ var dlg = document.createElement('dialog');
+ dlg.id = 'wmWindowPaymentTest';
+ dlg.style.cssText = 'width:min(90vw,380px);padding:18px;border:1px solid #dbe3ed;border-radius:12px;color:#13243a;background:white;margin:auto';
+ dlg.setAttribute('aria-labelledby','wmWindowTestTitle');
+ dlg.innerHTML = '<h2 id="wmWindowTestTitle">Window payment · test mode</h2><p>No real payment or order. Use Razorpay test details only.</p>' +
+   '<form><label for="wmWindowTestPin">Delivery PIN</label> <input required pattern="[1-9][0-9]{5}" id="wmWindowTestPin" inputmode="numeric" maxlength="6" style="width:9em">' +
+   '<p data-wm-test-status role="status" style="white-space:pre-line"></p>' +
+   '<button type="submit" class="cart-action-btn cart-action-btn--buy">Check total</button> ' +
+   '<button type="button" class="cart-action-btn">Close</button></form>';
+ document.body.appendChild(dlg);
+ var form = dlg.querySelector('form'), pin = dlg.querySelector('input');
+ var pay = form.querySelector('[type=submit]'), close = form.querySelector('[type=button]');
+ var status = dlg.querySelector('[data-wm-test-status]');
+ var accepted = null;
+ var cents = function (p) { return windowEstimateMoney(p / 100); };
+ async function call (step, body) {
+   var response = await fetch(base + '/api/window-checkout/test/' + step,{
+     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error'
+   });
+   var data = await response.json();
+   if (!response.ok) throw new Error(data.error || 'Test checkout unavailable.');
+   return data;
+ }
+ function reset () {
+   accepted = null; pin.disabled = false; pay.textContent = 'Check total';
+ }
+ close.addEventListener('click',function () { dlg.close(); });
+ dlg.addEventListener('close',function () { dlg.remove(); },{once:true});
+ form.addEventListener('submit',async function (event) {
+   event.preventDefault();
+   if (pay.disabled) return;
+   pay.disabled = true;
+   try {
+     if (!accepted) {
+       status.textContent = 'Checking window rate and confirmed delivery…';
+       // Only send the information needed to verify the product and delivery; no lead data.
+       var items = cart.map(function (it) {
+         return {productId:it.productId,qty:it.qty,exactAmount:it.exactAmount,
+           weosWindow:{page:it.weosWindow.page,basis:it.weosWindow.basis,
+             serviceScope:it.weosWindow.serviceScope,selection:it.weosWindow.selection}};
+       });
+       var review = await call('quote',{pincode:pin.value,items:items});
+       if (review.testOnly !== true || review.canPay !== true || review.currency !== 'INR' ||
+           !Number.isSafeInteger(review.totalPaise) || !review.testQuote) {
+         status.textContent = 'This estimate needs price or delivery confirmation. No payment opened.';
+         return;
+       }
+       accepted = review;
+       pin.disabled = true;
+       status.textContent = (review.status === 'price_updated' ? 'Price updated. Review the new total below.\n' : '') +
+         'Subtotal: ' + cents(review.subtotalPaise) + '\nGST (18%): ' + cents(review.gstPaise) +
+         '\nFreight: ' + cents(review.freightPaise) + '\nTotal: ' + cents(review.totalPaise);
+       pay.textContent = 'Pay ' + cents(review.totalPaise) + ' (test)';
+       return;
+     }
+     var expected = accepted.totalPaise;
+     var order = await call('order',{testQuote:accepted.testQuote,acceptedPaise:expected});
+     if (order.testOnly !== true || order.amountPaise !== expected || order.currency !== 'INR' ||
+         !/^rzp_test_/.test(order.keyId || '')) throw new Error('Test order does not match the amount shown.');
+     if (!window.Razorpay) await new Promise(function (resolve,reject) {
+       var sdk = document.createElement('script'); sdk.src = 'https://checkout.razorpay.com/v1/checkout.js';
+       sdk.onload = resolve; sdk.onerror = function () { reject(new Error('Could not load Razorpay test checkout.')); };
+       document.head.appendChild(sdk);
+     });
+     if (!dlg.isConnected) return;
+     await new Promise(function (resolve,reject) {
+       var popup = new window.Razorpay({key:order.keyId,order_id:order.orderId,amount:expected,currency:'INR',
+         name:'WoodenMax TEST ONLY',description:'No real order is created',
+         handler:function (fields) { call('verify',{...fields,proof:order.proof}).then(resolve,reject); },
+         modal:{ondismiss:function () {reject(new Error('Test checkout closed. No order created.'));}}
+       });
+       popup.open();
+     }).then(function (receipt) {
+       if (receipt.testOnly !== true || receipt.verified !== true || receipt.amountPaise !== expected) {
+         throw new Error('Test payment is not confirmed.');
+       }
+       status.textContent = 'Test payment verified: ' + cents(expected) + '. No real order was created.';
+       reset();
+       pay.hidden = true;
+     });
+   } catch (error) { reset(); status.textContent = error.message || 'Test checkout could not be completed.'; }
+   finally { pay.disabled = false; }
+ });
+ dlg.showModal();
+ pin.focus();
+ }
+
  function buildCartActionsHtml (cart) {
  var total = cartGrandTotal(cart);
  var subExact = total.exact;
@@ -2499,7 +2601,10 @@
  '</div>';
  } else {
  html += '<button type="button" class="cart-action-btn cart-action-btn--buy" data-cart-action="request-order" aria-describedby="cartOrderReviewNote">' +
- '<span>Request Order</span></button></div>' +
+ '<span>Request Order</span></button>' +
+ (windowPaymentTestApi() && cart.every(function (it) {return !!it.weosWindow;})
+   ? '<button type="button" class="cart-action-btn cart-action-btn--buy" data-cart-action="test-window-payment">Test window payment</button>' : '') +
+ '</div>' +
  '<p id="cartOrderReviewNote" class="cart-order-note">Final price and delivery are confirmed on WhatsApp before payment.</p>';
  }
 
@@ -4360,6 +4465,8 @@
  if (choice === 'order_full' && isCartAllMirror(cartItems)) choice = 'mirror_full';
  if (choice === 'mirror_full' && !isCartAllMirror(cartItems)) choice = 'order_full';
  openForm('book-order', choice);
+ } else if (action === 'test-window-payment') {
+ openWindowPaymentTest(readCart());
  } else if (action === 'request-order') {
  var orderCart = readCart();
  if (orderCart.length) window.open('https://wa.me/917895328080?text=' +

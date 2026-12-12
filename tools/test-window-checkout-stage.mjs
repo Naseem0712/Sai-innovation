@@ -69,3 +69,35 @@ test('legacy charge path rejects a window quote instead of opening payment at pr
  assert.equal(response.status,409);
  assert.equal((await response.json()).code,'WINDOW_ORDER_REVIEW_REQUIRED');
 });
+
+test('sandbox charges exactly the amount explicitly accepted and verifies captured test funds without fulfilment', async () => {
+ const {testWindowPayment}=await import('../worker/window-payment-test.js');
+ const {hmacSha256Hex}=await import('../worker/http.js');
+ const env={...enabled,WINDOW_CHECKOUT_SANDBOX:'1',WINDOW_TEST_RAZORPAY_KEY_ID:'rzp_test_fixture',
+  WINDOW_TEST_RAZORPAY_KEY_SECRET:'synthetic-secret',WINDOW_TEST_CHECKOUT_SIGNING_SECRET:'test-signing-key-'.repeat(3)};
+ const quote=await testWindowPayment('quote',input,env,{priceRequest:pricing()});
+ assert.equal(quote.testOnly,true);
+ assert.equal(quote.totalPaise,1397442);
+ const notCalled=()=>assert.fail('No provider order before the displayed total is accepted');
+ await assert.rejects(testWindowPayment('order',{testQuote:quote.testQuote,acceptedPaise:quote.totalPaise-1},env,{request:notCalled}));
+ await assert.rejects(testWindowPayment('order',{testQuote:quote.testQuote,acceptedPaise:quote.totalPaise},
+  {...env,RAZORPAY_KEY_ID:'rzp_live_fixture'},{request:notCalled}));
+
+ const order=await testWindowPayment('order',{testQuote:quote.testQuote,acceptedPaise:quote.totalPaise},env,{
+   request:async(url,opts)=>{
+    assert.equal(url,'https://api.razorpay.com/v1/orders');
+    assert.equal(JSON.parse(opts.body).amount,quote.totalPaise);
+    return Response.json({id:'order_fixture',amount:quote.totalPaise,currency:'INR'});
+   }
+ });
+ assert.equal(order.amountPaise,quote.totalPaise);
+ const fields={proof:order.proof,razorpay_payment_id:'pay_fixture',razorpay_order_id:order.orderId,
+   razorpay_signature:await hmacSha256Hex(env.WINDOW_TEST_RAZORPAY_KEY_SECRET,order.orderId+'|pay_fixture')};
+ const captured={id:'pay_fixture',order_id:order.orderId,status:'captured',amount:quote.totalPaise,currency:'INR'};
+ const receipt=await testWindowPayment('verify',fields,env,{request:async url=>{
+  assert.equal(url,'https://api.razorpay.com/v1/payments/pay_fixture');
+  return Response.json(captured);
+ }});
+ assert.deepEqual(receipt,{testOnly:true,verified:true,amountPaise:quote.totalPaise,currency:'INR'});
+ await assert.rejects(testWindowPayment('verify',fields,env,{request:async()=>Response.json({...captured,status:'authorized'})}));
+});
