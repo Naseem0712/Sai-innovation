@@ -148,3 +148,19 @@ processing. Run the complete flow with sandbox capture and test inboxes. Check
 provider idempotency limits before retrying an uncertain delivery outside the
 provider's idempotency window, and reconcile cancellations/refunds outside this
 capture-only ledger.
+
+### Hosted payment notification and PDF delivery wiring
+
+The draft Worker routes Razorpay Standard Payment Link capture notifications to
+`POST /api/window-estimate/payment-webhook`. Enable only `payment_link.paid` for
+that endpoint and configure its own webhook secret. It verifies the signature and
+re-reads the registered link and captured payment from Razorpay before crediting
+the estimate. Existing mirror webhook routing is not changed.
+
+A separate email flag and private PDF binding control document delivery. The
+system sends the same immutable approved PDF plus the same receipt to the two
+verified addresses. Failed deliveries stay pending and cron retries within the
+provider idempotency window. Before production, apply the database migration,
+bind the private PDF bucket and rendering, provision one accepted quote and
+verified delivery total, and run a complete Test Mode capture against test inboxes.
+Do not enable the customer button for estimates without an approved payable quote.

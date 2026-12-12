@@ -11,7 +11,7 @@ function harness() {
  sqlite.exec('PRAGMA foreign_keys=ON;');
  sqlite.exec(readFileSync(new URL('../migrations/0002_window_estimate_payments.sql',import.meta.url),'utf8'));
  const db={prepare(sql){return {bind(...args){const p=sqlite.prepare(sql);return {
-  first:async()=>p.get(...args),run:async()=>({meta:{changes:Number(p.run(...args).changes)}})
+  all:async()=>({results:p.all(...args)}),first:async()=>p.get(...args),run:async()=>({meta:{changes:Number(p.run(...args).changes)}})
  };}};}};
  const encoder=new TextEncoder();
  const original=encoder.encode('%PDF-1.7\nAPPROVED ESTIMATE FIXTURE\n%%EOF');
@@ -99,4 +99,46 @@ test('mail adapter uses a stable idempotency key and never silently sends while 
  });
  await send({idempotencyKey:'woodenmax-estimate/pay_test111:customer',to:'customer@example.invalid',
   subject:'Estimate',text:'Copy attached.',attachments:[{filename:'WM-100-Estimate.pdf',bytes:f.original}]});
+});
+
+test('dedicated Razorpay notification verifies provider capture, queues both PDFs and can recover a transient mail failure',async()=>{
+ const {handleWindowEstimateWebhook,drainWindowEstimateDocuments}=await import('../worker/window-estimate-webhook.js');
+ const {hmacSha256Hex}=await import('../worker/http.js');
+ const f=harness(); await saveApprovedWindowEstimate(f.db,f.store,f.estimate);
+ const capture=provider('hook',885000); capture.payment.created_at=Math.floor(Date.now()/1000);
+ await register(f,capture,885000);
+ const env={DB:f.db,WINDOW_ESTIMATE_PDFS:f.store,WINDOW_ESTIMATE_WEBHOOK_ENABLED:'1',
+   WINDOW_ESTIMATE_WEBHOOK_SECRET:'synthetic-webhook-secret-fixture',RAZORPAY_KEY_ID:'rzp_test_fixture',
+   RAZORPAY_KEY_SECRET:'synthetic-test-fixture'};
+ const raw=JSON.stringify({event:'payment_link.paid',payload:{payment_link:{entity:{id:capture.link.id}}}});
+ const req=()=>new Request('https://worker.invalid/api/window-estimate/payment-webhook',{
+  method:'POST',body:raw,headers:{'X-Razorpay-Signature':sig}
+ });
+ const sig=await hmacSha256Hex(env.WINDOW_ESTIMATE_WEBHOOK_SECRET,raw);
+ const fetchFixture=async url=>{
+   if(url.endsWith('/payment_links/'+capture.link.id))return Response.json(capture.link);
+   assert.ok(url.endsWith('/payments/'+capture.payment.id));
+   return Response.json(capture.payment);
+ };
+ assert.equal((await handleWindowEstimateWebhook(req(),{},null)).status,404);
+ assert.equal((await handleWindowEstimateWebhook(req(),env,null,{request:fetchFixture})).status,200);
+ assert.equal((await handleWindowEstimateWebhook(req(),env,null,{request:fetchFixture})).status,200);
+ assert.equal(f.sqlite.prepare('SELECT count(*) n FROM wm_estimate_captures').get().n,1);
+ assert.equal(f.sqlite.prepare('SELECT count(*) n FROM wm_estimate_document_jobs').get().n,2);
+ const mailed=[];
+ let temporaryFailure=true;
+ const opts={
+   renderPdf:async()=>f.encoder.encode('%PDF-1.7\nSLIP\n%%EOF'),
+   sendMail:async payload=>{
+     if (temporaryFailure && payload.to===f.estimate.customerEmail) throw Error('temporary');
+     mailed.push(payload);
+   }
+ };
+ assert.deepEqual(await drainWindowEstimateDocuments(env,opts),{sent:0,failed:0});
+ env.WINDOW_ESTIMATE_EMAIL_ENABLED='1';
+ assert.deepEqual(await drainWindowEstimateDocuments(env,opts),{sent:1,failed:1});
+ temporaryFailure=false;
+ assert.deepEqual(await drainWindowEstimateDocuments(env,opts),{sent:1,failed:0});
+ assert.deepEqual(mailed[0].attachments,mailed[1].attachments);
+ assert.deepEqual(await drainWindowEstimateDocuments(env,opts),{sent:0,failed:0});
 });

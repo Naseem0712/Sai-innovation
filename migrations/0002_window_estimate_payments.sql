@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS wm_estimate_document_jobs (
   payment_id TEXT REFERENCES wm_estimate_captures(payment_id),
   audience TEXT NOT NULL CHECK (audience IN ('customer','merchant')),
   recipient TEXT NOT NULL,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch()),
   state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending','sent'))
 );
 CREATE TRIGGER IF NOT EXISTS wm_estimate_capture_jobs AFTER INSERT ON wm_estimate_captures

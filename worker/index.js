@@ -18,6 +18,7 @@
 import { corsHeaders, jsonResponse, errCode } from './http.js';
 import { checkWindowCheckout } from './window-checkout.js';
 import { testWindowPayment } from './window-payment-test.js';
+import {handleWindowEstimateWebhook,drainWindowEstimateDocuments} from './window-estimate-webhook.js';
 import {
   getRazorpayCredentials,
   razorpayMode,
@@ -562,6 +563,7 @@ export default {
         if (path === '/api/quote') return await handleSaveQuote(request, env);
         if (path === '/api/create-order') return await handleCreateOrder(request, env);
         if (path === '/api/verify-payment') return await handleVerifyPayment(request, env, ctx);
+        if (path === '/api/window-estimate/payment-webhook') return await handleWindowEstimateWebhook(request,env,ctx);
         if (path === '/api/razorpay-webhook') return await handleWebhook(request, env, ctx);
         if (isJsonRequest(request)) {
           return jsonResponse({ success: false, error: 'Unknown JSON endpoint: ' + path }, 404, request);
@@ -598,6 +600,11 @@ export default {
   /** Cron: retry anything the queue still owes. */
   async scheduled (event, env, ctx) {
     if (env.WINDOW_CHECKOUT_SMOKE_ONLY === '1') return;
+    if (env.WINDOW_ESTIMATE_WEBHOOK_ENABLED === '1' && env.WINDOW_ESTIMATE_EMAIL_ENABLED === '1') {
+      ctx.waitUntil(drainWindowEstimateDocuments(env).then(report=>{
+        if(report.failed)console.error('Window estimate email jobs pending retry:',report.failed);
+      }).catch(()=>console.error('Window estimate email drain failed.')));
+    }
     ctx.waitUntil(
       drainEmailQueue(env, { limit: 50 }).catch((e) => console.error('email drain failed', e && e.message))
     );
