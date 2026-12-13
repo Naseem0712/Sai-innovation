@@ -51,42 +51,58 @@
 /css/*
   Cache-Control: public, max-age=604800
 
-# Estimate UX + Razorpay UI — short cache so deploys show up (CDN was serving 7-day-old JS)
-/js/calculator-mobile-ux.js
-  Cache-Control: public, max-age=300, must-revalidate
-/js/domal-weos-preview.js
-  Cache-Control: public, max-age=300, must-revalidate
-/js/calculator/minimul-configurator.js
-  Cache-Control: public, max-age=300, must-revalidate
-/js/catalog-quick-calc.js
-  Cache-Control: public, max-age=300, must-revalidate
-/js/razorpay-checkout.js
-  Cache-Control: public, max-age=300, must-revalidate
-/js/site-footer.js
-  Cache-Control: public, max-age=300, must-revalidate
-/js/scroll-stable.js
-  Cache-Control: public, max-age=300, must-revalidate
-/js/site-nav.js
-  Cache-Control: public, max-age=300, must-revalidate
-/js/main.js
-  Cache-Control: public, max-age=300, must-revalidate
-/js/mirror-page-analytics.js
-  Cache-Control: public, max-age=300, must-revalidate
-/js/analytics-events.js
-  Cache-Control: public, max-age=300, must-revalidate
-/js/analytics.js
-  Cache-Control: public, max-age=300, must-revalidate
-/js/seo-enhancer.js
-  Cache-Control: public, max-age=300, must-revalidate
-/js/product-image-gallery.js
-  Cache-Control: public, max-age=300, must-revalidate
-/css/calculator-mobile-ux.css
-  Cache-Control: public, max-age=300, must-revalidate
-/css/site-footer.css
-  Cache-Control: public, max-age=300, must-revalidate
-
 /js/*
   Cache-Control: public, max-age=604800
+
+# Estimate UX + Razorpay UI — short cache so deploys show up (CDN was serving 7-day-old JS)
+/js/calculator-mobile-ux.js
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
+/js/domal-weos-preview.js
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
+/js/calculator/minimul-configurator.js
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
+/js/catalog-quick-calc.js
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
+/js/razorpay-checkout.js
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
+/js/site-footer.js
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
+/js/scroll-stable.js
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
+/js/site-nav.js
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
+/js/main.js
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
+/js/mirror-page-analytics.js
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
+/js/analytics-events.js
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
+/js/analytics.js
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
+/js/seo-enhancer.js
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
+/js/product-image-gallery.js
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
+/css/calculator-mobile-ux.css
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
+/css/site-footer.css
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
 
 # GSC: noindex utility URLs
 /llms.txt
