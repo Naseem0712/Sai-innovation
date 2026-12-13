@@ -472,6 +472,7 @@
     if (document.querySelector('[data-grill-calculator]')) return true;
     if (document.querySelector('#wmCatalogCalc')) return true;
     if (document.querySelector('#product-pricing-root')) return true;
+    if (document.querySelector('#domal-weos-preview, #minimul-form')) return true;
     if (document.querySelector('script[src*="calculator-mobile-ux.js"]')) return true;
     if (document.querySelector('script[src*="catalog-quick-calc.js"]')) return true;
     if (document.querySelector('script[src*="pergola-product-pricing.js"]')) return true;
@@ -498,7 +499,7 @@
     if (!document.querySelector('link[href*="calculator-mobile-ux.css"]')) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = '/css/calculator-mobile-ux.css?v=20261212-estimate-order1';
+      link.href = '/css/calculator-mobile-ux.css?v=20261213-estimate-loader1';
       document.head.appendChild(link);
     }
 
@@ -516,7 +517,7 @@
       if (needUx) {
         // quote-store owns the estimate state; the UX layer reads it on init.
         ensureQuoteStore(function () {
-          loadScript('/js/calculator-mobile-ux.js?v=20261212-estimate-order1', function () {
+          loadScript('/js/calculator-mobile-ux.js?v=20261213-estimate-loader1', function () {
             window.__wmQuoteCartAssetsLoading = false;
           });
         });
