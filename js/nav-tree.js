@@ -518,6 +518,62 @@
           "href": "/products/grills/window-safety-grills"
         }
       ]
+    },
+    {
+      "slug": "iron-gates",
+      "label": "Iron Works",
+      "href": "/products/iron-gates",
+      "children": [
+        {
+          "label": "All iron gates and privacy screens",
+          "href": "/products/iron-gates",
+          "kind": "hub"
+        },
+        {
+          "label": "Sliding iron gate",
+          "href": "/products/iron-gates/sliding-iron-gate"
+        },
+        {
+          "label": "Sliding + swing gate",
+          "href": "/products/iron-gates/sliding-swing-iron-gate"
+        },
+        {
+          "label": "Single swing gate",
+          "href": "/products/iron-gates/iron-entrance-door"
+        },
+        {
+          "label": "Double swing gate",
+          "href": "/products/iron-gates/double-swing-iron-gate"
+        },
+        {
+          "label": "Folding privacy gate",
+          "href": "/products/iron-gates/folding-privacy-gate"
+        },
+        {
+          "label": "Bi-fold iron door",
+          "href": "/products/iron-gates/bifold-iron-door"
+        },
+        {
+          "label": "Collapsible iron gate",
+          "href": "/products/iron-gates/collapsible-iron-gate"
+        },
+        {
+          "label": "CNC mixed-louver gate",
+          "href": "/products/iron-gates/cnc-mixed-louver-iron-gate"
+        },
+        {
+          "label": "CNC privacy gate",
+          "href": "/products/iron-gates/cnc-louver-privacy-gate"
+        },
+        {
+          "label": "Vertical privacy screen",
+          "href": "/products/iron-gates/vertical-privacy-screen"
+        },
+        {
+          "label": "Horizontal privacy screen",
+          "href": "/products/iron-gates/horizontal-privacy-screen"
+        }
+      ]
     }
   ],
   "cities": [

@@ -157,11 +157,13 @@
   }
 
   function buildMobileDrawerHtml (activeSlug) {
-    var hubs = ((NAV_TREE && NAV_TREE.hubs) ? NAV_TREE.hubs : CATEGORIES.map(function (c) {
+    var hubs = (NAV_TREE && NAV_TREE.hubs) ? NAV_TREE.hubs.slice() : CATEGORIES.map(function (c) {
       return { slug: c.slug, label: c.label, href: c.href, children: [{ label: c.label, href: c.href }] };
-    })).filter(function (h) { return h.slug !== IRON_WORKS_HUB.slug; });
-    var afterLouvers = hubs.findIndex(function (h) { return h.slug === 'metal-louvers'; });
-    hubs.splice(afterLouvers < 0 ? hubs.length : afterLouvers + 1, 0, IRON_WORKS_HUB);
+    }).filter(function (h) { return h.slug !== IRON_WORKS_HUB.slug; });
+    if (!hubs.some(function (h) { return h.slug === IRON_WORKS_HUB.slug; })) {
+      var afterGrills = hubs.findIndex(function (h) { return h.slug === 'grills'; });
+      hubs.splice(afterGrills < 0 ? hubs.length : afterGrills + 1, 0, IRON_WORKS_HUB);
+    }
     var cityLinks = (NAV_TREE && NAV_TREE.cities) ? NAV_TREE.cities : [];
     var blogLinks = (NAV_TREE && NAV_TREE.blog) ? NAV_TREE.blog : [{ label: 'All blog posts', href: '/blog' }];
     var siteLinks = (NAV_TREE && NAV_TREE.site) ? NAV_TREE.site : UTILITY.concat([
