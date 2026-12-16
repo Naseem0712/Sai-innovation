@@ -49,4 +49,4 @@ Robots: https://woodenmax.in/robots.txt
 Contact: https://woodenmax.in/contact
 About: https://woodenmax.in/about
 
-# Iron gate and privacy screen designs are quote-only; see https://woodenmax.in/products/iron-gates
+# Iron Works: 11 custom MS designs, eight live budget estimates and three preview-only tools. Estimates are not final quotes. See https://woodenmax.in/products/iron-gates
