@@ -31,6 +31,10 @@ function quoteItem(p,v,labels,drawing,photo){
   gateEstimate:{drawing,photo:photoPath.test(photo||'')?photo:'',widthMm:p.widthMm,heightMm:p.heightMm,selection:labels.selection}};
 }
 const rupees=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'});
+function pricingPattern(style,weightBasis){
+ if(weightBasis==='legacy-sliding-reference')return 'legacy-sliding-reference';
+ return ['vertical-bands','horizontal-scroll'].includes(style)?style:null;
+}
 function config(v){
  const k=v.unit==='mm'?1:F,n=x=>x===''?NaN:Math.round(Number(x)*k);
  const widthMm=n(v.width),heightMm=n(v.height),movement=v.movement;
@@ -125,7 +129,7 @@ function elevation(p,style,finish){
  const rail=track?line(combo?x+a-sw:x,332,x+a+100,332,'#5d6772',3):'';
  return '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="405" viewBox="0 0 720 405"><defs><pattern id="mesh" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 6L6 0 12 6 6 12Z" fill="#f1ede3" stroke="'+colour+'" stroke-width="1.5"/></pattern><pattern id="floral-lattice" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#eee8dc"/><path d="M-5 5L5 -5M0 10L10 0M5 15L15 5M-5 5L5 15M0 0L10 10M5 -5L15 5" fill="none" stroke="'+colour+'" stroke-width="1"/></pattern></defs><rect width="720" height="405" rx="12" fill="#f8f5ed"/>'+floor+rail+shapes+line(x,355,x+a,355,'#856749')+line(x,350,x,360,'#856749')+line(x+a,350,x+a,360,'#856749')+'<text x="'+n(x+a/2)+'" y="379" text-anchor="middle" fill="#51483c" font-family="system-ui" font-size="15">'+w+' × '+h+' mm clear opening</text></svg>';
 }
-if(typeof module!=='undefined')module.exports={config,elevation,quoteItem};
+if(typeof module!=='undefined')module.exports={config,elevation,quoteItem,pricingPattern};
 const D=env.document,R=D?.querySelector('[data-mixed-gate]');if(!R)return;
 const form=R.querySelector('form'), f=n=>form.elements.namedItem(n), pic=R.querySelector('[data-mixed-drawing]'), status=R.querySelector('[data-mixed-status]'), results=R.querySelector('[data-mixed-results]'), split=R.querySelector('[data-mixed-split]'), quote=R.querySelector('[data-mixed-quote]');
 const add=R.querySelector('[data-add-gate-quote]'),view=R.querySelector('[data-view-gate-quote]'),quoteStatus=R.querySelector('[data-gate-quote-status]');
@@ -186,9 +190,10 @@ function render(){
  timer=setTimeout(async()=>{
   const ac=new AbortController();active=ac;const timeout=setTimeout(()=>ac.abort(),9000);
   try{
-   const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',signal:ac.signal,body:JSON.stringify(R.dataset.mixedWeight==='legacy-sliding-reference'?{...p,pattern:'legacy-sliding-reference'}:style==='vertical-bands'?{...p,pattern:'vertical-bands'}:p)});
+   const pattern=pricingPattern(style,R.dataset.mixedWeight);
+   const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',signal:ac.signal,body:JSON.stringify(pattern?{...p,pattern}:p)});
    if(!res.ok)throw Error();const v=await res.json();if(id!==version)return;
-   if((style==='vertical-bands'&&R.dataset.mixedWeight!=='legacy-sliding-reference'&&v.pattern!=='vertical-bands')||v.widthMm!==p.widthMm||v.heightMm!==p.heightMm||v.movement!==mode||v.installationRegion!==region||
+   if((pattern&&v.pattern!==pattern)||v.widthMm!==p.widthMm||v.heightMm!==p.heightMm||v.movement!==mode||v.installationRegion!==region||
       ![v.gateAmount,v.coatingAmount,v.wheelsAmount,v.hingesAmount].every(x=>Number.isFinite(x)&&x>=0))throw Error();
    const money=x=>rupees.format(x),complete=Number.isFinite(v.supplyTotal);
    results.replaceChildren(...[

@@ -56,3 +56,12 @@ test('saved gate carries dimensions, photos, per-job adjustments and totals with
  assert.equal(quoteItem(p,{...v,supplyTotal:null},labels,'drawing',photo),null);
  assert.equal(quoteItem({...p,movement:'sliding'},v,labels,'drawing',photo),null);
 });
+
+test('both mixed gallery patterns have explicit pricing IDs; privacy and the legacy calculator stay separate',()=>{
+ const {pricingPattern}=require('../js/mixed-gate-estimator.js');
+ assert.equal(pricingPattern('vertical-bands'),'vertical-bands');
+ assert.equal(pricingPattern('horizontal-scroll'),'horizontal-scroll');
+ assert.equal(pricingPattern('privacy-board'),null);
+ assert.equal(pricingPattern('geometric-panels'),null);
+ assert.equal(pricingPattern('horizontal-scroll','legacy-sliding-reference'),'legacy-sliding-reference');
+});
