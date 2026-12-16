@@ -68,3 +68,11 @@
 .wm-iron [data-mixed-split][hidden]{display:none}
 .wm-iron [data-mixed-photo-pattern]{cursor:pointer;margin-top:.4rem}
 .wm-iron .ig-drawing img[data-mixed-drawing]{scroll-margin-top:7rem}
+.wm-iron .ig-hinge-options{margin-top:.8rem;border:1px solid #e5dac6;border-radius:10px;background:#fbf8f0}
+.wm-iron .ig-hinge-options[hidden]{display:none}
+.wm-iron .ig-hinge-options[open] summary{margin-bottom:.65rem}
+.wm-iron .ig-hinge-sketches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin-top:.7rem}
+.wm-iron .ig-hinge-sketches figure{margin:0;min-width:0}
+.wm-iron .ig-hinge-sketches svg{display:block;width:100%;max-width:152px;height:auto;margin:.24rem 0}
+.wm-iron .ig-hinge-sketches figcaption{font-size:.8rem;line-height:1.4}
+.wm-iron .ig-hinge-sketches figcaption span{display:block;margin:.25rem 0;color:#48505a}
