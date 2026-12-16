@@ -11,6 +11,9 @@ const topWheels={'1:1':1,'1:2':1,'1:3':2,'1:4':2,'2:2':2,'3:3':2};
 const number=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
 const money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'});
 const fmt=x=>number.format(x);
+const PIPE_BRAND='APL Apollo or Tata MS hollow sections, depending on selected stock.';
+const STOCK_MARKS='Hollow stock above 15 × 15 mm can carry sparse mill marks. Some marks may remain visible after coating; not every cut piece carries a mark.';
+const fieldNames=['width','height','unit','movement','orientation','pattern','wall','gap','fold','slidingWidth','installationRegion','handle'];
 function input(raw,colour) {
  const mm=x=>Math.round(Number(x)*(raw.unit==='mm'?1:F));
  const widthMm=mm(raw.width),heightMm=mm(raw.height);
@@ -117,14 +120,48 @@ function accepts(v,p) {
     v.wheelCount===topWheels[p.foldingLeft+':'+p.foldingRight]&&v.towerBoltCount===p.foldingLeft+p.foldingRight&&
     [v.topTrackAmount,v.towerBoltAmount,v.topTrackLengthMm,v.topTrackBillableLengthFt].every(n=>Number.isFinite(n)&&n>0)));
 }
-if(typeof module!=='undefined')module.exports={input,draftGeometry,elevation,accepts};
+function pricedQuote(p,v,details,labels,drawing) {
+ if(!accepts(v,p)||!Number.isFinite(v.supplyTotal)||v.supplyTotal<=0)return null;
+ const install=Number.isFinite(v.installationAmount)?v.installationAmount:0;
+ const amount=(Math.round(v.supplyTotal*100)+Math.round(install*100))/100;
+ const parts=new Map();
+ for(const l of v.geometry.leaves)for(const b of l.bars){
+  const label=[b.faceMm,b.depthMm,b.wallMm].join(' × ')+' mm';
+  if(!parts.has(label))parts.set(label,new Map());
+  const length=Number(b.lengthMm.toFixed(2)),sizes=parts.get(label);sizes.set(length,(sizes.get(length)||0)+1);
+ }
+ const leafWidths=new Map();
+ for(const leaf of v.geometry.leaves){
+  const w=Number(leaf.widthMm.toFixed(2)),key=leaf.kind+' '+fmt(w)+' mm';
+  leafWidths.set(key,(leafWidths.get(key)||0)+1);
+ }
+ const specs=[
+  ['Opening type',labels.movement],
+  ['Leaf widths',[...leafWidths].map(([key,n])=>n+' × '+key).join('; ')],
+  ['Infill direction',labels.orientation],
+  ['Hollow pipe brand',PIPE_BRAND],
+  ...(labels.hardware||[]),
+  ...details.filter(([name])=>name!=='Opening'),
+  ...[...parts].map(([name,sizes])=>['Infill '+name,[...sizes].map(([mm,n])=>n+' pc × '+fmt(mm)+' mm').join('; ')]),
+  ['Marking note',STOCK_MARKS],
+  ['Exclusions','GST shown separately. Lock and customer-arranged concrete/civil works excluded.'+
+    (p.movement==='folding'?' Special folding guides/stops not included.':'')]
+ ];
+ return {productKey:labels.key,productName:labels.title,category:'Iron Gates',pageUrl:labels.url,
+  area:p.widthMm+' × '+p.heightMm+' mm',qty:1,amount:money.format(amount),exactAmount:amount,
+  details:specs.map(([label,value])=>({label,value})),
+  gateEstimate:{drawing,photo:'',widthMm:p.widthMm,heightMm:p.heightMm,selection:labels.selection}};
+}
+if(typeof module!=='undefined')module.exports={input,draftGeometry,elevation,accepts,pricedQuote};
 const d=env.document,root=d?.querySelector('[data-custom-louver]');if(!root)return;
 const f=root.querySelector('form'), field=n=>f.elements.namedItem(n), val=n=>field(n).value, label=n=>field(n).selectedOptions[0]?.text||'';
 const pic=root.querySelector('[data-ig-preview]'), info=root.querySelector('[data-ig-status]'), facts=root.querySelector('[data-ig-facts]');
 const quote=root.querySelector('[data-ig-enquiry]'), colourLabel=root.querySelector('[data-ig-colour-label]');
-let unit=val('unit'),colour='black',timer,controller,revision=0,previousWall=val('wall'),lastFoldMode='';
+const add=root.querySelector('[data-add-louver-quote]'),view=root.querySelector('[data-view-louver-quote]'),quoteStatus=root.querySelector('[data-louver-quote-status]');
+const path=env.location.pathname.replace(/\.html$/,'').replace(/\/$/,'');
+let unit=val('unit'),colour='black',timer,controller,revision=0,previousWall=val('wall'),lastFoldMode='',savedQuote=null,editing=null;
 const row=([k,v])=>[Object.assign(d.createElement('dt'),{textContent:k}),Object.assign(d.createElement('dd'),{textContent:v})];
-const selected=()=>input(Object.fromEntries(['width','height','unit','movement','orientation','pattern','wall','gap','fold','slidingWidth','installationRegion','handle'].map(n=>[n,val(n)])),colour);
+const selected=()=>input(Object.fromEntries(fieldNames.map(n=>[n,val(n)])),colour);
 function offer(p,v,g) {
  const count=g.leaves.reduce((a,l)=>a+l.bars.length,0);
  const profile=p.pattern==='uniform'?'25 × 50 × 1.5 mm':'25 / 50 / 100 mm faces · 38 mm deep · 1.6 mm wall';
@@ -136,6 +173,7 @@ function offer(p,v,g) {
  ];
  if(v){
    details.push(['Estimated steel weight',fmt(v.gateWeightKg)+' kg'],
+    ['Pull handle cut length',fmt(v.handleHeightMm)+' mm'],
     ['Handle weight included',fmt(v.handleWeightPerLeafKg)+' kg per leaf · '+fmt(v.handleWeightKg)+' kg total'],
     ...(p.handle==='standard'&&Number.isFinite(v.handleCentreFromBottomMm)?[['Handle centre from bottom',fmt(v.handleCentreFromBottomMm)+' mm']]:[]),
     ['Gate fabrication',money.format(v.gateAmount)]);
@@ -150,7 +188,7 @@ function offer(p,v,g) {
    if(p.movement==='sliding'||p.movement==='combo'){
     if(Number.isInteger(v.heavyWheelSetCount))details.push(['4×4 wheel sets · '+v.heavyWheelSetCount+' set(s)',money.format(v.heavyWheelsAmount)]);
     else if(Number.isFinite(v.wheelsAmount))details.push(['SS wheel sets',money.format(v.wheelsAmount)]);
-    if(v.extraWheelSetCount>0)details.push(['2×2 wheel sets · '+v.extraWheelSetCount+' set(s)',Number.isFinite(v.extraWheelsAmount)?money.format(v.extraWheelsAmount):'Price to be confirmed']);
+    if(v.extraWheelSetCount>0)details.push(['2×2 extra wheels · '+v.extraWheelSetCount+' pc',Number.isFinite(v.extraWheelsAmount)?money.format(v.extraWheelsAmount):'Price to be confirmed']);
     details.push(['Track + SS304 rail',Number.isFinite(v.trackRailAmount)?money.format(v.trackRailAmount):'Pending confirmation']);
    }
    details.push(['Supply subtotal before GST',Number.isFinite(v.supplyTotal)?money.format(v.supplyTotal):'Pending']);
@@ -160,6 +198,11 @@ function offer(p,v,g) {
  }
  facts.replaceChildren(...details.flatMap(row));
  pic.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(elevation(p,g,colour,env.matchMedia?.('(max-width: 680px)').matches,v));
+ if(v&&add){
+  savedQuote={p,v,details};
+  add.disabled=!Number.isFinite(v.supplyTotal);
+  if(add.disabled&&quoteStatus)quoteStatus.textContent='Full pricing is needed before this gate can be saved to a quote.';
+ }
  quote.href='https://wa.me/917895328080?text='+encodeURIComponent('WoodenMax '+root.dataset.name+' | '+p.widthMm+' × '+p.heightMm+' mm | '+label('movement')+
   (p.movement==='combo'?' | Sliding leaf '+p.slidingWidthMm+' mm':['folding','folding-sliding'].includes(p.movement)?' | '+label('fold'):'')+
   ' | '+p.orientation+' | '+profile+' | '+p.clearGapMm+' mm clear gap | '+face+' × '+face+' × '+p.outerWallMm+' mm frame | '+label('handle')+' MS pull handles, both sides | '+palette[colour][0]+' | '+label('installationRegion'));
@@ -182,6 +225,7 @@ function syncFields(){
 }
 function render(){
  clearTimeout(timer);controller?.abort();const current=++revision;syncFields();
+ savedQuote=null;if(add){add.disabled=true;quoteStatus.textContent='';}
  const p=selected();
  if(!p){facts.replaceChildren();quote.removeAttribute('href');const mode=val('movement');info.textContent=
   mode==='swing'?'Each swing leaf may be up to 5 ft wide (10 ft overall for a double swing). Height 900–3,200 mm.':
@@ -197,7 +241,7 @@ function render(){
    if(!r.ok)throw Error('estimate');const v=await r.json();if(current!==revision)return;if(!accepts(v,p))throw Error('response');
    offer(p,v,v.geometry);
    const basisNote=v.sectionWeightBasis==='catalogue-and-nominal'?' Catalogue frame weights and estimated infill weights used.':v.sectionWeightBasis==='nominal'?' Steel weight is nominal; verify the supplier profile weights before fabrication.':'';
-   info.textContent=(v.extraWheelSetCount>0&&v.extraWheelsAmount===null?'Total pending: the 2×2 wheel-set price must be confirmed. ':'')+
+   info.textContent=(v.extraWheelSetCount>0&&v.extraWheelsAmount===null?'Total pending: the 2×2 extra wheel price must be confirmed. ':'')+
      'Budget estimate. GST, locks and customer-arranged civil work are extra.'+basisNote+
      (p.movement==='folding'?' Folding guides, stops and any special fittings are not included; confirm them in the measured quote.':
       p.movement==='folding-sliding'?' Top C-track, wheels and tower bolts are included. Final wheel positions and special guides or stops are confirmed on site.':
@@ -226,10 +270,66 @@ f.addEventListener('input',e=>{
  if(e.target===field('width')||e.target===field('height'))root.querySelectorAll('[data-ig-preset]').forEach(b=>b.setAttribute('aria-pressed','false'));
  render();
 });
+function setColour(key){
+ if(!palette[key])return;
+ colour=key;
+ root.querySelectorAll('[data-ig-colour]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.igColour===key)));
+ colourLabel.textContent='Finish: '+palette[colour][0];
+}
+function restoreQuote(){
+ const store=env.WoodenMaxQuoteStore,id=store?.getEditing(),item=id&&store.get(id);
+ const selection=item?.gateEstimate?.selection;
+ if(!add||!selection?.customLouver||item.pageUrl!==path+'#gate-configurator')return;
+ editing=id;
+ for(const name of fieldNames)if(name!=='fold'&&selection[name]!=null)field(name).value=selection[name];
+ unit=val('unit');setColour(selection.colour);
+ syncFields();if(selection.fold&&[...field('fold').options].some(x=>x.value===selection.fold))field('fold').value=selection.fold;
+ for(const [key,selector] of [['hinge','[data-hinge-choice]'],['fixing','[data-fixing-choice]'],['wheel','[data-wheel-choice]']]){
+  const pick=root.querySelector(selector);if(pick&&selection[key]&&[...pick.options].some(o=>o.value===selection[key])){
+   pick.value=selection[key];pick.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+ }
+ add.textContent='Update Quote Item';render();
+ quoteStatus.textContent='Editing a saved gate. Update Quote Item to save your changes.';
+}
+if(add&&view&&quoteStatus){
+ view.addEventListener('click',()=>{
+  if(env.WoodenMaxQuote?.openCart)env.WoodenMaxQuote.openCart();
+  else quoteStatus.textContent='Quote panel is still loading. Please try again.';
+ });
+ d.addEventListener('wm-edit-gate-estimate',()=>{restoreQuote();root.scrollIntoView({block:'start'});});
+ d.addEventListener('DOMContentLoaded',restoreQuote,{once:true});
+ env.addEventListener?.('load',()=>{if(!editing)restoreQuote();},{once:true});
+ add.addEventListener('click',()=>{
+  const store=env.WoodenMaxQuoteStore;if(!store){quoteStatus.textContent='Quote panel is still loading. Please try again.';return;}
+  if(!savedQuote)return;
+  const {p,v,details}=savedQuote;
+  const selection={...Object.fromEntries(fieldNames.map(n=>[n,val(n)])),colour,customLouver:true};
+  const hardware=[];
+  for(const [key,selector,caption] of [['hinge','[data-hinge-choice]','Hinge preference'],['fixing','[data-fixing-choice]','Wall fixing preference'],['wheel','[data-wheel-choice]','Wheel preference']]){
+   const pick=root.querySelector(selector);
+   if(pick&&!pick.closest('details')?.hidden){
+    selection[key]=pick.value;
+    hardware.push([caption,pick.selectedOptions[0]?.text||'']);
+   }
+  }
+  const labels={key:path.split('/').pop(),title:root.dataset.name+' · '+label('movement'),url:path+'#gate-configurator',
+    movement:label('movement'),orientation:label('orientation'),selection,hardware};
+  const drawing='data:image/svg+xml;base64,'+env.btoa(unescape(encodeURIComponent(elevation(p,v.geometry,colour,false,v))));
+  const item=pricedQuote(p,v,details,labels,drawing);if(!item)return;
+  try{
+   if(editing&&store.get(editing)){
+    store.update(editing,item);store.clearEditing();editing=null;add.textContent='Add to Quote';
+    quoteStatus.textContent='Quote item updated.';
+   }else{
+    store.add(item);quoteStatus.textContent='Gate added to your quote.';
+   }
+   add.disabled=true;
+  }catch(_){quoteStatus.textContent='Could not save. Your design is unchanged.';}
+ });
+}
 root.querySelectorAll('[data-ig-colour]').forEach(btn=>btn.addEventListener('click',()=>{
- const key=btn.dataset.igColour;if(!palette[key])return;colour=key;
- root.querySelectorAll('[data-ig-colour]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
- colourLabel.textContent='Finish: '+palette[colour][0];render();
+ const key=btn.dataset.igColour;if(!palette[key])return;setColour(key);render();
 }));
 root.querySelectorAll('[data-ig-preset]').forEach(btn=>btn.addEventListener('click',()=>{
  const [w,h]=btn.dataset.igPreset.split(':').map(Number);if(!(w>0&&h>0))return;

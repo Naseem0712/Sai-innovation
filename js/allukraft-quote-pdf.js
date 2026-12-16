@@ -120,7 +120,7 @@
   }
 
   function referencePhotoJpg (url) {
-    if (!/^\/images\/products\/iron-gates\/(?:cnc-[a-z0-9-]+|double-swing-ms-gate-vertical-bars-geometric-infill)\.webp$/.test(url || '')) return Promise.resolve(null);
+    if (!/^\/images\/products\/iron-gates\/(?:cnc-[a-z0-9-]+|(?:single|double)-swing-ms-gate-[a-z0-9-]+)\.webp$/.test(url || '')) return Promise.resolve(null);
     return new Promise(function (resolve) {
       var img = new Image();
       var timeout = setTimeout(function () { resolve(null); }, 3500);

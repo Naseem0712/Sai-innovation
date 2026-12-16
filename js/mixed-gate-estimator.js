@@ -35,7 +35,7 @@ function wheelsRows(v,movement,format){
  if(movement==='swing')return [];
  if(!Number.isInteger(v.heavyWheelSetCount))return [['SS wheel sets',format(v.wheelsAmount)]];
  const rows=[['4×4 wheel sets · '+v.heavyWheelSetCount+' set(s)',format(v.heavyWheelsAmount)]];
- if(v.extraWheelSetCount>0)rows.push(['2×2 wheel sets · '+v.extraWheelSetCount+' set(s)',Number.isFinite(v.extraWheelsAmount)?format(v.extraWheelsAmount):'Price to be confirmed']);
+ if(v.extraWheelSetCount>0)rows.push(['2×2 extra wheels · '+v.extraWheelSetCount+' pc',Number.isFinite(v.extraWheelsAmount)?format(v.extraWheelsAmount):'Price to be confirmed']);
  return rows;
 }
 function hingeLabel(v){
@@ -54,7 +54,11 @@ function quoteItem(p,v,labels,drawing,photo){
   ['Design',labels.design],['Opening type',labels.movement],['Area',area.toFixed(2)+' sq ft'],
   ...(p.movement==='combo'?[['Sliding / swing widths',p.slidingWidthMm+' / '+(p.widthMm-p.slidingWidthMm)+' mm']]:[]),
   ...handleRows(v,p.handle),
-  ['Material',labels.style==='open-vertical-louvers'?'Open vertical MS louvers with geometric centre':material],...sectionRows(labels.style),...weightRows(v,labels.style),['Finish',labels.finish],
+  ['Material',labels.style==='open-vertical-louvers'?'Open vertical MS louvers with geometric centre':material],
+  ['Hollow pipe brand','APL Apollo or Tata MS hollow sections, depending on selected stock.'],
+  ...(!['open-vertical-louvers','vertical-bands'].includes(labels.style)?[['Solid sections','Regular mild-steel solid bars where specified; no mill stamp is promised on solid bars.']]:[]),
+  ...sectionRows(labels.style),...weightRows(v,labels.style),['Finish',labels.finish],
+  ['Marking note','Hollow stock above 15 × 15 mm can carry sparse mill marks. Some marks may remain visible after coating; not every cut piece carries a mark.'],
   ['Gate fabrication',currency(v.gateAmount)],
   ...(p.coated?[['Powder coating',currency(v.coatingAmount)]]:[]),
   ...(p.movement!=='sliding'?[[hingeLabel(v),currency(v.hingesAmount)],['Hinge preference',labels.hinge],['Wall / post fixing',labels.fixing]]:[]),
@@ -271,7 +275,7 @@ function render(){
     ...(complete&&Number.isFinite(v.installationAmount)?[['Supply + installation (before GST)',money(v.supplyTotal+v.installationAmount)]]:[])
    ].flatMap(([l,v])=>row(l,v)));
    if(complete&&add){priced={p,v,style,finish};add.disabled=false;}
-   status.textContent=complete?'Planning estimate, not a final quote. Confirm support, clearances, wheel ratings and hardware on site.':v.extraWheelSetCount>0&&v.extraWheelsAmount===null?'The full amount is pending the 2×2 wheel-set price. The amounts shown are not a complete supply quote.':'The final amount needs the C-channel price. The displayed line amounts do not include the channel.';
+   status.textContent=complete?'Planning estimate, not a final quote. Confirm support, clearances, wheel ratings and hardware on site.':v.extraWheelSetCount>0&&v.extraWheelsAmount===null?'The full amount is pending the 2×2 extra wheel price. The amounts shown are not a complete supply quote.':'The final amount needs the C-channel price. The displayed line amounts do not include the channel.';
   }catch(_){if(id===version)status.textContent='Estimate temporarily unavailable. The preview still works; request a measured quote for prices.';}
   finally{clearTimeout(timeout);}
  },180);

@@ -84,3 +84,22 @@ test('wide slider and pending extra wheels use the revised limits',()=>{
  assert.ok(accepts(data,wide));
  assert.ok(!accepts({...data,extraWheelSetCount:0},wide));
 });
+
+test('adds a complete gate snapshot with exact amounts, louver section cut lengths and brand',()=>{
+ const {pricedQuote}=require('../js/woodenmax-louver-gate.js');
+ const p=input({...sample,movement:'sliding',width:'30'},'black');
+ const v={...p,geometry:draftGeometry(p),gateWeightKg:300,gateAmount:62100,coatingAmount:10500,
+   hingesAmount:0,wheelsAmount:3500,supplyTotal:87234.56,installationAmount:5000,handleHeightMm:914.4,handleWeightKg:7.5,handleWeightPerLeafKg:7.5};
+ const labels={title:'Custom sliding gate',key:'bifold-iron-door',url:'/products/iron-gates/bifold-iron-door#gate-configurator',
+               orientation:'Vertical',movement:'Sliding',selection:{customLouver:true}};
+ const detail=[['Opening','9,144 × 2,134 mm'],['Outer frame','75 × 75 × 3 mm'],['Track + SS304 rail','₹11,134.56']];
+ const result=pricedQuote(p,v,detail,labels,'data:example');
+ assert.equal(result.exactAmount,92234.56);assert.equal(result.gateEstimate.drawing,'data:example');
+ assert.equal(result.qty,1);
+ assert.ok(result.details.some(x=>x.label==='Hollow pipe brand'&&x.value.includes('APL Apollo or Tata')));
+ assert.ok(result.details.some(x=>x.label==='Marking note'&&x.value.includes('not every cut piece')));
+ assert.ok(result.details.some(x=>x.label==='Infill 25 × 38 × 1.6 mm'&&x.value.includes('1,984 mm')));
+ assert.ok(result.details.some(x=>x.label==='Infill 100 × 38 × 1.6 mm'&&x.value.includes('pc')));
+ const incomplete={...v,supplyTotal:null,wheelsAmount:null,extraWheelSetCount:1};
+ assert.equal(pricedQuote(p,incomplete,detail,labels,'data:example'),null);
+});
