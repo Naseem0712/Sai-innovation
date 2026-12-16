@@ -15,6 +15,9 @@
   const w = field('width'), h = field('height'), qty = field('qty'), glass = field('glass'), unit = field('unit');
   const digits = new Intl.NumberFormat('en-IN', {maximumFractionDigits:2});
   let previous = unit.value, queued, current, prior, serial = 0;
+  const finishes = window.woodenMaxFinishPicker;
+  const finishPicker = finishes?.mount(form, form.querySelector('.minimul-fields'), () => schedule());
+  const selectedShade = () => finishPicker?.get();
   const size = () => {
     if (!form.checkValidity()) return null;
     const factor = unit.value === 'ft' ? 304.8 : 1;
@@ -22,6 +25,7 @@
       width: Number((w.valueAsNumber * factor).toFixed(3)),
       height: Number((h.valueAsNumber * factor).toFixed(3)),
       qty: qty.valueAsNumber, glass: glass.value, colour:'black',
+      ...(selectedShade() ? {finishShade:selectedShade().id} : {}),
       glassShutters: Number(field('shutters').value), rollingMesh: field('mesh').value !== 'No mesh',
       market:'IN'
     };
@@ -63,14 +67,15 @@
     const label = (x,y,t,fx='',size=10,ink='#33464f') =>
       '<text x="'+n(x)+'" y="'+n(y)+'" text-anchor="middle" font-family="Arial,sans-serif" font-size="'+size+'" fill="'+ink+'" '+fx+'>'+t+'</text>';
     const rail = Math.min(2.4,span/15,hh/5);
-    const glassFill = '#edf4f5', panelInk = '#32454e', dimInk = '#5e6e75';
+    const paint = selectedShade();
+    const glassFill = '#edf4f5', panelInk = paint ? finishes.edge(paint.hex) : '#32454e', dimInk = '#5e6e75';
     const panels = Array.from({length:count}, (_,i)=>{
       // Keep the visual meeting detail fine at every preset; these offsets
       // are illustration strokes, not physical interlock cut dimensions.
       const x0 = left+i*span+(i===0?rail:-(i%2?stile*.32:stile*.7));
       const x1 = left+(i+1)*span-(i===count-1?rail:-(i%2?stile*.7:stile*.32));
       const y = top+rail+(i%2)*.38, y1 = bottom-rail-(i%2)*.38;
-      const shape = rect(x0,y,x1-x0,y1-y,'#f8faf8',panelInk,'.72') +
+      const shape = rect(x0,y,x1-x0,y1-y,paint?.hex || '#f8faf8',panelInk,'.72') +
         rect(x0+stile,y+stile,x1-x0-stile*2,y1-y-stile*2,glassFill,'#67818c','.48');
       const handle = Math.min(7, hh/7), cy = (y+y1)/2;
       const hx = i<count/2?x0+stile*.48:x1-stile*.48;
@@ -80,7 +85,7 @@
       const id = hh > 44 && span > 58 ? label(cx,cy+17,'A'+(count-i),'',8,'#385e79') : '';
       return {shape, symbol:arrow+hardware+id};
     });
-    const outer = rect(left,top,ww,hh,'none','#253139','.98').replace('<rect ', '<rect data-window-frame="" ');
+    const outer = rect(left,top,ww,hh,paint?.hex || 'none',paint ? panelInk : '#253139','.98').replace('<rect ', '<rect data-window-frame="" ');
     const sill = line(left,bottom-rail*.86,right,bottom-rail*.86,'#405863','.67');
     const mesh = x.rollingMesh ? rect(left+rail,top+rail,ww-rail*2,hh-rail*2,'url(#mesh)','#647a83','.48') : '';
     const dy = bottom+13, dx = left-19;
@@ -159,7 +164,8 @@
       },6500);
       try {
         const url = 'https://weos.allukraft.com/api/public/woodenmax/minimul-preview';
-        const options = {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(x),signal:controller.signal};
+        const {finishShade,...configuration} = x;
+        const options = {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(configuration),signal:controller.signal};
         const d = window.woodenMaxWindowJson ? await window.woodenMaxWindowJson(url,options) : await fetch(url,options).then(r=>{
           if (!r.ok) throw Error('Preview unavailable');
           return r.json();
@@ -167,10 +173,14 @@
         if (generation !== serial) return;
         current.installation = d.installationGeometry;
         if (typeof d.svg === 'string' && d.svg.length < 65000 && /^\s*<svg[\s>]/.test(d.svg)) {
-          current.svg = d.svg;
+          current.svg = finishes?.tint(d.svg, selectedShade()) || d.svg;
         }
         render(x, current.svg, current.installation);
         current.specs = Array.isArray(d.specifications) ? d.specifications.filter(v=>v && typeof v.label==='string' && typeof v.value==='string' && /^(frame|joint|track|shutter|glass|mesh|finish|hardware|interlock|opening)/i.test(v.label) && !/[₹]|rate|cost|amount|price|subtotal/i.test(v.label+' '+v.value)).slice(0,8) : [];
+        if (finishShade) {
+          setPrice('Selected colour and finish need a confirmed quote. Save the configuration to My Estimate.');
+          return;
+        }
         if (d.status === 'budget') {
           current.estimateBeforeGst = Number(d.priceBeforeGst?.amount) || 0;
           current.price = fmt(d.priceBeforeGst);
@@ -225,7 +235,7 @@
     const msg = ['Hi WoodenMax, please quote MINIMUL sliding windows:',
       'Opening: '+x.width+' × '+x.height+' mm',
       'Quantity: '+x.qty,'Layout: 2 tracks / '+x.glassShutters+' glass shutters',
-      'Glass: '+glassLabel(), 'Screen: '+meshLabel(x),out.textContent,
+      'Glass: '+glassLabel(), ...(selectedShade() ? ['Finish: '+selectedShade().label] : []), 'Screen: '+meshLabel(x),out.textContent,
       'Fixing: '+fixingSpec(x, current?.installation),recessedSill,
       ...(x.height>3657.6?['Engineering review required: height above 12 ft.']:[]),'Project location: '].join('\n');
     location.assign('https://wa.me/917895328080?text=' + encodeURIComponent(msg));
@@ -244,7 +254,8 @@
       {label:'Joinery',value:'90° male–female frame and shutter joints'},
       {label:'Running rail',value:'SS304 bottom rail'},
       {label:'Seals',value:'EPDM track gasket and shutter brush seals'},
-      ...(latest?.specs || []).filter(row => /^finish$/i.test(row.label))
+      ...(selectedShade() ? [{label:'Exterior finish',value:selectedShade().label}]
+        : (latest?.specs || []).filter(row => /^finish$/i.test(row.label)))
     ];
     const row = {
       productName:label,savedProductName:label,productType:'Aluminium Windows',category:'Aluminium Windows',
@@ -266,6 +277,7 @@
     const active = store && store.get(store.getEditing());
     const x = active?.productId === 'minimul' ? active.weosWindow?.selection : null;
     if (!x) return;
+    finishPicker?.set(x.finishShade);
     unit.value = previous = 'mm';
     w.value = x.width; h.value = x.height; qty.value = x.qty;
     glass.value = x.glass;

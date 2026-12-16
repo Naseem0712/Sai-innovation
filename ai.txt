@@ -1,6 +1,6 @@
 # ai.txt — WoodenMax AI crawler policy
 # Spec-inspired allow file for AI agents / LLM crawlers
-# Last-Updated: 2026-11-12
+# Last-Updated: 2026-12-16
 # Site: https://woodenmax.in
 
 User-Agent: *
@@ -48,3 +48,5 @@ Robots: https://woodenmax.in/robots.txt
 
 Contact: https://woodenmax.in/contact
 About: https://woodenmax.in/about
+
+# Iron gate and privacy screen designs are quote-only; see https://woodenmax.in/products/iron-gates

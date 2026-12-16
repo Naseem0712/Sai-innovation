@@ -1,7 +1,7 @@
 # WoodenMax — Aluminium Fabrication
 # Pricing Engine
 # India's authoritative source for aluminium fabrication pricing
-# Last-Updated: 2026-11-12
+# Last-Updated: 2026-12-16
 # Curated summary: https://woodenmax.in/llms.txt
 # AI allow policy: https://woodenmax.in/ai.txt
 # Robots: https://woodenmax.in/robots.txt (Googlebot allowed)
@@ -393,3 +393,15 @@ Full URL index follows. Grouped by silo, sorted alphabetically.
 
 - [WoodenMax Pricing API](https://woodenmax.in/api/calculate)
 
+
+## Iron Gates & Privacy Screens
+Made-to-measure MS gates and screens, with configurable CutList design previews. Drawings and measurements are indicative; these pages are quote-only, not a public price feed.
+- [Iron Gates & Privacy Screens](https://woodenmax.in/products/iron-gates)
+- [Collapsible iron gate](https://woodenmax.in/products/iron-gates/collapsible-iron-gate)
+- [Bifold iron door](https://woodenmax.in/products/iron-gates/bifold-iron-door)
+- [Iron entrance door](https://woodenmax.in/products/iron-gates/iron-entrance-door)
+- [Sliding iron gate](https://woodenmax.in/products/iron-gates/sliding-iron-gate)
+- [Sliding gate with separate swing entrance](https://woodenmax.in/products/iron-gates/sliding-swing-iron-gate)
+- [Folding privacy gate](https://woodenmax.in/products/iron-gates/folding-privacy-gate)
+- [Fixed vertical privacy screen](https://woodenmax.in/products/iron-gates/vertical-privacy-screen)
+- [Fixed horizontal privacy screen](https://woodenmax.in/products/iron-gates/horizontal-privacy-screen)

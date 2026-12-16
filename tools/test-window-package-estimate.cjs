@@ -13,7 +13,7 @@ class El {
   setAttribute(k,v) { this[k] = v; }
   append(...els) { this.children.push(...els); }
 }
-function fixture(isGuide = false, fourTrackBudget = false) {
+function fixture(isGuide = false, fourTrackBudget = false, useShade = false) {
   const fields = {
     width: new El('1524'), height: new El('1219.2'), qty: new El('2'), market: new El('IN'),
     glass: new El('6mm_toughened'), finish: new El('black'), stack_side: new El('right')
@@ -52,13 +52,21 @@ function fixture(isGuide = false, fourTrackBudget = false) {
         drawingBasis:'layout_only',previewSvg:`<svg data-weos-dimension-style="cad-arrows-v1" data-stack="${x.stack_side}"><text>PLAN</text></svg>`,
         priceBeforeGst:{lineTotal:x.glass==='8mm_toughened' ? 84114.70 : 80300.12}
       })};
-      return {ok:true,json:async()=>({product:'27mm_domal',widthMm:x.width,heightMm:x.height,quantity:x.qty,trackCount:2,glassShutters:2,meshShutters:0,glass:x.glass,finish:x.finish,priceBasis:'indicative',previewSvg:'<svg/>',priceBeforeGst:{lineTotal:2500.26}})};
+      return {ok:true,json:async()=>({product:'27mm_domal',widthMm:x.width,heightMm:x.height,quantity:x.qty,trackCount:2,glassShutters:2,meshShutters:0,glass:x.glass,finish:x.finish,priceBasis:'indicative',previewSvg:'<svg><polygon points="1,1 2,2 3,3" fill="none" stroke="#111111"/><polygon fill="rgba(186, 214, 235, 0.28)" stroke="#111111"/></svg>',priceBeforeGst:{lineTotal:2500.26}})};
     },
     Blob, AbortController, Intl, Event, TextEncoder, btoa,
     setTimeout:(f,t)=>t===250?setTimeout(f,0):0, clearTimeout
   };
+  let shade = null, callback;
+  if (useShade) {
+    vm.runInNewContext(fs.readFileSync('js/window-finish-swatches.js','utf8'),sandbox);
+    sandbox.window.woodenMaxFinishPicker.mount = (form, anchor, fn) => {
+      callback = fn;
+      return {get: () => shade, set: () => { shade = null; }};
+    };
+  }
   vm.runInNewContext(script,sandbox);
-  return { fields,selectors,form,requests,cart:quoteStore };
+  return { fields,selectors,form,requests,cart:quoteStore, setShade: x => { shade = x; callback(); } };
 }
 const tick = () => new Promise(r => setTimeout(r, 15));
 test('verified per-package total is copied exactly; currency display never overwrites INR', async () => {
@@ -143,4 +151,28 @@ test('unsupported heavier four-track glass keeps a layout but never adds a price
     assert.equal(a.cart.list().length,count);
     assert.ok(new URL(a.selectors['[data-window-quote]'].href).searchParams.get('text').includes(mm+' mm clear toughened'));
   }
+});
+
+test('catalogue finish is visible and saved but does not replace verified WEOS pricing', async () => {
+  const a = fixture(false,false,true);
+  await tick();
+  assert.match(a.selectors['[data-package-amount]'].textContent,/2,500\.26/);
+  a.setShade({id:'SDA53N__t',label:'SDA53N · Champagne (Champagne Beige) · Textured matt',hex:'#aca27d',texture:true});
+  await tick();
+  assert.match(a.selectors['[data-package-amount]'].textContent,/confirmation required/i);
+  assert.equal(a.requests.at(-1).finish,'black');
+  assert.equal(a.requests.at(-1).finishShade,undefined);
+  a.selectors['[data-add-estimate]'].handlers.click();
+  const x=a.cart.list()[1];
+  assert.equal(x.exactAmount,0);
+  assert.equal(x.weosWindow.basis,'pending');
+  assert.equal(x.weosWindow.selection.finishShade,'SDA53N__t');
+  assert.match(JSON.stringify(x.details),/SDA53N.*Textured matt/);
+  const svg=Buffer.from(x.weosWindow.drawing.split(',')[1],'base64').toString();
+  assert.match(svg,/^<svg><defs>/);
+  assert.match(svg,/stroke="url\(#wmCatalogueGrain\)"/);
+  assert.match(svg,/fill="rgba\(186, 214, 235, 0\.28\)" stroke="#111111"/);
+  a.setShade(null);
+  await tick();
+  assert.match(a.selectors['[data-package-amount]'].textContent,/2,500\.26/);
 });

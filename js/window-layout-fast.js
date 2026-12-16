@@ -1,7 +1,7 @@
 // Lightweight layout only. Production dimensions, details and price remain
 // the responsibility of the server, and this image never goes into a quote.
 (() => {
-  window.woodenMaxQuickWindowLayout = ({width,height,glassCount,meshCount,opening,stackSide}) => {
+  window.woodenMaxQuickWindowLayout = ({width,height,glassCount,meshCount,opening,stackSide,shade}) => {
     if (![width,height].every(v=>Number.isFinite(v) && v>0)) return '';
     if (!opening && ![2,3,4].includes(glassCount)) return '';
     const scale = Math.min(280/width,185/height);
@@ -10,7 +10,9 @@
     const inset=Math.min(4,w/15,h/15), interiorW=w-2*inset, interiorH=h-2*inset;
     const rect=(x,y,ww,hh,fill='none')=>`<rect x="${x}" y="${y}" width="${ww}" height="${hh}" fill="${fill}"/>`;
     const path=d=>`<path d="${d}"/>`;
-    const outer=rect(0,0,w,h);
+    const colour=/^#[\da-f]{6}$/i.test(shade?.hex || '')?shade.hex:'none';
+    const frameInk=colour==='none'?'#364644':window.woodenMaxFinishPicker.edge(colour);
+    const outer=rect(0,0,w,h,colour);
     let details='';
     if (opening) {
       details=rect(inset,inset,interiorW,interiorH,'#eaf1f2');
@@ -38,7 +40,7 @@
         }
       }
     }
-    const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 ${w+6} ${h+6}" width="${w+6}" height="${h+6}" data-preview="quick-layout"><defs><pattern id="screen" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6V0H6" fill="none" stroke="#637a76" stroke-width=".5"/></pattern></defs><g fill="none" stroke="#364644" stroke-width="1" stroke-linejoin="round">${outer}${details}</g></svg>`;
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 ${w+6} ${h+6}" width="${w+6}" height="${h+6}" data-preview="quick-layout"><defs><pattern id="screen" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6V0H6" fill="none" stroke="#637a76" stroke-width=".5"/></pattern></defs><g fill="none" stroke="${frameInk}" stroke-width="1" stroke-linejoin="round">${outer}${details}</g></svg>`;
     return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg);
   };
 })();
