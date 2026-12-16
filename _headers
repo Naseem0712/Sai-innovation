@@ -54,7 +54,13 @@
 /js/*
   Cache-Control: public, max-age=604800
 
-# Estimate UX + Razorpay UI — short cache so deploys show up (CDN was serving 7-day-old JS)
+# Estimate UX + product finish controls — short cache so deploys show up
+/css/iron-gates.css
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
+/js/window-finish-swatches.js
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
 /js/calculator-mobile-ux.js
   ! Cache-Control
   Cache-Control: public, max-age=300, must-revalidate

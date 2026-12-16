@@ -5088,3 +5088,135 @@
  scheduleStandardSizePackages();
  }
 })();
+
+// Powder samples are visual only unless a chip maps to an existing named option.
+// The original selects stay in place for price, state restoration and exports.
+(function () {
+ 'use strict';
+ var palette = [
+  ['Matt Black', '#282a2d', ['black', 'matt-black', 'matte-black', 'jet-black']],
+  ['Dark Grey', '#4b5057', ['anthracite', 'anthracite-grey', 'dark-grey']],
+  ['Champagne', '#9e8967', ['champagne', 'champagne-beige']],
+  ['Traffic White', '#edece7', ['white', 'traffic-white', 'classic-white']],
+  ['Mid Grey', '#72777b', ['grey', 'mid-grey', 'medium-grey']]
+ ];
+ var selectors = 'select[name="finish"],select[id="calc-color"],select[id="calc-coating"],select[id="grill-coating-finish"],select[id="select-coating"],select[id="calc-bottom-finish"],select[id="calc-handrail-finish"]';
+ var samplesOnly = '#calc-coating,#grill-coating-finish,#select-coating,#calc-bottom-finish,#calc-handrail-finish';
+ var shades = new WeakMap();
+ function slug(value) { return String(value || '').trim().toLowerCase().replace(/[\s_]+/g, '-'); }
+ function options(control) { return Array.from(control.options); }
+ function coatingType(control) {
+  return control.matches(samplesOnly) || options(control).some(function (option) {
+   return /\bpowder\b/i.test(option.textContent);
+  });
+ }
+ function alreadyHasPicker(control) {
+  var form = control.closest('form');
+  return !!(form && form.querySelector('.wm-finish-chips')) ||
+   (control.name === 'finish' && !!document.querySelector('script[src*="/js/window-finish-swatches.js"]'));
+ }
+ function mount(control) {
+  if (control.disabled || alreadyHasPicker(control)) return;
+  // Non-powder finish lists (e.g. gold PVD) and old unrelated selectors stay unchanged.
+  var qualified = coatingType(control) ||
+   (control.id === 'calc-color' && !!document.querySelector('#calc-coating'));
+  if (!qualified) return;
+  var host = control.closest('.calc-group,.pergola-field-cell') || control.parentElement;
+  if (!host) return;
+  var types = control.matches(samplesOnly) || options(control).some(function (o) {
+   return ['plain','texture','smooth','wooden','standard'].includes(slug(o.value));
+  });
+  if (types && host.querySelector('select[id="calc-color"]') &&
+      Array.from(host.querySelector('select[id="calc-color"]').options).some(function (o) {
+       return palette.some(function(row){return row[2].includes(slug(o.value));});
+      })) return;
+  // A type selector and separate actual colour selector need only one palette.
+  if (control.id === 'calc-coating' && Array.from(document.querySelectorAll('select[id="calc-color"]')).some(function (c) {
+   return options(c).some(function(o){return palette.some(function(row){return row[2].includes(slug(o.value));});});
+  })) return;
+  var label = control.getAttribute('aria-label') ||
+   Array.from(control.labels || []).map(function(el){
+    return Array.from(el.childNodes).filter(function(n){return n.nodeType === 3;}).map(function(n){return n.textContent;}).join(' ').trim();
+   }).find(Boolean) ||
+   'Powder coating';
+  // If two coating-class controls share a calculator (e.g. railing), show
+  // just one clearly marked set of non-billable reference samples.
+  var scope = control.closest('form,[data-iron-configurator],.calc-container,.calculator-section') || document;
+  if (types && scope.querySelector('.wm-powder-guide--samples')) return;
+  if (shades.has(control)) return;
+  var toolbar = document.createElement('div');
+  toolbar.className = 'wm-powder-guide'+(types ? ' wm-powder-guide--samples' : '');
+  toolbar.setAttribute('role','group');
+  toolbar.setAttribute('aria-label',label+' colour samples');
+  var heading = document.createElement('span');
+  heading.className = 'wm-powder-guide-label';
+  heading.textContent = 'Powder colour samples';
+  toolbar.append(heading);
+  var rowEl = document.createElement('div');
+  rowEl.className = 'wm-powder-guide-row';
+  var bindings = [];
+  palette.forEach(function (chip) {
+   var option = types ? null : options(control).find(function(o){return !o.disabled && chip[2].includes(slug(o.value));});
+   var tile = document.createElement(option ? 'button' : 'span');
+   tile.className = 'wm-powder-guide-tile';
+   var name = option ? option.textContent.trim() : chip[0]+' (reference only)';
+   tile.setAttribute('aria-label',name);
+   tile.title = name;
+   if (option) {
+    tile.type = 'button';
+    tile.addEventListener('click',function () {
+     if (control.disabled || option.disabled || !option.isConnected) return;
+     control.value = option.value;
+     control.dispatchEvent(new Event('input',{bubbles:true}));
+     control.dispatchEvent(new Event('change',{bubbles:true}));
+     sync();
+    });
+    bindings.push([tile, option]);
+   } else tile.setAttribute('role','img');
+   var fill = document.createElement('i');
+   fill.style.backgroundColor = chip[1];
+   fill.setAttribute('aria-hidden','true');
+   tile.append(fill);
+   rowEl.append(tile);
+  });
+  var note = document.createElement('small');
+  note.textContent = bindings.length
+   ? 'Only available colours can be selected. Other colours are reference samples, not quote options.'
+   : 'Reference only. Choose the coating type above; final colour is confirmed separately.';
+  toolbar.append(rowEl,note);
+  (control.closest('label') || control).insertAdjacentElement('afterend',toolbar);
+  function sync() {
+   toolbar.hidden = control.hidden || control.disabled;
+   bindings.forEach(function (pair) {
+    pair[0].disabled = control.disabled || pair[1].disabled || !pair[1].isConnected;
+    pair[0].setAttribute('aria-pressed',String(control.value === pair[1].value));
+   });
+  }
+  control.addEventListener('change',sync);
+  shades.set(control,sync);
+  sync();
+ }
+ function init() {
+  var style = document.createElement('style');
+  style.id = 'wm-powder-guide-style';
+  style.textContent = '.wm-powder-guide{margin:.45rem 0 .25rem;text-align:left;color:#38423f;font-size:.8rem}.wm-powder-guide-label{display:block;font-weight:600;margin:0 0 .15rem}.wm-powder-guide-row{display:flex;flex-wrap:wrap;gap:.25rem}.wm-powder-guide-tile{box-sizing:border-box;display:inline-grid;place-items:center;width:44px;height:44px;padding:3px;border:1px solid #c7ceca;background:#fff;border-radius:6px;margin:0}.wm-powder-guide-tile i{box-sizing:border-box;width:36px;height:36px;border:1px solid #737975;border-radius:4px;display:block}.wm-powder-guide-tile:is(button){cursor:pointer}.wm-powder-guide-tile[aria-pressed=true],.wm-powder-guide-tile:focus-visible{outline:2px solid #325d58;outline-offset:1px}.wm-powder-guide small{display:block;margin:.2rem 0 0;max-width:45ch;color:inherit}';
+  document.head.append(style);
+  var draw = function () {
+   document.querySelectorAll(selectors).forEach(function (control) {
+    var run = shades.get(control);
+    if (run) run(); else mount(control);
+   });
+  };
+  draw();
+  document.addEventListener('change',function () { requestAnimationFrame(draw); });
+  // Pergola/custom controls mount asynchronously. Ignore our own DOM writes.
+  if (typeof MutationObserver !== 'undefined') new MutationObserver(function (records) {
+   if (records.some(function(record) {
+    return Array.from(record.addedNodes).some(function(node) {
+     return node.nodeType === 1 && (node.matches(selectors) || node.querySelector(selectors));
+    });
+   })) draw();
+  }).observe(document.body,{childList:true,subtree:true});
+ }
+ if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',init,{once:true}); else init();
+})();
