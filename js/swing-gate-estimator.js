@@ -20,11 +20,12 @@ function drawing(w,h,p,f){
  let shapes='', count=double?2:1, gap=double?5:0;
  const leaf=(a-gap)/count;
  for(let i=0;i<count;i++){
-  const l=x+i*(leaf+gap), f=Math.max(4, Math.min(12,leaf*.07)), q=l+f, top=y+f, iw=leaf-2*f, ih=b-2*f;
+  const l=x+i*(leaf+gap), f=geometric?75*scale:Math.max(4, Math.min(12,leaf*.07)), q=l+f, top=y+f, iw=leaf-2*f, ih=b-2*f;
   shapes+=rect(l,y,leaf,b)+rect(q,top,iw,ih,'#efece4');
   if(geometric) {
-   const bars=Math.max(5,Math.min(13,Math.round(w/260)));
-   for(let j=1;j<=bars;j++) shapes+=bar(q+j*iw/(bars+1),top,q+j*iw/(bars+1),top+ih,Math.max(2,f*.5));
+   const face=25*scale,pitch=88*scale,bars=Math.max(0,1+Math.floor((iw-face)/pitch));
+   const pad=Math.max(0,iw-face-(bars-1)*pitch)/2;
+   for(let j=0;j<bars;j++)shapes+=rect(q+pad+j*pitch,top,face,ih);
   } else {
    const panel=iw*(double?.23:.37);
    const floralX=double&&i===1?q+iw-panel:q;
@@ -69,6 +70,10 @@ function configure(){
  if(!d||!patterns.has(pattern)){status.textContent='Enter an opening between 900–6,500 mm wide and 900–3,200 mm high.';quote.removeAttribute('href');return;}
  pic.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(drawing(d.widthMm,d.heightMm,pattern,f));
  quote.href='https://wa.me/917895328080?text='+encodeURIComponent('WoodenMax '+E('pattern').selectedOptions[0].text+' | '+d.widthMm+' × '+d.heightMm+' mm | '+E('finish').selectedOptions[0].text+' | '+E('region').selectedOptions[0].text);
+ const sectionsOut=root.querySelector('[data-swing-materials]');
+ if(sectionsOut)sectionsOut.replaceChildren(...(pattern==='double-geometric'?[['Outer frame','75 × 75 × 2 mm MS hollow section'],['Vertical louvers','25 × 59 × 1.6 mm MS hollow sections'],['Louver face / clear gap','25 mm face / 63 mm clear gap']]:[['Outer frame','75 × 38 × 2.5 mm MS hollow section'],['Inner profiles','25 × 75 × 1.6 mm MS hollow sections, without gaps'],['Sheet','2 mm MS sheet'],['Top X lattice','10 × 10 mm solid MS bars, crossed at 4 in spacing']]).flatMap(([label,value])=>[
+   Object.assign(doc.createElement('dt'),{textContent:label}),Object.assign(doc.createElement('dd'),{textContent:value})
+ ]));
  status.textContent='Calculating estimated weight and amounts…';
  timer=setTimeout(async()=>{
   abort=new AbortController();const req=abort;const timeout=setTimeout(()=>req.abort(),9000);

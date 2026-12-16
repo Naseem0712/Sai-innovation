@@ -120,7 +120,7 @@
   }
 
   function referencePhotoJpg (url) {
-    if (!/^\/images\/products\/iron-gates\/cnc-[a-z0-9-]+\.webp$/.test(url || '')) return Promise.resolve(null);
+    if (!/^\/images\/products\/iron-gates\/(?:cnc-[a-z0-9-]+|double-swing-ms-gate-vertical-bars-geometric-infill)\.webp$/.test(url || '')) return Promise.resolve(null);
     return new Promise(function (resolve) {
       var img = new Image();
       var timeout = setTimeout(function () { resolve(null); }, 3500);
@@ -500,7 +500,8 @@
       if (allExport && TERMS[t][0] === 'Delivery & installation') clause = 'Export is supply only. We do not provide site installation outside India. The buyer arranges a local installer; dispatch timing is agreed against the final approved drawings and payment.';
       if (allExport && TERMS[t][0] === 'Civil work & site access') clause = 'Site measurements, ready openings, local fixing and all installation work are in the buyer’s scope.';
       if (allExport && TERMS[t][0] === 'Opening variations') clause = 'Confirm finished opening dimensions and local fitting allowances prior to releasing the order for fabrication.';
-      if (hasGates && TERMS[t][0] === 'Delivery & installation') clause += ' Gate installation is included only when separately listed; concrete and civil works are not included.';
+      if (onlyGates && TERMS[t][0] === 'Delivery & installation') clause = 'Gate supply and installation follow the line items in this budget quotation. Installation is not included unless separately listed. Site measurements and readiness are confirmed before manufacture; the customer arranges all concrete and civil work.';
+      else if (hasGates && TERMS[t][0] === 'Delivery & installation') clause += ' Gate installation is included only when separately listed; concrete and civil works are not included.';
       if (hasGates && TERMS[t][0] === 'Warranty & service') clause = 'Warranty for each configured product, including gates, hardware and finish, is stated in the confirmed quotation.';
       if (mixedScope && TERMS[t][0] === 'Delivery & installation') clause += ' Export lines are supply only; no installation outside India.';
       await paragraph(clause, {size:9});

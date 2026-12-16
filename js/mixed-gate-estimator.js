@@ -4,7 +4,10 @@
 const F=304.8, endpoint='https://weos.allukraft.com/api/public/woodenmax/cnc-louver-estimate';
 const ink={black:'#343638',grey:'#606970',white:'#dfded8',uncoated:'#74797c'};
 const material='MS hollow-pipe frame and louvers with CNC-cut steel sheet';
-const photoPath=/^\/images\/products\/iron-gates\/cnc-[a-z0-9-]+\.webp$/;
+const photoPath=/^\/images\/products\/iron-gates\/(?:cnc-[a-z0-9-]+|double-swing-ms-gate-vertical-bars-geometric-infill)\.webp$/;
+function sectionRows(style){
+ return style==='open-vertical-louvers'?[['Outer frame','75 × 75 × 2 mm MS hollow section'],['Vertical louvers','25 × 59 × 1.6 mm MS hollow sections'],['Louver face / clear gap','25 mm face / 63 mm clear gap']]:[['Outer frame','75 × 38 × 2.5 mm MS hollow section'],['Inner profiles','25 × 75 × 1.6 mm MS hollow sections, without gaps'],['Sheet','2 mm MS sheet'],['Top X lattice','10 × 10 mm solid MS bars, crossed at 4 in spacing']];
+}
 function quoteItem(p,v,labels,drawing,photo){
  if(!Number.isFinite(v.supplyTotal)||v.supplyTotal<=0)return null;
  const install=Number.isFinite(v.installationAmount)?v.installationAmount:0;
@@ -17,7 +20,7 @@ function quoteItem(p,v,labels,drawing,photo){
  const rows=[
   ['Design',labels.design],['Opening type',labels.movement],['Area',area.toFixed(2)+' sq ft'],
   ...(p.movement==='combo'?[['Sliding / swing widths',p.slidingWidthMm+' / '+(p.widthMm-p.slidingWidthMm)+' mm']]:[]),
-  ['Material',material],['Estimated gate weight',v.gateWeightKg.toFixed(2)+' kg'],['Finish',labels.finish],
+  ['Material',labels.style==='open-vertical-louvers'?'Open vertical MS louvers with geometric centre':material],...sectionRows(labels.style),['Estimated gate weight',v.gateWeightKg.toFixed(2)+' kg'],['Finish',labels.finish],
   ['Gate fabrication',currency(v.gateAmount)],
   ...(p.coated?[['Powder coating',currency(v.coatingAmount)]]:[]),
   ...(p.movement!=='sliding'?[['SS hinges',currency(v.hingesAmount)],['Hinge preference',labels.hinge],['Wall / post fixing',labels.fixing]]:[]),
@@ -33,7 +36,7 @@ function quoteItem(p,v,labels,drawing,photo){
 const rupees=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'});
 function pricingPattern(style,weightBasis){
  if(weightBasis==='legacy-sliding-reference')return 'legacy-sliding-reference';
- return ['vertical-bands','horizontal-scroll'].includes(style)?style:null;
+ return ['vertical-bands','horizontal-scroll','privacy-board','geometric-panels','open-vertical-louvers'].includes(style)?style:null;
 }
 function config(v){
  const k=v.unit==='mm'?1:F,n=x=>x===''?NaN:Math.round(Number(x)*k);
@@ -89,6 +92,20 @@ function elevation(p,style,finish){
  for(let i=0;i<sections.length;i++){
   const leafW=sections[i]-4,l=x+offset+2,t=8,ix=l+t,iy=y+t,iw=leafW-2*t,ih=b-2*t;
   offset+=sections[i];
+  if(style==='open-vertical-louvers'){
+   const outer=75*fac,face=25*fac,pitch=88*fac;
+   const clear=leafW-2*outer, left=l+outer, top=y+outer, height=b-2*outer;
+   const count=Math.max(0,1+Math.floor((clear-face)/pitch));
+   shapes+=rect(l,y,leafW,b,colour)+rect(left,top,clear,height,'#eeeae0');
+   const spare=Math.max(0,clear-(face+(count-1)*pitch));
+   for(let j=0;j<count;j++)shapes+=rect(left+spare/2+j*pitch,top,face,height,colour);
+   const mx=l+leafW/2,my=y+b/2,half=Math.min(120*fac,leafW*.18,b*.2);
+   shapes+='<path d="M'+n(mx-half)+' '+n(my)+'L'+n(mx)+' '+n(my-half)+'L'+n(mx+half)+' '+n(my)+'L'+n(mx)+' '+n(my+half)+'Z" fill="#e8e1d4" stroke="'+colour+'" stroke-width="2"/>';
+   const hinged=!track||(combo&&i===0);
+   if(hinged)for(const at of [.18,.8])shapes+=rect((i===1?l+leafW:l)-3,y+b*at,6,12,'#9da1a2');
+   else for(const at of [.21,.79])shapes+='<circle cx="'+n(l+leafW*at)+'" cy="325" r="6" fill="#393e43" stroke="#92969b"/>';
+   continue;
+  }
   if(isFloral){
    const isHinged=!track||(combo&&i===0);
    const bays=(!isHinged&&(!combo||leafW>180))?2:1;
@@ -129,9 +146,12 @@ function elevation(p,style,finish){
  const rail=track?line(combo?x+a-sw:x,332,x+a+100,332,'#5d6772',3):'';
  return '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="405" viewBox="0 0 720 405"><defs><pattern id="mesh" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 6L6 0 12 6 6 12Z" fill="#f1ede3" stroke="'+colour+'" stroke-width="1.5"/></pattern><pattern id="floral-lattice" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#eee8dc"/><path d="M-5 5L5 -5M0 10L10 0M5 15L15 5M-5 5L5 15M0 0L10 10M5 -5L15 5" fill="none" stroke="'+colour+'" stroke-width="1"/></pattern></defs><rect width="720" height="405" rx="12" fill="#f8f5ed"/>'+floor+rail+shapes+line(x,355,x+a,355,'#856749')+line(x,350,x,360,'#856749')+line(x+a,350,x+a,360,'#856749')+'<text x="'+n(x+a/2)+'" y="379" text-anchor="middle" fill="#51483c" font-family="system-ui" font-size="15">'+w+' × '+h+' mm clear opening</text></svg>';
 }
-if(typeof module!=='undefined')module.exports={config,elevation,quoteItem,pricingPattern};
+if(typeof module!=='undefined')module.exports={config,elevation,quoteItem,pricingPattern,sectionRows};
 const D=env.document,R=D?.querySelector('[data-mixed-gate]');if(!R)return;
 const form=R.querySelector('form'), f=n=>form.elements.namedItem(n), pic=R.querySelector('[data-mixed-drawing]'), status=R.querySelector('[data-mixed-status]'), results=R.querySelector('[data-mixed-results]'), split=R.querySelector('[data-mixed-split]'), quote=R.querySelector('[data-mixed-quote]');
+const sectionsOut=R.querySelector('[data-mixed-materials]');
+const deepDesign=new URLSearchParams(env.location.search).get('design');
+if(deepDesign==='open-vertical-louvers'&&[...f('pattern').options].some(o=>o.value===deepDesign))f('pattern').value=deepDesign;
 const add=R.querySelector('[data-add-gate-quote]'),view=R.querySelector('[data-view-gate-quote]'),quoteStatus=R.querySelector('[data-gate-quote-status]');
 const path=env.location.pathname.replace(/\.html$/,'').replace(/\/$/,'');
 let timer,active,version=0,unit=f('unit').value,priced=null,editing=null;
@@ -163,7 +183,7 @@ if(add){
   const selection=Object.fromEntries(['unit','width','height','movement','sliding','pattern','finish','region'].map(n=>[n,f(n).value]));
   for(const [selector,key] of [['[data-hinge-choice]','hinge'],['[data-fixing-choice]','fixing'],['[data-wheel-choice]','wheel']])selection[key]=R.querySelector(selector)?.value||'';
   const labels={title:D.querySelector('main h1')?.textContent.trim()||'CNC Iron Gate',key:path.split('/').pop(),
-   url:path+'#gate-configurator',design:label('pattern'),movement:label('movement'),finish:label('finish'),region:label('region'),
+   url:path+'#gate-configurator',style,design:label('pattern'),movement:label('movement'),finish:label('finish'),region:label('region'),
    hinge:hardwareLabel('[data-hinge-choice]'),fixing:hardwareLabel('[data-fixing-choice]'),wheel:hardwareLabel('[data-wheel-choice]'),selection};
   const item=quoteItem(p,v,labels,'data:image/svg+xml;base64,'+env.btoa(unescape(encodeURIComponent(elevation(p,style,finish)))),photo);
   if(!item)return;
@@ -180,6 +200,7 @@ const row=(l,v)=>[[l,'dt'],[v,'dd']].map(([t,tag])=>Object.assign(D.createElemen
 function render(){
  clearTimeout(timer);active?.abort();const id=++version;
  const mode=f('movement').value,style=f('pattern').value,finish=f('finish').value,region=f('region').value;
+ if(sectionsOut)sectionsOut.replaceChildren(...sectionRows(style).flatMap(([l,v])=>row(l,v)));
  split.hidden=mode!=='combo';f('sliding').disabled=mode!=='combo';
  const p=config({width:f('width').value,height:f('height').value,unit,movement:mode,sliding:f('sliding').value,finish,region});
  results.replaceChildren();quote.removeAttribute('href');priced=null;if(add){add.disabled=true;quoteStatus.textContent='';}

@@ -19,7 +19,7 @@ test('two public canonical pages, two WebPs per page, all movements, no publishe
   const relative='/products/iron-gates/'+s, origin='https://woodenmax.in', html=read(relative.slice(1)+'.html');
   assert.ok(html.includes('rel="canonical" href="'+origin+relative+'"'));
   const ls=[...html.matchAll(/<img src="(\/images\/[^"]+\.webp)"/g)].map(m=>m[1]);
-  assert.equal(ls.length,2);
+  assert.equal(ls.length,s==='cnc-mixed-louver-iron-gate'?3:2);
   for(const asset of ls)assert.ok(read('sitemap-images.xml').includes(origin+asset));
   for(const m of ['value="sliding"','value="swing"','value="combo"','100 × 40 × 5 mm','GST extra. Lock not included.'])assert.ok(html.includes(m),m);
   assert.ok(read('sitemap.xml').includes(origin+relative));assert.ok(read('products/iron-gates.html').includes('href="'+relative+'"'));
@@ -57,11 +57,26 @@ test('saved gate carries dimensions, photos, per-job adjustments and totals with
  assert.equal(quoteItem({...p,movement:'sliding'},v,labels,'drawing',photo),null);
 });
 
-test('both mixed gallery patterns have explicit pricing IDs; privacy and the legacy calculator stay separate',()=>{
+test('all photo pattern IDs are explicit; legacy calculator stays separate',()=>{
  const {pricingPattern}=require('../js/mixed-gate-estimator.js');
  assert.equal(pricingPattern('vertical-bands'),'vertical-bands');
  assert.equal(pricingPattern('horizontal-scroll'),'horizontal-scroll');
- assert.equal(pricingPattern('privacy-board'),null);
- assert.equal(pricingPattern('geometric-panels'),null);
+ assert.equal(pricingPattern('privacy-board'),'privacy-board');
+ assert.equal(pricingPattern('geometric-panels'),'geometric-panels');
+ assert.equal(pricingPattern('open-vertical-louvers'),'open-vertical-louvers');
+ assert.equal(pricingPattern('unknown'),null);
  assert.equal(pricingPattern('horizontal-scroll','legacy-sliding-reference'),'legacy-sliding-reference');
+});
+
+test('open vertical details do not inherit sheet or lattice and use the original reference',()=>{
+ const {sectionRows,quoteItem}=require('../js/mixed-gate-estimator.js');
+ assert.match(sectionRows('open-vertical-louvers').map(x=>x.join(' ')).join(' '),/75 × 75 × 2.*25 × 59 × 1\.6.*25 mm face \/ 63 mm clear gap/);
+ assert.ok(!sectionRows('open-vertical-louvers').some(([l])=>/sheet|lattice/i.test(l)));
+ assert.match(sectionRows('privacy-board').map(x=>x.join(' ')).join(' '),/75 × 38 × 2\.5.*25 × 75 × 1\.6.*2 mm MS sheet.*4 in spacing/);
+ const ref='/images/products/iron-gates/double-swing-ms-gate-vertical-bars-geometric-infill.webp';
+ const item=quoteItem({widthMm:2440,heightMm:1830,movement:'swing'},
+   {supplyTotal:60000,gateAmount:57000,gateWeightKg:263.99,hingesAmount:3000,wheelsAmount:0,coatingAmount:0},
+   {style:'open-vertical-louvers',design:'Open vertical louvers'},'drawing',ref);
+ assert.equal(item.gateEstimate.photo,ref);
+ assert.ok(item.details.some(x=>x.value.includes('63 mm clear gap')));
 });
