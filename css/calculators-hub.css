@@ -1,0 +1,36 @@
+.wm-hub {
+  --wm-ink:#242924;
+  --wm-mute:#585d53;
+  --wm-edge:#dfd7c5;
+  --wm-paper:#fffefa;
+  --wm-green:#2d493d;
+  color:var(--wm-ink);
+  background:#f7f5ee;
+  padding:clamp(1rem,3vw,2.6rem) 0 2.5rem;
+}
+.wm-hub-width { width:min(72rem,calc(100% - 2rem)); margin-inline:auto; }
+.wm-hub a { color:var(--wm-green); text-underline-offset:.2em; }
+.wm-hub :is(a,button):focus-visible { outline:3px solid #94611b; outline-offset:3px; }
+.wm-hub-intro h1 { margin:.45rem 0 .6rem; font-size:clamp(1.9rem,5.3vw,3.45rem); line-height:1.12; }
+.wm-hub-intro p, .wm-hub-section > p, .wm-hub-note { color:var(--wm-mute); max-width:65ch; }
+.wm-hub-intro nav { font-size:.88rem; }
+.wm-hub-jump,.wm-hub-stage-actions { display:flex; gap:.55rem; flex-wrap:wrap; align-items:center; }
+.wm-hub-jump a,.wm-hub-stage-actions :is(a,button) {
+  display:inline-flex; align-items:center; min-height:44px; box-sizing:border-box;
+  padding:.52rem .8rem; border:1px solid var(--wm-edge); background:var(--wm-paper);
+  border-radius:.5rem; color:var(--wm-green); text-decoration:none; font:inherit; font-weight:650; cursor:pointer;
+}
+.wm-hub-section,.wm-hub-stage { margin-top:1.6rem; scroll-margin-top:6rem; }
+.wm-hub-stage h2,.wm-hub-section h2 { margin:0 0 .55rem; font-size:clamp(1.35rem,4.2vw,2rem); }
+.wm-hub-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:.7rem; }
+.wm-hub-card { min-width:0; display:flex; flex-direction:column; align-items:start; padding:.9rem; background:var(--wm-paper); border:1px solid var(--wm-edge); border-radius:.62rem; }
+.wm-hub-card h3 { margin:0 0 .35rem; font-size:1.03rem; line-height:1.3; }
+.wm-hub-card p { margin:0 0 .5rem; color:var(--wm-mute); font-size:.88rem; line-height:1.4; }
+.wm-hub-card a { min-height:44px; display:inline-flex; gap:.3em; align-items:center; margin-top:auto; font-weight:650; }
+.wm-hub-stage[hidden] { display:none !important; }
+.wm-hub-status { margin:.4rem 0; color:var(--wm-mute); font-size:.89rem; }
+.wm-hub-status:empty { margin:0; }
+.wm-hub-frame { width:min(72rem,100%); margin:.55rem auto 0; }
+.wm-hub-frame iframe { display:block; box-sizing:border-box; width:100%; height:clamp(30rem,76vh,55rem); height:clamp(30rem,76svh,55rem); color-scheme:light; border:1px solid var(--wm-edge); border-inline:none; background:white; }
+.wm-hub-frame iframe[data-loading] { opacity:0; pointer-events:none; }
+.wm-hub-note { margin:1.25rem 0 0; }
