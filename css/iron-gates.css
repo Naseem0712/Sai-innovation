@@ -100,3 +100,14 @@
   }
   .wm-iron .ig-drawing > figcaption { padding-inline:.75rem; }
 }
+
+/* A tall swatch hint must not stretch its neighbouring select. */
+.wm-iron .ig-forms{align-items:start}
+.wm-iron .ig-forms > label{min-width:0;align-content:start}
+.wm-iron .ig-forms > label > select{height:43px}
+
+/* Reserve room for both the label and value, even when a spec is long. */
+.wm-iron .ig-facts{grid-template-columns:minmax(0,44fr) minmax(0,56fr);align-items:start}
+.wm-iron .ig-facts > :is(dt,dd){min-width:0;word-break:normal;overflow-wrap:break-word}
+.wm-iron .ig-fold-hint{font-size:.78rem;font-weight:500;line-height:1.35;color:#545a60}
+.wm-iron .ig-fold-hint:empty{display:none}

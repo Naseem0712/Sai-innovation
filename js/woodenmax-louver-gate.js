@@ -7,7 +7,17 @@ const palette={black:['Matt Black','#282a2d'],anthracite:['Anthracite Grey','#4b
  champagne:['Champagne','#9e8967'],white:['Traffic White','#edece7'],none:['Uncoated','#72777b']};
 const gaps=[25,38,50,63], walls=[2.5,3,4], motions=['swing','sliding','combo','folding','folding-sliding'];
 const foldOptions=['1:2','2:1','2:2','1:3','3:1','2:3','3:2','3:3'];
-const topWheels={'1:1':1,'1:2':1,'1:3':2,'1:4':2,'2:2':2,'3:3':2};
+const topWheels={'1:1':1,'1:2':1,'1:3':2,'1:4':2,'2:2':2,'2:3':2,'3:3':2};
+const autoFolds=['1:1','1:2','2:2','2:3','3:3'];
+const overheadOptions=['auto','1:1','1:2','2:1','2:2','1:3','3:1','2:3','3:2','1:4','4:1','3:3'];
+const wheelCount=(left,right)=>topWheels[Math.min(left,right)+':'+Math.max(left,right)];
+function recommendedFold(widthMm){
+ const widthFt=widthMm/F;
+ return autoFolds.map(split=>{
+  const perLeaf=widthFt/split.split(':').map(Number).reduce((a,b)=>a+b);
+  return {split,distance:Math.max(3-perLeaf,perLeaf-3.5,0),middle:Math.abs(perLeaf-3.25)};
+ }).sort((a,b)=>a.distance-b.distance||a.middle-b.middle)[0].split;
+}
 const number=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
 const money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'});
 const fmt=x=>number.format(x);
@@ -32,8 +42,8 @@ function input(raw,colour) {
   p.slidingWidthMm=s;
  }
  if(movement==='folding'||movement==='folding-sliding'){
-  if(!(movement==='folding-sliding'?Object.hasOwn(topWheels,raw.fold):foldOptions.includes(raw.fold)))return null;
-  const [left,right]=String(raw.fold).split(':').map(Number);
+  if(!(movement==='folding-sliding'?overheadOptions.includes(raw.fold):foldOptions.includes(raw.fold)))return null;
+  const [left,right]=(raw.fold==='auto'?recommendedFold(widthMm):raw.fold).split(':').map(Number);
   p.foldingLeft=left;p.foldingRight=right;
  }
  return p;
@@ -96,7 +106,7 @@ function elevation(p,g,colour,mobile=false,specified){
  let topRail='';
  if(overhead){
   topRail=rect(left,top-18,x1-left,7,'#a7a8a4','#565a62',1);
-  const wheels=topWheels[p.foldingLeft+':'+p.foldingRight]||1;
+  const wheels=wheelCount(p.foldingLeft,p.foldingRight)||1;
   for(let i=0;i<wheels;i++){
    const x=left+(x1-left)*(i+1)/(wheels+1);
    topRail+=line(x,top-12,x,top,'#595e65',1.5)+'<circle cx="'+n(x)+'" cy="'+n(top-14)+'" r="3.6" fill="#626975" stroke="#2b2d32"/>';
@@ -117,7 +127,7 @@ function accepts(v,p) {
   (Number.isFinite(v.wheelsAmount)&&v.wheelsAmount>=0||v.wheelsAmount===null&&v.extraWheelSetCount>0) &&
   (Number.isFinite(v.supplyTotal)||v.supplyTotal===null) &&
   (p.movement!=='folding-sliding'||(v.geometry.outerFaceMm===50&&
-    v.wheelCount===topWheels[p.foldingLeft+':'+p.foldingRight]&&v.towerBoltCount===p.foldingLeft+p.foldingRight&&
+    v.wheelCount===wheelCount(p.foldingLeft,p.foldingRight)&&v.towerBoltCount===p.foldingLeft+p.foldingRight&&
     [v.topTrackAmount,v.towerBoltAmount,v.topTrackLengthMm,v.topTrackBillableLengthFt].every(n=>Number.isFinite(n)&&n>0)));
 }
 function pricedQuote(p,v,details,labels,drawing) {
@@ -152,13 +162,16 @@ function pricedQuote(p,v,details,labels,drawing) {
   details:specs.map(([label,value])=>({label,value})),
   gateEstimate:{drawing,photo:'',widthMm:p.widthMm,heightMm:p.heightMm,selection:labels.selection}};
 }
-if(typeof module!=='undefined')module.exports={input,draftGeometry,elevation,accepts,pricedQuote};
+if(typeof module!=='undefined')module.exports={input,draftGeometry,elevation,accepts,pricedQuote,recommendedFold};
 const d=env.document,root=d?.querySelector('[data-custom-louver]');if(!root)return;
 const f=root.querySelector('form'), field=n=>f.elements.namedItem(n), val=n=>field(n).value, label=n=>field(n).selectedOptions[0]?.text||'';
 const pic=root.querySelector('[data-ig-preview]'), info=root.querySelector('[data-ig-status]'), facts=root.querySelector('[data-ig-facts]');
 const quote=root.querySelector('[data-ig-enquiry]'), colourLabel=root.querySelector('[data-ig-colour-label]');
 const add=root.querySelector('[data-add-louver-quote]'),view=root.querySelector('[data-view-louver-quote]'),quoteStatus=root.querySelector('[data-louver-quote-status]');
 const path=env.location.pathname.replace(/\.html$/,'').replace(/\/$/,'');
+const foldHint=Object.assign(d.createElement('small'),{className:'ig-fold-hint',id:'ig-fold-hint'});
+field('fold').insertAdjacentElement('afterend',foldHint);
+field('fold').setAttribute('aria-describedby',foldHint.id);
 let unit=val('unit'),colour='black',timer,controller,revision=0,previousWall=val('wall'),lastFoldMode='',savedQuote=null,editing=null;
 const row=([k,v])=>[Object.assign(d.createElement('dt'),{textContent:k}),Object.assign(d.createElement('dd'),{textContent:v})];
 const selected=()=>input(Object.fromEntries(fieldNames.map(n=>[n,val(n)])),colour);
@@ -166,11 +179,13 @@ function offer(p,v,g) {
  const count=g.leaves.reduce((a,l)=>a+l.bars.length,0);
  const profile=p.pattern==='uniform'?'25 × 50 × 1.5 mm':'25 / 50 / 100 mm faces · 38 mm deep · 1.6 mm wall';
  const face=g.outerFaceMm;
+ const foldText=p.foldingLeft+' + '+p.foldingRight+' leaves';
  const details=[
   ['Opening',fmt(p.widthMm)+' × '+fmt(p.heightMm)+' mm'],['Opening area',fmt(p.widthMm*p.heightMm/F**2)+' sq ft'],
   ['Finish',palette[colour][0]],['Outer frame',face+' × '+face+' × '+p.outerWallMm+' mm'],['Louvers',profile],
   ['Clear gap',p.clearGapMm+' mm'],['Infill pieces',fmt(count)],['Pull handles',label('handle')+' · 25 × 25 × 1.6 mm MS, both sides']
  ];
+ if(p.foldingLeft)details.splice(2,0,['Leaf layout',foldText+' · '+fmt(p.widthMm/(p.foldingLeft+p.foldingRight)/F)+' ft per leaf']);
  if(v){
    details.push(['Estimated steel weight',fmt(v.gateWeightKg)+' kg'],
     ['Pull handle cut length',fmt(v.handleHeightMm)+' mm'],
@@ -204,7 +219,7 @@ function offer(p,v,g) {
   if(add.disabled&&quoteStatus)quoteStatus.textContent='Full pricing is needed before this gate can be saved to a quote.';
  }
  quote.href='https://wa.me/917895328080?text='+encodeURIComponent('WoodenMax '+root.dataset.name+' | '+p.widthMm+' × '+p.heightMm+' mm | '+label('movement')+
-  (p.movement==='combo'?' | Sliding leaf '+p.slidingWidthMm+' mm':['folding','folding-sliding'].includes(p.movement)?' | '+label('fold'):'')+
+  (p.movement==='combo'?' | Sliding leaf '+p.slidingWidthMm+' mm':['folding','folding-sliding'].includes(p.movement)?' | '+foldText:'')+
   ' | '+p.orientation+' | '+profile+' | '+p.clearGapMm+' mm clear gap | '+face+' × '+face+' × '+p.outerWallMm+' mm frame | '+label('handle')+' MS pull handles, both sides | '+palette[colour][0]+' | '+label('installationRegion'));
 }
 function syncFields(){
@@ -218,21 +233,32 @@ function syncFields(){
  const wallTitle=root.querySelector('[data-louver-wall-title]');
  if(wallTitle)wallTitle.textContent=overhead?'50 × 50 × 3 mm outer frame':'75 × 75 mm outer frame wall';
  if(fold&&mode!==lastFoldMode){
-  const previous=val('fold'), choices=overhead?Object.keys(topWheels):foldOptions;
-  field('fold').replaceChildren(...choices.map(v=>Object.assign(d.createElement('option'),{value:v,textContent:v.replace(':',' + ')+' leaves'})));
-  field('fold').value=choices.includes(previous)?previous:'2:2';lastFoldMode=mode;
+  const previous=val('fold'), choices=overhead?overheadOptions:foldOptions;
+  field('fold').replaceChildren(...choices.map(v=>Object.assign(d.createElement('option'),{value:v,textContent:v==='auto'?'Auto · recommended':v.replace(':',' + ')+' leaves'})));
+  field('fold').value=overhead?'auto':(choices.includes(previous)?previous:'2:2');
+  lastFoldMode=mode;
+ }
+ if(!fold){lastFoldMode='';}else{
+  const auto=field('fold').options[0];
+  if(overhead&&auto?.value==='auto'){
+   const width=Math.round(Number(val('width'))*(val('unit')==='mm'?1:F));
+   auto.textContent=width>=900&&width<=6500?'Auto · '+recommendedFold(width).replace(':',' + '):'Auto · recommended';
+  }
  }
 }
 function render(){
  clearTimeout(timer);controller?.abort();const current=++revision;syncFields();
  savedQuote=null;if(add){add.disabled=true;quoteStatus.textContent='';}
  const p=selected();
+ foldHint.textContent=p?.movement==='folding-sliding'
+  ? 'Auto aims for 3–3.5 ft per leaf. You can select a split yourself.'
+  : '';
  if(!p){facts.replaceChildren();quote.removeAttribute('href');const mode=val('movement');info.textContent=
   mode==='swing'?'Each swing leaf may be up to 5 ft wide (10 ft overall for a double swing). Height 900–3,200 mm.':
   mode==='combo'?'Allow 750–1,524 mm for the swing leaf and at least 900 mm for the sliding leaf. Overall width up to 20,000 mm.':
   mode==='sliding'?'Enter sliding width 900–20,000 mm and height 900–3,200 mm.':'Enter folding width 900–6,500 mm and height 900–3,200 mm.';return;}
  const draft=draftGeometry(p);
- if(draft.leaves.some(l=>!l.bars.length)){facts.replaceChildren();quote.removeAttribute('href');info.textContent='At this size the selected leaves cannot fit the chosen infill. Use fewer leaves or a larger opening.';return;}
+ if(draft.leaves.some(l=>!l.bars.length)){facts.replaceChildren();quote.removeAttribute('href');info.textContent='At this size the selected leaves cannot fit the chosen infill. Use fewer leaves or a larger opening.'+(p.movement==='folding-sliding'&&val('fold')!=='auto'?' Choose Auto · recommended to recalculate the split.':'');return;}
  offer(p,null,draft);info.textContent='Calculating the budget estimate…';
  timer=setTimeout(async()=>{
   const abort=new AbortController();controller=abort;const timeout=setTimeout(()=>abort.abort(),10000);
@@ -305,6 +331,7 @@ if(add&&view&&quoteStatus){
   if(!savedQuote)return;
   const {p,v,details}=savedQuote;
   const selection={...Object.fromEntries(fieldNames.map(n=>[n,val(n)])),colour,customLouver:true};
+  if(selection.fold==='auto'&&p.movement==='folding-sliding')selection.fold=p.foldingLeft+':'+p.foldingRight;
   const hardware=[];
   for(const [key,selector,caption] of [['hinge','[data-hinge-choice]','Hinge preference'],['fixing','[data-fixing-choice]','Wall fixing preference'],['wheel','[data-wheel-choice]','Wheel preference']]){
    const pick=root.querySelector(selector);
