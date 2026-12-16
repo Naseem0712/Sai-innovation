@@ -4,7 +4,7 @@ const {input,draftGeometry,elevation,accepts}=require('../js/woodenmax-louver-ga
 const sample={width:'12',height:'7',unit:'ft',movement:'folding',orientation:'vertical',pattern:'mixed',gap:'63',wall:'3',fold:'3:3',slidingWidth:'8',installationRegion:'none'};
 test('all control choices map to a bounded server estimate',()=>{
  const p=input(sample,'champagne');
- assert.deepEqual(p,{widthMm:3658,heightMm:2134,movement:'folding',orientation:'vertical',pattern:'mixed',clearGapMm:63,outerWallMm:3,coated:true,installationRegion:'none',foldingLeft:3,foldingRight:3});
+ assert.deepEqual(p,{widthMm:3658,heightMm:2134,movement:'folding',orientation:'vertical',pattern:'mixed',clearGapMm:63,outerWallMm:3,coated:true,installationRegion:'none',handle:'standard',foldingLeft:3,foldingRight:3});
  assert.equal(input({...sample,gap:'40'},'black'),null);
  assert.equal(input({...sample,movement:'combo',slidingWidth:'11'},'black'),null);
  assert.equal(input({...sample,movement:'combo',slidingWidth:'8'},'none').coated,false);
@@ -27,7 +27,7 @@ test('the initial preview preserves clear gaps and selectable face widths throug
 });
 test('stale or missing amounts cannot enter the estimate',()=>{
  const p=input(sample,'black'), bar=draftGeometry(p);
- const r={...p,geometry:bar,gateWeightKg:250,billableGateWeightKg:287.5,gateAmount:51750,coatingAmount:0,hingesAmount:9000,wheelsAmount:0,supplyTotal:60750};
+ const r={...p,geometry:bar,gateWeightKg:250,handleHeightMm:914.4,handleWeightKg:45,handleWeightPerLeafKg:7.5,gateAmount:51750,coatingAmount:0,hingesAmount:9000,wheelsAmount:0,supplyTotal:60750};
  assert.ok(accepts(r,p));
  assert.ok(!accepts({...r,clearGapMm:38},p));
  assert.ok(!accepts({...r,gateAmount:null},p));
@@ -51,13 +51,22 @@ test('folding sliding is independent: 50 mm frame, overhead gear and one bolt pe
   assert.equal(p.outerWallMm,3);assert.equal(g.outerFaceMm,50);assert.equal(g.leaves.length,leaves);
   assert.equal(g.leaves[0].innerWidthMm,g.leaves[0].widthMm-100);
   assert.equal((elevation(p,g,'black').match(/<circle/g)||[]).length,wheelCount);
-  const data={...p,geometry:g,gateWeightKg:200,billableGateWeightKg:230,gateAmount:41400,coatingAmount:7000,
+  const data={...p,geometry:g,gateWeightKg:200,handleHeightMm:914.4,handleWeightKg:7.5*leaves,handleWeightPerLeafKg:7.5,gateAmount:41400,coatingAmount:7000,
               hingesAmount:1500*leaves,wheelsAmount:550*wheelCount,supplyTotal:70000,
-              topTrackLengthMm:p.widthMm,topTrackAmount:2400,wheelCount,towerBoltCount:leaves,towerBoltAmount:1500*leaves};
+              topTrackLengthMm:p.widthMm,topTrackBillableLengthFt:20,topTrackAmount:4000,wheelCount,towerBoltCount:leaves,towerBoltAmount:1500*leaves};
   assert.ok(accepts(data,p));assert.ok(!accepts({...data,towerBoltCount:leaves-1},p));
  }
  assert.equal(input({...sample,fold:'2:3',movement:'folding-sliding'},'black'),null);
  assert.equal(input({...sample,fold:'1:1',movement:'folding'},'black'),null);
  const page=fs.readFileSync(path.resolve(__dirname,'../products/iron-gates/bifold-iron-door.html'),'utf8');
  assert.match(page,/value="folding-sliding" selected/);
+});
+
+test('handle variants and narrower mobile artwork stay separate from pricing',()=>{
+ const p=input({...sample,movement:'sliding',handle:'full-height'},'white');
+ assert.equal(p.handle,'full-height');
+ const g=draftGeometry(p), svg=elevation(p,g,'white',true);
+ assert.ok(!svg.includes('viewBox="0 0 720 405"'));
+ assert.match(svg,/mm<\/text>/);
+ assert.doesNotMatch(fs.readFileSync(path.resolve(__dirname,'../js/woodenmax-louver-gate.js'),'utf8'),/Billable steel weight/);
 });

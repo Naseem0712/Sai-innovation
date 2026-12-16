@@ -7,7 +7,7 @@ const patterns=new Set(['single-floral','single-floral-detail','double-floral','
 const ft=304.8;
 const fmt=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
 const money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2});
-function drawing(w,h,p,f){
+function drawing(w,h,p,f,handleType='standard',mobile=false){
  const double=p.startsWith('double-'), geometric=p==='double-geometric';
  const c=finishes[f]||finishes.black;
  const scale=Math.min(630/w,330/h), a=w*scale,b=h*scale,x=(720-a)/2,y=(430-b)/2;
@@ -17,6 +17,8 @@ function drawing(w,h,p,f){
  const bar=(x,y,a,b,v,s)=>path('M '+n(x)+' '+n(y)+' L '+n(a)+' '+n(b),s,v);
  const motif=color=>'<svg viewBox="0 0 100 240" x="0" y="0" width="100" height="240"><g fill="none" stroke="'+color+'" stroke-linecap="round" stroke-width="2.7"><path d="M48 225 Q88 169 51 122 T64 26 M50 216 Q12 171 44 143 T27 58 M53 200 Q78 187 83 147 M52 171 Q74 136 58 111 M48 140 Q28 128 18 104 M48 119 Q72 87 78 60 M42 150 Q19 156 13 183 M48 94 Q56 63 43 41"/><path d="M65 48 Q85 26 74 15 Q61 20 65 48 M27 80 Q8 66 15 49 Q30 55 27 80 M69 94 Q92 84 88 72 Q72 75 69 94 M35 126 Q13 124 11 112 Q23 108 35 126 M64 155 Q90 143 91 126 Q73 129 64 155 M32 176 Q10 176 9 195 Q23 192 32 176 M63 206 Q86 199 90 180 Q72 185 63 206"/></g><g fill="'+color+'"><circle cx="35" cy="38" r="2.8"/><circle cx="79" cy="109" r="2.5"/><circle cx="25" cy="147" r="2.5"/><circle cx="71" cy="217" r="2.4"/></g></svg>';
  const floral=(left,top,width,height)=>rect(left,top,width,height,c)+ '<g transform="translate('+n(left+width*.10)+' '+n(top+height*.055)+') scale('+n(width*.80/100)+' '+n(height*.89/240)+')">'+motif('#f5f1e9')+'</g>';
+ const handleLen=handleType==='full-height'?h:Math.min(h,3*ft);
+ const handleCentre=handleType==='full-height'?h/2:Math.min(h-handleLen/2,Math.max(handleLen/2,1000));
  let shapes='', count=double?2:1, gap=double?5:0;
  const leaf=(a-gap)/count;
  for(let i=0;i<count;i++){
@@ -42,8 +44,8 @@ function drawing(w,h,p,f){
   }
   const hingeX=i===1?l+leaf-2:l+2;
   for(const t of [.20,.78]) shapes+=rect(hingeX-4,y+b*t-6,8,12,'#999da1');
-  const handle=i===1?q+iw*.08:q+iw*.92;
-  shapes+=bar(handle,y+b*.48,handle,y+b*.58,4,'#a7aaad');
+  const handle=i===1?l+f*.65:l+leaf-f*.65;
+  shapes+=rect(handle-12.5*scale,y+b-(handleCentre+handleLen/2)*scale,25*scale,handleLen*scale,'#666f73','#33383b');
  }
  if(geometric){
   const cx=x+a/2,cy=y+b*.53,m=Math.min(a,b)*.15;
@@ -54,7 +56,9 @@ function drawing(w,h,p,f){
   }
  }
  const dY=y+b+20, dX=x-11;
- return '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="450" viewBox="0 0 720 450"><defs><pattern id="mesh" width="13" height="13" patternUnits="userSpaceOnUse"><path d="M0 6.5L6.5 0 13 6.5 6.5 13Z" fill="#ebe8df" stroke="'+c+'" stroke-width="1.5"/></pattern></defs><rect width="720" height="450" rx="12" fill="#f8f6ef"/>'+shapes+bar(x,dY,x+a,dY,1,'#74573b')+bar(x,dY-4,x,dY+4,1,'#74573b')+bar(x+a,dY-4,x+a,dY+4,1,'#74573b')+bar(dX,y,dX,y+b,1,'#74573b')+'<g font-family="system-ui" font-size="14" fill="#43382e" text-anchor="middle"><text x="360" y="'+n(dY+20)+'">'+fmt.format(w)+' × '+fmt.format(h)+' mm</text></g></svg>';
+ const pad=Math.max(0,185-a-34)/2;
+ const box=mobile?[x-22-pad,y-8,a+34+2*pad,dY-y+43]:[0,0,720,450];
+ return '<svg xmlns="http://www.w3.org/2000/svg" width="'+n(box[2])+'" height="'+n(box[3])+'" viewBox="'+box.map(n).join(' ')+'"><defs><pattern id="mesh" width="13" height="13" patternUnits="userSpaceOnUse"><path d="M0 6.5L6.5 0 13 6.5 6.5 13Z" fill="#ebe8df" stroke="'+c+'" stroke-width="1.5"/></pattern></defs><rect width="720" height="450" rx="12" fill="#f8f6ef"/>'+shapes+bar(x,dY,x+a,dY,1,'#74573b')+bar(x,dY-4,x,dY+4,1,'#74573b')+bar(x+a,dY-4,x+a,dY+4,1,'#74573b')+bar(dX,y,dX,y+b,1,'#74573b')+'<g font-family="system-ui" font-size="14" fill="#43382e" text-anchor="middle"><text x="360" y="'+n(dY+20)+'">'+fmt.format(w)+' × '+fmt.format(h)+' mm</text></g></svg>';
 }
 function dimensions(w,h,u){const k=u==='ft'?ft:1,w0=Math.round(w*k),h0=Math.round(h*k);return w0>=900&&w0<=6500&&h0>=900&&h0<=3200?{widthMm:w0,heightMm:h0}:null;}
 if(typeof module!=='undefined')module.exports={drawing,dimensions};
@@ -65,11 +69,11 @@ let rev=0,timer,abort,unit=E('unit').value;
 function setRows(rows){terms.replaceChildren(...rows.flatMap(([l,v])=>[Object.assign(doc.createElement('dt'),{textContent:l}),Object.assign(doc.createElement('dd'),{textContent:v})]));}
 function configure(){
  clearTimeout(timer);abort?.abort();const version=++rev;
- const d=dimensions(+E('width').value,+E('height').value,unit), pattern=E('pattern').value, f=E('finish').value, region=E('region').value;
+ const d=dimensions(+E('width').value,+E('height').value,unit), pattern=E('pattern').value, f=E('finish').value, region=E('region').value, handle=E('handle')?.value||'standard';
  setRows([]);
  if(!d||!patterns.has(pattern)){status.textContent='Enter an opening between 900–6,500 mm wide and 900–3,200 mm high.';quote.removeAttribute('href');return;}
- pic.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(drawing(d.widthMm,d.heightMm,pattern,f));
- quote.href='https://wa.me/917895328080?text='+encodeURIComponent('WoodenMax '+E('pattern').selectedOptions[0].text+' | '+d.widthMm+' × '+d.heightMm+' mm | '+E('finish').selectedOptions[0].text+' | '+E('region').selectedOptions[0].text);
+ pic.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(drawing(d.widthMm,d.heightMm,pattern,f,handle,env.matchMedia?.('(max-width: 680px)').matches));
+ quote.href='https://wa.me/917895328080?text='+encodeURIComponent('WoodenMax '+E('pattern').selectedOptions[0].text+' | '+d.widthMm+' × '+d.heightMm+' mm | '+E('finish').selectedOptions[0].text+' | '+E('region').selectedOptions[0].text+' | '+(handle==='full-height'?'Full-height':'3 ft')+' MS pull handles, both sides');
  const sectionsOut=root.querySelector('[data-swing-materials]');
  if(sectionsOut)sectionsOut.replaceChildren(...(pattern==='double-geometric'?[['Outer frame','75 × 75 × 2 mm MS hollow section'],['Vertical louvers','25 × 59 × 1.6 mm MS hollow sections'],['Louver face / clear gap','25 mm face / 63 mm clear gap']]:[['Outer frame','75 × 38 × 2.5 mm MS hollow section'],['Inner profiles','25 × 75 × 1.6 mm MS hollow sections, without gaps'],['Sheet','2 mm MS sheet'],['Top X lattice','10 × 10 mm solid MS bars, crossed at 4 in spacing']]).flatMap(([label,value])=>[
    Object.assign(doc.createElement('dt'),{textContent:label}),Object.assign(doc.createElement('dd'),{textContent:value})
@@ -78,12 +82,12 @@ function configure(){
  timer=setTimeout(async()=>{
   abort=new AbortController();const req=abort;const timeout=setTimeout(()=>req.abort(),9000);
   try{
-   const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',signal:req.signal,body:JSON.stringify({...d,pattern,coated:f!=='none',installationRegion:region})});
+   const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',signal:req.signal,body:JSON.stringify({...d,pattern,coated:f!=='none',installationRegion:region,handle})});
    if(!r.ok)throw Error();const v=await r.json();
    if(version!==rev)return;
-   if(v.pattern!==pattern||v.widthMm!==d.widthMm||v.heightMm!==d.heightMm||v.installationRegion!==region||
+   if(v.handle!==handle||!Number.isFinite(v.handleWeightKg)||v.pattern!==pattern||v.widthMm!==d.widthMm||v.heightMm!==d.heightMm||v.installationRegion!==region||
       ![v.weightKg,v.fabricationAmount,v.coatingAmount,v.hingesAmount,v.supplyTotal].every(x=>typeof x==='number'&&Number.isFinite(x)&&x>=0))throw Error();
-   setRows([['Estimated steel weight',fmt.format(v.weightKg)+' kg'],['Gate fabrication',money.format(v.fabricationAmount)],
+   setRows([['Estimated steel weight',fmt.format(v.weightKg)+' kg'],['MS pull handles',(handle==='full-height'?'Full door height':'Standard')+' · '+fmt.format(v.handleHeightMm)+' mm · 25 × 25 × 1.6 mm, both sides'],['Handle weight included',fmt.format(v.handleWeightPerLeafKg)+' kg per leaf · '+fmt.format(v.handleWeightKg)+' kg total'],...(handle==='standard'&&Number.isFinite(v.handleCentreFromBottomMm)?[['Handle centre from bottom',fmt.format(v.handleCentreFromBottomMm)+' mm']]:[]),['Gate fabrication',money.format(v.fabricationAmount)],
      ['Powder coating',f==='none'?'Not selected':money.format(v.coatingAmount)],['SS dual hinges',money.format(v.hingesAmount)],
      ['Supply-only total (before GST)',money.format(v.supplyTotal)],['Installation (extra)',Number.isFinite(v.installationAmount)?money.format(v.installationAmount):region==='outside'?'Not available':'Not selected'],
      ...(Number.isFinite(v.installationAmount)?[['Supply + installation (before GST)',money.format(v.supplyTotal+v.installationAmount)]]:[])]);
