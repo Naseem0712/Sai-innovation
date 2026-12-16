@@ -11,7 +11,7 @@ import { escapeHtml, fmtInr } from './http.js';
 const SITE = 'https://woodenmax.in';
 const COMPANY = {
   name: 'WoodenMax Architectural Elements',
-  address: '5-6-411/413, Aaghapura, Nampally, Hyderabad 500001',
+  address: '5-7-411/413, Aaghapura, Nampally, Hyderabad 500001',
   phone: '+91 78953 28080',
   email: 'info@woodenmax.com',
   web: 'www.woodenmax.in',

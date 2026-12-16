@@ -95,7 +95,7 @@ Google kabhi **naya GMC same business** allow karta hai jab purana permanently d
    - Transit / delivery time: **2–7 days** (metros) — matches site-visit scheduling
    - Products: All (or label matching feed)
 4. **Ship-from location:** Settings → **Add ship-from location** → Hyderabad  
-   `5-6-411/413, Aaghapura, Nampally, Hyderabad, Telangana 500001`
+   `5-7-411/413, Aaghapura, Nampally, Hyderabad, Telangana 500001`
 5. Store quality → if **Delivery time = Incomplete** → use **Set up your shipping service** and ensure the policy above has an explicit **min–max transit days** (not blank). Conflicting 0–2 day + 4–60 day + Free policies leave Delivery time Incomplete even when Status says Complete.
 
 ### B) Return service (click path)

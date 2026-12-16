@@ -55,7 +55,7 @@ module.exports.pageConfig = {
       'name': 'WoodenMax HQ — Hyderabad',
       'address': {
         '@type': 'PostalAddress',
-        streetAddress:    '5-6-411/413, Aaghapura',
+        streetAddress:    '5-7-411/413, Aaghapura',
         addressLocality:  'Nampally, Hyderabad',
         addressRegion:    'Telangana',
         postalCode:       '500001',

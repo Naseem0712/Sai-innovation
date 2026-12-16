@@ -138,7 +138,7 @@ function localBusinessJson() {
  email: 'info@woodenmax.com',
  address: {
  '@type': 'PostalAddress',
- streetAddress: '5-6-411/413, Aaghapura, Nampally',
+ streetAddress: '5-7-411/413, Aaghapura, Nampally',
  addressLocality: 'Hyderabad',
  addressRegion: 'Telangana',
  postalCode: '500001',
@@ -523,13 +523,13 @@ sections + eeat + calcProducts + (cfg.isHub ? '' : hub) + faq + related +
 '<p>' + (cfg.silo === 'mirror-profiles' ? 'Submit calculator details for a formal mirror BOQ. GST 18% extra. Dispatch in 7 working days after confirmation.' : 'WoodenMax visits free within 48 hours in Hyderabad, Delhi NCR &amp; Jaipur. GST 18% extra on all rates.') + '</p>' +
 (cfg.silo === 'mirror-profiles' ? '<a href="' + prefix + 'contact?intent=mirror-quote&amp;source=' + esc(cfg.slug) + '" class="cluster-cta-primary" data-ga-event="wm_cta_click">Request formal quote &rarr;</a>' : '<a href="' + prefix + 'contact?intent=' + (cfg.silo === 'mirror-profiles' ? 'mirror' : 'louver') + '-quote&amp;source=' + esc(cfg.slug) + '" class="cluster-cta-primary" data-ga-event="wm_cta_click">Get Quote &rarr;</a>') + '</div></section>\n' +
 ' <script src="' + prefix + 'js/site-nav.js" defer></script>\n' +
-' <script src="' + prefix + 'js/site-footer.js" defer></script>\n' +
+' <script src="' + prefix + 'js/site-footer.js?v=20261217-address" defer></script>\n' +
 (cfg.calcMode ? ' <script src="' + prefix + 'js/mirror-rates-data.js" defer></script>\n' : '') +
 (cfg.calcMode ? ' <script src="' + prefix + 'js/email-submitter.js" defer></script>\n' : '') +
 ' <script src="' + prefix + 'js/catalog-quick-calc.js" defer></script>\n' +
 ' <script defer src="' + prefix + 'js/analytics-events.js?v=20260521"></script>\n' +
 (cfg.silo === 'mirror-profiles' ? ' <script defer src="' + prefix + 'js/mirror-page-analytics.js"></script>\n' : '') +
-' <script src="' + prefix + 'js/seo-enhancer.js" defer></script>\n' +
+' <script src="' + prefix + 'js/seo-enhancer.js?v=20261217-address" defer></script>\n' +
 '</body>\n</html>\n'
  );
 }

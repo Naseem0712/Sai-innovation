@@ -430,8 +430,8 @@ function renderPage (cfg, outRelPath) {
  '</section>\n' +
 
 ' <script src="' + prefix + 'js/site-nav.js" defer></script>\n' +
-' <script src="' + prefix + 'js/site-footer.js" defer></script>\n' +
-' <script src="' + prefix + 'js/seo-enhancer.js" defer></script>\n' +
+' <script src="' + prefix + 'js/site-footer.js?v=20261217-address" defer></script>\n' +
+' <script src="' + prefix + 'js/seo-enhancer.js?v=20261217-address" defer></script>\n' +
 '</body>\n' +
 '</html>\n'
  );

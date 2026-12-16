@@ -133,9 +133,10 @@
     phoneDigits: '917895328080',
     email:       'info@woodenmax.com',
     emailSupport:'info@woodenmax.com',
-    addr1: '5-6-411/413, Aaghapura',
+    addr1: '5-7-411/413, Aaghapura',
     addr2: 'Nampally, Hyderabad',
     addr3: 'Telangana 500001, India',
+    office: '5-7-171/7',
     hours: 'Mon–Sat · 9:00 AM – 7:00 PM IST',
     gstin: '36ARWPA9740L1Z3',
     foundYear: 2014
@@ -314,7 +315,7 @@
             '<span>' + BRAND.email + '</span></a></li>' +
           '<li class="wmf-contact-item wmf-contact-static">' +
             '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>' +
-            '<span>' + BRAND.addr1 + '<br>' + BRAND.addr2 + '<br>' + BRAND.addr3 + '</span>' +
+            '<span><strong>Factory:</strong> ' + BRAND.addr1 + '<br>' + BRAND.addr2 + '<br>' + BRAND.addr3 + '<br><strong>Office:</strong> ' + BRAND.office + '</span>' +
           '</li>' +
           '<li class="wmf-contact-item wmf-contact-static">' +
             '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>' +

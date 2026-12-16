@@ -8,7 +8,7 @@ User reported several legal / accuracy concerns. Addressed in this round:
 
 | What changed | Where | Why |
 |---|---|---|
-| **Canonical address** updated everywhere | `js/site-footer.js`, `js/seo-enhancer.js`, `js/calculator-mobile-ux.js` (PDF), `tools/page-data/eeat/factory-tour-hyderabad.js`, batch-rewrite of 43 HTML files | Real address: `5-6-411/413, Aaghapura, Nampally, Hyderabad 500001`. Old placeholders (`Plot 51 ... Hi-Tech City Layout ... 500081`) purged. |
+| **Canonical address** updated everywhere | `js/site-footer.js`, `js/seo-enhancer.js`, `js/calculator-mobile-ux.js` (PDF), `tools/page-data/eeat/factory-tour-hyderabad.js`, batch-rewrite of 43 HTML files | Real address: `5-7-411/413, Aaghapura, Nampally, Hyderabad 500001`. Old placeholders (`Plot 51 ... Hi-Tech City Layout ... 500081`) purged. |
 | **Canonical GST** updated everywhere | Same set | Real GSTIN: `36ARWPA9740L1Z3` (was placeholder `36AAFCW1234X1ZK` / `36AAFFW1234A1Z5`). Also reflected in PDF, Organization JSON-LD (`taxID` + `vatID`). |
 | **Canonical email** unified to a single address | Same set | All `sales@` / `support@` / `hello@` / `founder@` / `careers@` / `engineering@` aliases collapsed to `info@woodenmax.com` (the only real mailbox). |
 | **Founding year fixed** | EEAT pages, seo-enhancer | Correct: `2014` (was drifting to `2008` in some places). |

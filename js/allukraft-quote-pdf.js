@@ -252,7 +252,7 @@
       if (cover) {
         await ink('Engineered Aluminium & Glass Solutions', brandX, H-67, 10, strong);
         await ink('The premium brand of WoodenMax Architectural Elements', brandX, H-83, 9, normal);
-        await ink('5-6-411/413, Aaghapura, Nampally, Hyderabad, Telangana 500001', brandX, H-97, 8.5, normal);
+        await ink('5-7-411/413, Aaghapura, Nampally, Hyderabad, Telangana 500001', brandX, H-97, 8.5, normal);
         await ink('+91 78953 28080  |  info@allukraft.com', brandX, H-111, 9, normal);
         await ink('GSTIN: 36ARWPA9740L1Z3', brandX, H-125, 9, strong);
         await link('allukraft.com', ALLUKRAFT_URL, brandX, H-141, 9, strong);

@@ -182,7 +182,7 @@ function customerBody (order, pdfReady) {
     pdfReady ? 'The complete order confirmation, with specifications and terms, is attached as a PDF.' : 'Your order details are above. The PDF is not yet available; our team will follow up.',
     '',
     'WoodenMax Architectural Elements',
-    '5-6-411/413, Aaghapura, Nampally, Hyderabad 500001',
+    '5-7-411/413, Aaghapura, Nampally, Hyderabad 500001',
     '+91 78953 28080 · info@woodenmax.com · www.woodenmax.in',
   ].join('\n');
 }

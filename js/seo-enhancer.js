@@ -37,7 +37,7 @@
     phone: '+91-78953-28080',
     email: 'info@woodenmax.com',
     gstin: '36ARWPA9740L1Z3',
-    streetAddress: '5-6-411/413, Aaghapura, Nampally',
+    streetAddress: '5-7-411/413, Aaghapura, Nampally',
     addressLocality: 'Hyderabad',
     addressRegion: 'Telangana',
     postalCode: '500001',

@@ -71,7 +71,7 @@ module.exports.pageConfig = {
       heading: 'Address &amp; map',
       body:
         '<p><strong>WoodenMax Architectural Elements</strong><br>' +
-        '5-6-411/413, Aaghapura, Nampally<br>' +
+        '5-7-411/413, Aaghapura, Nampally<br>' +
         'Hyderabad &mdash; 500001, Telangana, India</p>' +
         '<p><strong>GPS:</strong> 17.397&deg; N, 78.466&deg; E &middot; <strong>Phone:</strong> <a href="tel:+917895328080">+91 78953 28080</a> &middot; <strong>Email:</strong> <a href="mailto:info@woodenmax.com">info@woodenmax.com</a> &middot; <strong>GSTIN:</strong> 36ARWPA9740L1Z3</p>'
     }

@@ -159,7 +159,7 @@ const HEADER_SHORT_LEGACY = `# WoodenMax — Architectural Aluminium for India &
 Site identity:
 - Trading name: **WoodenMax Architectural Elements**
 - Founded: 2014
-- Factory & HQ: 5-6-411/413, Aaghapura, Nampally, Hyderabad 500001, Telangana, India
+- Factory: 5-7-411/413, Aaghapura, Nampally, Hyderabad 500001, Telangana, India
 - Contact: info@woodenmax.com · +91 78953 28080
 - GSTIN: 36ARWPA9740L1Z3
 - Service area (own + partner crews): Hyderabad · Bengaluru · Mumbai · Delhi NCR · Pune · Jaipur · Lucknow · Warangal · Chandigarh · Vijayawada · Visakhapatnam · Coimbatore · Kochi · Ahmedabad · Indore · Chennai

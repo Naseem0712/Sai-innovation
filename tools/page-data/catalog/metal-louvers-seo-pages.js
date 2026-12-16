@@ -579,7 +579,7 @@ const pages = [
  bodySections: [
  {
  heading: 'Hyderabad factory advantage',
- body: '<p>Primary fabrication at <strong>5-6-411/413, Aaghapura, Nampally</strong> — no long-distance transport for local villas. Same-week survey possible for urgent projects.</p>',
+ body: '<p>Primary fabrication at <strong>5-7-411/413, Aaghapura, Nampally</strong> — no long-distance transport for local villas. Same-week survey possible for urgent projects.</p>',
  subsections: [
  { h3: 'Visit the factory', body: '<p>Architects welcome — <a href="/about/factory-tour-hyderabad">book factory tour</a> to see profiling and coating.</p>' },
  ],

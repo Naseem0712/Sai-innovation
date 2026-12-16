@@ -5,7 +5,7 @@
  * Site-wide canonicalisation of business identity strings + cleanup of
  * the deleted /about/reviews-testimonials link.
  *
- *   Canonical address  : 5-6-411/413, Aaghapura, Nampally, Hyderabad 500001, Telangana, India
+ *   Canonical address  : 5-7-411/413, Aaghapura, Nampally, Hyderabad 500001, Telangana, India
  *   Canonical GSTIN    : 36ARWPA9740L1Z3
  *   Canonical email    : info@woodenmax.com
  *   Canonical phone    : +91 78953 28080  (unchanged, kept here for sanity)
@@ -55,12 +55,12 @@ const RULES = [
   // -- Address cleanups ----------------------------------------------------
   // Wrong full block ("Plot 51, Survey 38, Phase II, Hi-Tech City Layout, Hyderabad — 500081")
   [/Plot 51,\s*Survey 38,\s*Phase II,\s*Hi-Tech City Layout(?:,\s*Hyderabad)?(?:\s*&mdash;\s*500081|\s*-\s*500\s*081|\s*500081)?(?:,\s*Telangana)?(?:,\s*India)?/gi,
-    '5-6-411/413, Aaghapura, Nampally, Hyderabad 500001, Telangana, India'],
+    '5-7-411/413, Aaghapura, Nampally, Hyderabad 500001, Telangana, India'],
   // Single-line "Plot 51 ... Hyderabad"
   [/Plot 51,\s*Hi-Tech City Layout,\s*Hyderabad/gi,
-    '5-6-411/413, Aaghapura, Nampally, Hyderabad'],
+    '5-7-411/413, Aaghapura, Nampally, Hyderabad'],
   [/Plot 51,\s*Survey 38,\s*Phase II/gi,
-    '5-6-411/413, Aaghapura'],
+    '5-7-411/413, Aaghapura'],
   // "Hi-Tech City" in addresses or postcodes
   [/Hi-Tech City Layout/gi,        'Nampally'],
   // Stand-alone "Hi-Tech City" near a postal context — replace conservatively only
