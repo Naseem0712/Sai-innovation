@@ -6,7 +6,7 @@ test('two canonical pages, two catalogue references per page, matching discovery
  for(const [slug,kind,w] of [['iron-entrance-door','single',4],['double-swing-iron-gate','double',8]]){
   const html=read('products/iron-gates/'+slug+'.html'), url='https://woodenmax.in/products/iron-gates/'+slug;
   assert.ok(html.includes('rel="canonical" href="'+url+'"'));assert.ok(html.includes('name="width" type="number" value="'+w+'"'));
-  const images=[...html.matchAll(/<img src="(\/images\/[^"]+\.webp)"/g)].map(a=>a[1]);
+  const images=[...html.matchAll(/<img src="(\/images\/[^"]+\.webp)(?:\?v=[a-z0-9-]+)?"/g)].map(a=>a[1]);
   assert.equal(images.length,2);assert.ok(images.every(i=>i.includes('/'+kind+'-swing-ms')));
   for(const i of images)assert.ok(read('sitemap-images.xml').includes('https://woodenmax.in'+i));
   assert.ok(read('sitemap.xml').includes('<loc>'+url+'</loc>'));

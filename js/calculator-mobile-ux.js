@@ -3424,7 +3424,7 @@
  quotePdfAssets = Promise.all(['vendor/pdf-lib-1.17.1.min.js', 'allukraft-quote-pdf.js'].map(function (path) {
  return new Promise(function (resolve, reject) {
  var script = document.createElement('script');
- script.src = jsPathPrefix() + path + '?v=' + (path === 'allukraft-quote-pdf.js' ? '20261216-photo-basis4' : version);
+ script.src = jsPathPrefix() + path + '?v=' + (path === 'allukraft-quote-pdf.js' ? '20261216-photo-img5' : version);
  var timer = setTimeout(function () {
  script.remove();
  reject(new Error('PDF module load timeout'));

@@ -139,7 +139,7 @@
           done(canvas.toDataURL('image/jpeg', .84));
         } catch (_) { done(null); }
       };
-      img.src = url;
+      img.src = url + '?v=20261216-photo';
     });
   }
 

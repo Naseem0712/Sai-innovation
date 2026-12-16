@@ -195,7 +195,7 @@ if(add){
   const store=env.WoodenMaxQuoteStore;if(!store){quoteStatus.textContent='Quote is unavailable. Reload and try again.';return;}
   const {p,v,style,finish}=priced;
   const button=[...D.querySelectorAll('[data-mixed-photo-pattern]')].find(b=>b.dataset.mixedPhotoPattern===style);
-  const photo=button?.closest('figure')?.querySelector('img')?.getAttribute('src');
+  const photo=button?.closest('figure')?.querySelector('img')?.getAttribute('src')?.split('?')[0];
   const selection=Object.fromEntries(['unit','width','height','movement','sliding','pattern','finish','region'].map(n=>[n,f(n).value]));
   for(const [selector,key] of [['[data-hinge-choice]','hinge'],['[data-fixing-choice]','fixing'],['[data-wheel-choice]','wheel']])selection[key]=R.querySelector(selector)?.value||'';
   const labels={title:D.querySelector('main h1')?.textContent.trim()||'CNC Iron Gate',key:path.split('/').pop(),

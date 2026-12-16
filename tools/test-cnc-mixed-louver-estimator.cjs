@@ -18,7 +18,7 @@ test('two public canonical pages, two WebPs per page, all movements, no publishe
  for(const s of slugs){
   const relative='/products/iron-gates/'+s, origin='https://woodenmax.in', html=read(relative.slice(1)+'.html');
   assert.ok(html.includes('rel="canonical" href="'+origin+relative+'"'));
-  const ls=[...html.matchAll(/<img src="(\/images\/[^"]+\.webp)"/g)].map(m=>m[1]);
+  const ls=[...html.matchAll(/<img src="(\/images\/[^"]+\.webp)(?:\?v=[a-z0-9-]+)?"/g)].map(m=>m[1]);
   assert.equal(ls.length,s==='cnc-mixed-louver-iron-gate'?3:2);
   for(const asset of ls)assert.ok(read('sitemap-images.xml').includes(origin+asset));
   for(const m of ['value="sliding"','value="swing"','value="combo"','100 × 40 × 5 mm','GST extra. Lock not included.'])assert.ok(html.includes(m),m);
