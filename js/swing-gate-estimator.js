@@ -177,13 +177,16 @@ if(add&&view&&quoteStatus){
  });
 }
 function setRows(rows){terms.replaceChildren(...rows.flatMap(([l,v])=>[Object.assign(doc.createElement('dt'),{textContent:l}),Object.assign(doc.createElement('dd'),{textContent:v})]));}
+const gateEnquiry=env.WoodenMaxIronEnquiry?.mount(quote);
 function configure(){
+ gateEnquiry?.();
  clearTimeout(timer);abort?.abort();const version=++rev;
  const d=dimensions(+E('width').value,+E('height').value,unit), pattern=E('pattern').value, f=E('finish').value, region=E('region').value, handle=E('handle')?.value||'standard';
  setRows([]);priced=null;
  if(add){add.disabled=true;quoteStatus.textContent=editing?'Editing saved gate. Update to save these changes.':'';}
  const cap=pattern.startsWith('double-')?3048:1524;
  if(!d||d.widthMm>cap||!patterns.has(pattern)){status.textContent='Each swing leaf may be up to 5 ft wide. '+(cap===3048?'Double swing opens up to 10 ft overall.':'Choose a double swing gate for a wider opening.')+' Height 900–3,200 mm.';quote.removeAttribute('href');return;}
+ gateEnquiry?.({w:d.widthMm,h:d.heightMm,design:pattern,layout:'swing',finish:f});
  pic.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(drawing(d.widthMm,d.heightMm,pattern,f,handle,env.matchMedia?.('(max-width: 680px)').matches));
  quote.href='https://wa.me/917895328080?text='+encodeURIComponent('WoodenMax '+E('pattern').selectedOptions[0].text+' | '+d.widthMm+' × '+d.heightMm+' mm | '+E('finish').selectedOptions[0].text+' | '+E('region').selectedOptions[0].text+' | '+(handle==='full-height'?'Full-height':'3 ft')+' MS pull handles, both sides');
  const p={...d,pattern,coated:f!=='none',installationRegion:region,handle,hardwarePolicy:HEAVY},selection=currentSelection();

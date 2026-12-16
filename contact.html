@@ -751,6 +751,7 @@
  <option value="Glass Elevation">Glass Elevation / Curtain Wall</option>
  <option value="Glass Railing">Glass Railing</option>
  <option value="Grills">Safety Grills</option>
+ <option value="Iron Gates &amp; Privacy Screens">Iron Gates &amp; Privacy Screens</option>
  <option value="Terrace Pergola">Terrace Pergola / Skylight</option>
  <option value="Mirror Profiles">LED Mirror Profiles</option>
  <option value="Multiple Products">Multiple Products</option>
@@ -777,6 +778,7 @@
  <div class="form-group">
  <label for="message" id="messageLabel">Project Details</label>
  <textarea id="message" name="message" rows="4" placeholder="Example: 3 balcony windows 6×4 ft, sliding, powder coat black — need site measurement this week."></textarea>
+ <script>document.getElementById('message').addEventListener('input',function(){this.dataset.gateDetailsEdited='1';});</script>
  <span class="form-hint" id="messageHint">Sizes (ft/m), floor, photos link, timeline — helps us prepare before the call</span>
  </div>
  
@@ -858,6 +860,7 @@
  </script>
 
  <!-- FOOTER -->
+ <script data-cfasync="false" defer src="/js/iron-gate-enquiry.js?v=20261217-gate-enquiry"></script>
  <script defer src="/js/email-submitter.js"></script>
  <script defer src="/js/pincode-lookup.js?v=20260620c"></script>
  <script defer src="/js/main.js?v=20261216-gsc-pricing"></script>

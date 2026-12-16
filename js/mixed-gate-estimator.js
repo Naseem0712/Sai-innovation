@@ -246,7 +246,9 @@ if(add){
  });
 }
 const row=(l,v)=>[[l,'dt'],[v,'dd']].map(([t,tag])=>Object.assign(D.createElement(tag),{textContent:t}));
+const gateEnquiry=env.WoodenMaxIronEnquiry?.mount(quote);
 function render(){
+ gateEnquiry?.();
  clearTimeout(timer);active?.abort();const id=++version;
  const mode=f('movement').value,style=f('pattern').value,finish=f('finish').value,region=f('region').value;
  if(sectionsOut)sectionsOut.replaceChildren(...sectionRows(style).flatMap(([l,v])=>row(l,v)));
@@ -255,6 +257,7 @@ function render(){
  const p=base?{...base,handle:f('handle')?.value||'standard',hardwarePolicy:HEAVY}:null;
  results.replaceChildren();quote.removeAttribute('href');priced=null;if(add){add.disabled=true;quoteStatus.textContent='';}
  if(!p){status.textContent=mode==='swing'?'Double swing: overall opening 2,438–3,048 mm, with each leaf at most 5 ft wide. Height 900–3,200 mm.':mode==='combo'?'Allow 750–1,524 mm for the swing leaf and at least 900 mm for the sliding leaf. Overall width 2,438–20,000 mm and height 900–3,200 mm.':'Sliding: enter width 2,438–20,000 mm and height 900–3,200 mm.';return;}
+ gateEnquiry?.({w:p.widthMm,h:p.heightMm,design:style,layout:mode,finish,sliding:p.slidingWidthMm});
  pic.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(elevation(p,style,finish,env.matchMedia?.('(max-width: 680px)').matches));
  quote.href='https://wa.me/917895328080?text='+encodeURIComponent('WoodenMax CNC mixed-louver gate | '+f('movement').selectedOptions[0].text+' | '+p.widthMm+' × '+p.heightMm+' mm'+(p.slidingWidthMm?' | Sliding leaf '+p.slidingWidthMm+' mm':'')+' | '+f('pattern').selectedOptions[0].text+' | '+f('finish').selectedOptions[0].text+' | '+f('region').selectedOptions[0].text+' | '+f('handle').selectedOptions[0].text+' pull handles, both sides | Please quote the lock separately.');
  status.textContent='Calculating budget amounts…';

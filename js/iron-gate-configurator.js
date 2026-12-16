@@ -84,7 +84,9 @@
     return {...d,type,colour:selectedColour,infill:root.dataset.infill,orientation:field('orientation').value,gapMm:g,
       ...(field('fold')?{foldingLeft:left,foldingRight:right}:{})};
   }
+const gateEnquiry=env.WoodenMaxIronEnquiry?.mount(quote);
   function showQuote(p,warning) {
+    gateEnquiry?.(p?{w:p.widthMm,h:p.heightMm,layout:p.type,finish:p.colour,orientation:p.orientation,gap:p.gapMm,fold:p.foldingLeft+':'+p.foldingRight}:null);
     if(!p) { quote.hidden=true; return; }
     const intent='WoodenMax quote request: '+root.dataset.name+' | '+p.widthMm+' × '+p.heightMm+' mm clear opening | '+
       PALETTE[p.colour][0]+' | '+p.orientation+' infill | '+p.gapMm+' mm target gap'+

@@ -248,7 +248,9 @@ function syncFields(){
   }
  }
 }
+const gateEnquiry=env.WoodenMaxIronEnquiry?.mount(quote);
 function render(){
+ gateEnquiry?.();
  clearTimeout(timer);controller?.abort();const current=++revision;syncFields();
  savedQuote=null;if(add){add.disabled=true;quoteStatus.textContent='';}
  const p=selected();
@@ -261,6 +263,7 @@ function render(){
   mode==='sliding'?'Enter sliding width 900–20,000 mm and height 900–3,200 mm.':'Enter folding width 900–6,500 mm and height 900–3,200 mm.';return;}
  const draft=draftGeometry(p);
  if(draft.leaves.some(l=>!l.bars.length)){facts.replaceChildren();quote.removeAttribute('href');info.textContent='At this size the selected leaves cannot fit the chosen infill. Use fewer leaves or a larger opening.'+(p.movement==='folding-sliding'&&val('fold')!=='auto'?' Choose Auto · recommended to recalculate the split.':'');return;}
+ gateEnquiry?.({w:p.widthMm,h:p.heightMm,design:p.pattern,layout:p.movement,finish:colour,orientation:p.orientation,gap:p.clearGapMm,sliding:p.slidingWidthMm,fold:p.foldingLeft+':'+p.foldingRight});
  offer(p,null,draft);info.textContent='Calculating the budget estimate…';
  timer=setTimeout(async()=>{
   const abort=new AbortController();controller=abort;const timeout=setTimeout(()=>abort.abort(),10000);
