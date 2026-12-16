@@ -199,6 +199,7 @@ const sectionsOut=R.querySelector('[data-mixed-materials]');
 const deepDesign=new URLSearchParams(env.location.search).get('design');
 if(deepDesign==='open-vertical-louvers'&&[...f('pattern').options].some(o=>o.value===deepDesign))f('pattern').value=deepDesign;
 const add=R.querySelector('[data-add-gate-quote]'),view=R.querySelector('[data-view-gate-quote]'),quoteStatus=R.querySelector('[data-gate-quote-status]');
+const gateEvents=env.createIronCalculatorTracking?.(R);
 const path=env.location.pathname.replace(/\.html$/,'').replace(/\/$/,'');
 let timer,active,version=0,unit=f('unit').value,priced=null,editing=null;
 const label=(name)=>f(name).selectedOptions[0]?.text||'';
@@ -235,8 +236,10 @@ if(add){
   if(!item)return;
   try {
    const updated=editing&&store.get(editing);
-   if(updated){store.update(editing,item);store.clearEditing();editing=null;add.textContent='Add to Quote';}
-   else store.add(item);
+   let stored;
+   if(updated){stored=store.update(editing,item);store.clearEditing();editing=null;add.textContent='Add to Quote';}
+   else stored=store.add(item);
+   gateEvents?.saved(stored,Boolean(updated),undefined);
    quoteStatus.textContent=updated?'Quote item updated.':'Gate added. Open View Quote & PDF to download.';
    add.disabled=true;
   }catch(_){quoteStatus.textContent='Could not save this gate. Your configuration is unchanged.';}
@@ -274,6 +277,7 @@ function render(){
     ['Installation (extra)',Number.isFinite(v.installationAmount)?money(v.installationAmount):region==='outside'?'Supply only':'Not selected'],
     ...(complete&&Number.isFinite(v.installationAmount)?[['Supply + installation (before GST)',money(v.supplyTotal+v.installationAmount)]]:[])
    ].flatMap(([l,v])=>row(l,v)));
+   if(complete)gateEvents?.result([p,style,finish],v.supplyTotal+(v.installationAmount||0),false);
    if(complete&&add){priced={p,v,style,finish};add.disabled=false;}
    status.textContent=complete?'Planning estimate, not a final quote. Confirm support, clearances, wheel ratings and hardware on site.':v.extraWheelSetCount>0&&v.extraWheelsAmount===null?'The full amount is pending the 2×2 extra wheel price. The amounts shown are not a complete supply quote.':'The final amount needs the C-channel price. The displayed line amounts do not include the channel.';
   }catch(_){if(id===version)status.textContent='Estimate temporarily unavailable. The preview still works; request a measured quote for prices.';}

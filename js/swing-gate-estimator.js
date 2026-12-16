@@ -112,6 +112,7 @@ const doc=env.document, root=doc?.querySelector('[data-swing-estimate]');
 if(!root)return;
 const form=root.querySelector('form'), E=n=>form.elements.namedItem(n), pic=root.querySelector('[data-swing-drawing]'), terms=root.querySelector('[data-swing-output]'), status=root.querySelector('[data-swing-status]'), quote=root.querySelector('[data-swing-quote]');
 const add=root.querySelector('[data-add-gate-quote]'),view=root.querySelector('[data-view-gate-quote]'),quoteStatus=root.querySelector('[data-gate-quote-status]');
+const gateEvents=env.createIronCalculatorTracking?.(root);
 const canonicalPath=env.location.pathname.replace(/\.html$/,'').replace(/\/$/,'');
 const fields=['unit','width','height','pattern','finish','region','handle'];
 const preferences=[['[data-hinge-choice]','hinge'],['[data-fixing-choice]','fixing']];
@@ -166,8 +167,10 @@ if(add&&view&&quoteStatus){
    const item=quoteItem(p,v,labels,svg,photo);
    if(!item)throw Error('Incomplete estimate');
    const updated=editing&&store.get(editing);
-   if(updated){store.update(editing,item);store.clearEditing();editing=null;add.textContent='Add to Quote';}
-   else store.add(item);
+   let stored;
+   if(updated){stored=store.update(editing,item);store.clearEditing();editing=null;add.textContent='Add to Quote';}
+   else stored=store.add(item);
+   gateEvents?.saved(stored,Boolean(updated),undefined);
    quoteStatus.textContent=updated?'Quote item updated.':'Gate added. Open View Quote & PDF to download.';
    priced=null;add.disabled=true;
   }catch(_){quoteStatus.textContent='Could not save this gate. Your configuration is unchanged.';}
@@ -200,6 +203,7 @@ function configure(){
      ['Powder coating',f==='none'?'Not selected':money.format(v.coatingAmount)],['SS hinges'+(Number.isInteger(v.hingeCount)?' · '+v.hingeCount+' pcs':''),money.format(v.hingesAmount)],
      ['Supply-only total (before GST)',money.format(v.supplyTotal)],['Installation (extra)',Number.isFinite(v.installationAmount)?money.format(v.installationAmount):region==='outside'?'Not available':'Not selected'],
      ...(Number.isFinite(v.installationAmount)?[['Supply + installation (before GST)',money.format(total)]]:[])]);
+   gateEvents?.result([p,f],total,false);
    if(add){priced={p,v,f,selection};add.disabled=false;}
    status.textContent=v.weightPartial===true?'Estimated steel weight excludes hardware, posts and concrete. Final weight and amount need a measured quote.':'Budget estimate only. Final weight and amount depend on the confirmed sections, pattern and site.';
   }catch(_){if(version===rev)status.textContent='Estimate unavailable right now. Your drawing still works; request a measured quote for the amount.';}

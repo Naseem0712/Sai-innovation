@@ -194,8 +194,57 @@
     sendEvent(eventName, Object.assign(base, params || {}));
   };
 
+  // Gate calculators report authoritative outcomes, not initial/default renders or clicks.
+  function ironContext() {
+    var match = /^\/products\/iron-gates\/([a-z0-9-]+)(?:\.html)?\/?$/.exec(window.location.pathname);
+    if (!match) return null;
+    return {
+      product_id: match[1], calculator_source: 'iron_works',
+      calculator_surface: window.parent !== window && new URLSearchParams(window.location.search).get('wm_source') === 'calculator_hub' ? 'calculator_hub' : 'product_page'
+    };
+  }
+
+  window.createIronCalculatorTracking = function (root) {
+    var context = ironContext();
+    if (!context || !root) return;
+    var engaged = false, lastKey;
+    var win = root.ownerDocument;
+    function onIntent(event) {
+      var target = event.target;
+      if (!event.isTrusted || !target || typeof target.closest !== 'function') return;
+      if (event.type === 'click') {
+        if (target.closest('[data-ig-preset],[data-ig-colour],[data-ig-finish-swatch],[data-swing-pattern],[data-mixed-photo-pattern]')) engaged = true;
+      } else if (root.contains(target) && target.closest('form')) engaged = true;
+    }
+    ['input', 'change', 'submit', 'click'].forEach(function (event) { win.addEventListener(event, onIntent, true); });
+    return {
+      result: function (configuration, total, previewOnly) {
+        try {
+          if (!engaged || (!previewOnly && (!Number.isFinite(total) || total <= 0))) return;
+          var key = JSON.stringify([configuration, total, !!previewOnly]);
+          if (key === lastKey) return;
+          lastKey = key;
+          window.trackCalculatorEvent(previewOnly ? 'calculator_preview_ready' : 'calculator_calculation', Object.assign({}, context, previewOnly
+            ? {event_label: 'Design Preview Ready'}
+            : {event_label: 'Price Calculated', total_cost: total, value: Math.round(total)}));
+        } catch (_) { /* Analytics must never interrupt estimating. */ }
+      },
+      saved: function (stored, updated, totalItems) {
+        try {
+          if (!stored || !Number.isFinite(stored.exactAmount) || stored.exactAmount <= 0) return;
+          if (totalItems == null) totalItems = window.WoodenMaxQuoteStore?.list()?.length;
+          if (updated) {
+            window.trackEstimateEvent('estimate_item_updated', Object.assign({}, context, {estimate_item_count: totalItems, non_interaction: false}));
+            return;
+          }
+          window.trackEstimateItemSaved(1, {totalItems: totalItems, amount: stored.exactAmount, context: context});
+        } catch (_) { /* Analytics must never interrupt quote storage. */ }
+      }
+    };
+  };
+
   window.trackEstimateItemSaved = function (addedCount, meta) {
-    trackEstimateEvent('estimate_item_saved', {
+    trackEstimateEvent('estimate_item_saved', Object.assign({
       event_label: 'Configuration Saved',
       items_added: addedCount || 1,
       estimate_item_count: meta && meta.totalItems,
@@ -203,8 +252,8 @@
       total_amount: meta && meta.amount,
       non_interaction: false,
       value: meta && meta.amount ? Math.round(meta.amount) : 0
-    });
-    sendEvent('calculator_save_configuration', {
+    }, meta && meta.context));
+    sendEvent('calculator_save_configuration', Object.assign({
       event_category: 'Project Estimate',
       event_label: 'Configuration Saved',
       items_added: addedCount || 1,
@@ -213,7 +262,7 @@
       total_amount: meta && meta.amount,
       value: meta && meta.amount ? Math.round(meta.amount) : 0,
       non_interaction: false
-    });
+    }, meta && meta.context));
   };
 
   window.trackEstimateOpened = function (itemCount) {
@@ -224,15 +273,15 @@
     });
   };
 
-  window.trackEstimatePdfDownload = function (itemCount, totalInr, source) {
-    window.trackEstimateEvent('calculator_pdf_download', {
+  window.trackEstimatePdfDownload = function (itemCount, totalInr, source, context) {
+    window.trackEstimateEvent('calculator_pdf_download', Object.assign({
       event_label: 'Quote PDF Download Clicked',
       estimate_item_count: itemCount || 0,
       total_amount: totalInr || 0,
       calculator_source: source || 'unknown',
       non_interaction: false,
       value: Math.round(totalInr || 0)
-    });
+    }, context));
   };
 
   /** After email API success only. The request token never leaves the browser. */

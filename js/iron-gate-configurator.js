@@ -55,6 +55,7 @@
   if(!doc) return;
   const root=doc.querySelector('[data-iron-configurator]'); if(!root) return;
   const type=root.dataset.type; if(!TYPES.has(type)) return;
+  const gateEvents=env.createIronCalculatorTracking?.(root);
   const form=root.querySelector('form'), field=name=>form.elements.namedItem(name);
   const picture=root.querySelector('[data-ig-preview]'), status=root.querySelector('[data-ig-status]');
   const fit=root.querySelector('[data-ig-fit]'), facts=root.querySelector('[data-ig-facts]');
@@ -111,6 +112,7 @@
       if(!d||typeof d.svg!=='string'||d.svg.length>400000||!/^\s*<svg\b/.test(d.svg)) throw Error('Missing drawing');
       if(Number(d.widthMm)!==input.widthMm||Number(d.heightMm)!==input.heightMm) throw Error('Stale dimensions');
       showImage(d.svg,true);
+      gateEvents?.result(input,0,true);
       showFacts(input, typeof d.weightKg==='number'?d.weightKg:undefined,d.weightPartial===true);
       const warnings=Array.isArray(d.warnings)?d.warnings.filter(v=>typeof v==='string').slice(0,2):[];
       const warning=warnings.join(' · ');

@@ -168,6 +168,7 @@ const f=root.querySelector('form'), field=n=>f.elements.namedItem(n), val=n=>fie
 const pic=root.querySelector('[data-ig-preview]'), info=root.querySelector('[data-ig-status]'), facts=root.querySelector('[data-ig-facts]');
 const quote=root.querySelector('[data-ig-enquiry]'), colourLabel=root.querySelector('[data-ig-colour-label]');
 const add=root.querySelector('[data-add-louver-quote]'),view=root.querySelector('[data-view-louver-quote]'),quoteStatus=root.querySelector('[data-louver-quote-status]');
+const gateEvents=env.createIronCalculatorTracking?.(root);
 const path=env.location.pathname.replace(/\.html$/,'').replace(/\/$/,'');
 const foldHint=Object.assign(d.createElement('small'),{className:'ig-fold-hint',id:'ig-fold-hint'});
 field('fold').insertAdjacentElement('afterend',foldHint);
@@ -213,6 +214,7 @@ function offer(p,v,g) {
  }
  facts.replaceChildren(...details.flatMap(row));
  pic.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(elevation(p,g,colour,env.matchMedia?.('(max-width: 680px)').matches,v));
+ if(v&&Number.isFinite(v.supplyTotal))gateEvents?.result([p,colour],Number.isFinite(v.installationAmount)?v.supplyTotal+v.installationAmount:v.supplyTotal,false);
  if(v&&add){
   savedQuote={p,v,details};
   add.disabled=!Number.isFinite(v.supplyTotal);
@@ -345,12 +347,14 @@ if(add&&view&&quoteStatus){
   const drawing='data:image/svg+xml;base64,'+env.btoa(unescape(encodeURIComponent(elevation(p,v.geometry,colour,false,v))));
   const item=pricedQuote(p,v,details,labels,drawing);if(!item)return;
   try{
-   if(editing&&store.get(editing)){
-    store.update(editing,item);store.clearEditing();editing=null;add.textContent='Add to Quote';
+   let stored;const updated=Boolean(editing&&store.get(editing));
+   if(updated){
+    stored=store.update(editing,item);store.clearEditing();editing=null;add.textContent='Add to Quote';
     quoteStatus.textContent='Quote item updated.';
    }else{
-    store.add(item);quoteStatus.textContent='Gate added to your quote.';
+    stored=store.add(item);quoteStatus.textContent='Gate added to your quote.';
    }
+   gateEvents?.saved(stored,updated,undefined);
    add.disabled=true;
   }catch(_){quoteStatus.textContent='Could not save. Your design is unchanged.';}
  });

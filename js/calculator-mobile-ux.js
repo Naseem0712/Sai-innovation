@@ -3565,7 +3565,15 @@
  openQuoteDownload(result, function () {
  try {
  if (typeof window.trackEstimatePdfDownload === 'function') {
- window.trackEstimatePdfDownload(items.length, total, estimateCalculatorSource(items));
+ var gates = items.filter(function (item) { return !!item.gateEstimate; }).length;
+ var gateSource = gates === items.length ? 'iron_works' : gates ? 'mixed' : estimateCalculatorSource(items);
+ var gatePage = /^\/products\/iron-gates\/([a-z0-9-]+)\/?$/.exec(location.pathname);
+ var gateContext = gates ? {
+   iron_item_count: gates,
+   ...(gatePage ? {product_id: gatePage[1]} : {}),
+   calculator_surface: window.parent !== window && new URLSearchParams(location.search).get('wm_source') === 'calculator_hub' ? 'calculator_hub' : 'product_page'
+ } : undefined;
+ window.trackEstimatePdfDownload(items.length, total, gateSource, gateContext);
  }
  } catch (eTrack) { /* optional */ }
  }, request.estimateOnly);
