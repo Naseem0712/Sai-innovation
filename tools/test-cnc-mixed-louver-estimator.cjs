@@ -94,3 +94,15 @@ test('floral gives finished and billable weights separately, with no change to t
  assert.equal(quote.exactAmount,94794.90);
  assert.ok(quote.details.some(x=>x.label==='CNC cut-out wastage'&&x.value.startsWith('30%')));
 });
+
+test('a priced photo gate can format and export the added handle weight',()=>{
+ const {quoteItem}=require('../js/mixed-gate-estimator.js');
+ const p={widthMm:2438,heightMm:1829,movement:'swing',coated:true,handle:'standard'};
+ const v={supplyTotal:98619.90,gateWeightKg:374.98,estimatedActualGateWeightKg:266.99,cncWastagePercent:30,
+    handleHeightMm:914.4,handleWeightKg:15,handleWeightPerLeafKg:7.5,handleCentreFromBottomMm:1000,
+    gateAmount:82495.60,coatingAmount:13124.30,hingesAmount:3000,wheelsAmount:0};
+ const item=quoteItem(p,v,{style:'vertical-bands',design:'Floral'},'',null);
+ assert.equal(item.exactAmount,98619.90);
+ assert.ok(item.details.some(row=>row.label==='Handle weight included'&&row.value.includes('7.5 kg per leaf')));
+ assert.ok(item.details.some(row=>row.label==='Handle centre from bottom'&&row.value==='1,000 mm'));
+});

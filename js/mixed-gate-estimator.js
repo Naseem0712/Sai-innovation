@@ -26,7 +26,7 @@ function weightRows(v,style){
 }
 function handleRows(v,mode){
  if(!mode||!Number.isFinite(v.handleHeightMm)||!Number.isFinite(v.handleWeightKg))return [];
- const fmt=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
+ const fmt=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2}).format;
  return [['MS pull handles', (mode==='full-height'?'Full door height':'Standard')+' · '+fmt(v.handleHeightMm)+' mm long · 25 × 25 × 1.6 mm, both sides'],
  ['Handle weight included',fmt(v.handleWeightPerLeafKg)+' kg per leaf · '+fmt(v.handleWeightKg)+' kg total'],
  ...(mode==='standard'&&Number.isFinite(v.handleCentreFromBottomMm)?[['Handle centre from bottom',fmt(v.handleCentreFromBottomMm)+' mm']]:[])];
