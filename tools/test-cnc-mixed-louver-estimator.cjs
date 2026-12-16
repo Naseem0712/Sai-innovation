@@ -80,3 +80,17 @@ test('open vertical details do not inherit sheet or lattice and use the original
  assert.equal(item.gateEstimate.photo,ref);
  assert.ok(item.details.some(x=>x.value.includes('63 mm clear gap')));
 });
+
+test('floral gives finished and billable weights separately, with no change to the charged amount',()=>{
+ const {quoteItem,weightRows,sectionRows}=require('../js/mixed-gate-estimator.js');
+ const v={supplyTotal:94794.90,gateWeightKg:359.98,estimatedActualGateWeightKg:251.99,cncWastagePercent:30,
+          gateAmount:79195.60,coatingAmount:12599.30,hingesAmount:3000,wheelsAmount:0};
+ assert.deepEqual(weightRows(v,'vertical-bands').map(x=>x[1]).slice(0,2),['251.99 kg','359.98 kg']);
+ assert.deepEqual(weightRows(v,'horizontal-scroll'),[['Estimated gate weight','359.98 kg']]);
+ assert.ok(sectionRows('vertical-bands').some(x=>x[1].includes('50 mm between layers')));
+ assert.ok(!sectionRows('vertical-bands').some(x=>x[0]==='Top X lattice'));
+ const quote=quoteItem({widthMm:2438,heightMm:1829,movement:'swing',coated:true},v,
+    {style:'vertical-bands',design:'Floral'},'drawing','');
+ assert.equal(quote.exactAmount,94794.90);
+ assert.ok(quote.details.some(x=>x.label==='CNC cut-out wastage'&&x.value.startsWith('30%')));
+});

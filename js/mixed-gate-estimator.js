@@ -6,7 +6,23 @@ const ink={black:'#343638',grey:'#606970',white:'#dfded8',uncoated:'#74797c'};
 const material='MS hollow-pipe frame and louvers with CNC-cut steel sheet';
 const photoPath=/^\/images\/products\/iron-gates\/(?:cnc-[a-z0-9-]+|double-swing-ms-gate-vertical-bars-geometric-infill)\.webp$/;
 function sectionRows(style){
- return style==='open-vertical-louvers'?[['Outer frame','75 × 75 × 2 mm MS hollow section'],['Vertical louvers','25 × 59 × 1.6 mm MS hollow sections'],['Louver face / clear gap','25 mm face / 63 mm clear gap']]:[['Outer frame','75 × 38 × 2.5 mm MS hollow section'],['Inner profiles','25 × 75 × 1.6 mm MS hollow sections, without gaps'],['Sheet','2 mm MS sheet'],['Top X lattice','10 × 10 mm solid MS bars, crossed at 4 in spacing']];
+ if(style==='open-vertical-louvers')return [['Outer frame','75 × 75 × 2 mm MS hollow section'],['Vertical louvers','25 × 59 × 1.6 mm MS hollow sections'],['Louver face / clear gap','25 mm face / 63 mm clear gap']];
+ return [['Outer frame','75 × 38 × 2.5 mm MS hollow section'],
+  ['Inner profiles','25 × 75 × 1.6 mm MS hollow sections, without gaps'],
+  ['Sheet','2 mm MS sheet'],
+  style==='vertical-bands'
+   ?['Outer CNC jaali','Double-layer, front and back. Two 2 mm CNC-cut MS sheets with 50 mm between layers.']
+   :['Top X lattice','10 × 10 mm solid MS bars, crossed at 4 in spacing']];
+}
+function weightRows(v,style){
+ if(!Number.isFinite(v.gateWeightKg)||v.gateWeightKg<0)return [];
+ const kg=n=>n.toFixed(2)+' kg';
+ if(style==='vertical-bands'&&Number.isFinite(v.estimatedActualGateWeightKg)&&v.estimatedActualGateWeightKg>=0&&v.estimatedActualGateWeightKg<=v.gateWeightKg&&v.cncWastagePercent===30){
+  return [['Estimated finished gate weight',kg(v.estimatedActualGateWeightKg)],
+   ['Billable steel weight',kg(v.gateWeightKg)],
+   ['CNC cut-out wastage','30% of billable steel weight. Charges include this allowance.']];
+ }
+ return [['Estimated gate weight',kg(v.gateWeightKg)]];
 }
 function quoteItem(p,v,labels,drawing,photo){
  if(!Number.isFinite(v.supplyTotal)||v.supplyTotal<=0)return null;
@@ -20,7 +36,7 @@ function quoteItem(p,v,labels,drawing,photo){
  const rows=[
   ['Design',labels.design],['Opening type',labels.movement],['Area',area.toFixed(2)+' sq ft'],
   ...(p.movement==='combo'?[['Sliding / swing widths',p.slidingWidthMm+' / '+(p.widthMm-p.slidingWidthMm)+' mm']]:[]),
-  ['Material',labels.style==='open-vertical-louvers'?'Open vertical MS louvers with geometric centre':material],...sectionRows(labels.style),['Estimated gate weight',v.gateWeightKg.toFixed(2)+' kg'],['Finish',labels.finish],
+  ['Material',labels.style==='open-vertical-louvers'?'Open vertical MS louvers with geometric centre':material],...sectionRows(labels.style),...weightRows(v,labels.style),['Finish',labels.finish],
   ['Gate fabrication',currency(v.gateAmount)],
   ...(p.coated?[['Powder coating',currency(v.coatingAmount)]]:[]),
   ...(p.movement!=='sliding'?[['SS hinges',currency(v.hingesAmount)],['Hinge preference',labels.hinge],['Wall / post fixing',labels.fixing]]:[]),
@@ -146,7 +162,7 @@ function elevation(p,style,finish){
  const rail=track?line(combo?x+a-sw:x,332,x+a+100,332,'#5d6772',3):'';
  return '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="405" viewBox="0 0 720 405"><defs><pattern id="mesh" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 6L6 0 12 6 6 12Z" fill="#f1ede3" stroke="'+colour+'" stroke-width="1.5"/></pattern><pattern id="floral-lattice" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#eee8dc"/><path d="M-5 5L5 -5M0 10L10 0M5 15L15 5M-5 5L5 15M0 0L10 10M5 -5L15 5" fill="none" stroke="'+colour+'" stroke-width="1"/></pattern></defs><rect width="720" height="405" rx="12" fill="#f8f5ed"/>'+floor+rail+shapes+line(x,355,x+a,355,'#856749')+line(x,350,x,360,'#856749')+line(x+a,350,x+a,360,'#856749')+'<text x="'+n(x+a/2)+'" y="379" text-anchor="middle" fill="#51483c" font-family="system-ui" font-size="15">'+w+' × '+h+' mm clear opening</text></svg>';
 }
-if(typeof module!=='undefined')module.exports={config,elevation,quoteItem,pricingPattern,sectionRows};
+if(typeof module!=='undefined')module.exports={config,elevation,quoteItem,pricingPattern,sectionRows,weightRows};
 const D=env.document,R=D?.querySelector('[data-mixed-gate]');if(!R)return;
 const form=R.querySelector('form'), f=n=>form.elements.namedItem(n), pic=R.querySelector('[data-mixed-drawing]'), status=R.querySelector('[data-mixed-status]'), results=R.querySelector('[data-mixed-results]'), split=R.querySelector('[data-mixed-split]'), quote=R.querySelector('[data-mixed-quote]');
 const sectionsOut=R.querySelector('[data-mixed-materials]');
@@ -218,7 +234,7 @@ function render(){
       ![v.gateAmount,v.coatingAmount,v.wheelsAmount,v.hingesAmount].every(x=>Number.isFinite(x)&&x>=0))throw Error();
    const money=x=>rupees.format(x),complete=Number.isFinite(v.supplyTotal);
    results.replaceChildren(...[
-    ...(Number.isFinite(v.gateWeightKg)?[['Estimated gate weight',v.gateWeightKg.toFixed(2)+' kg']]:[]),
+    ...weightRows(v,style),
     ['Gate fabrication',money(v.gateAmount)],['Track + SS304 rail',mode==='swing'?'Not applicable':Number.isFinite(v.trackRailAmount)?money(v.trackRailAmount):'C-channel price pending'],
     ['SS wheel sets',mode==='swing'?'Not applicable':money(v.wheelsAmount)],['SS hinges',mode==='sliding'?'Not applicable':money(v.hingesAmount)],
     ['Powder coating',p.coated?money(v.coatingAmount):'Not selected'],
