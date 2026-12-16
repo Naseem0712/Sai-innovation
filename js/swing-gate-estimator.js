@@ -78,11 +78,11 @@ function configure(){
    if(version!==rev)return;
    if(v.pattern!==pattern||v.widthMm!==d.widthMm||v.heightMm!==d.heightMm||v.installationRegion!==region||
       ![v.weightKg,v.fabricationAmount,v.coatingAmount,v.hingesAmount,v.supplyTotal].every(x=>typeof x==='number'&&Number.isFinite(x)&&x>=0))throw Error();
-   setRows([['Estimated steel weight incl. 20% allowance',fmt.format(v.weightKg)+' kg'],['Gate fabrication',money.format(v.fabricationAmount)],
+   setRows([['Estimated steel weight',fmt.format(v.weightKg)+' kg'],['Gate fabrication',money.format(v.fabricationAmount)],
      ['Powder coating',f==='none'?'Not selected':money.format(v.coatingAmount)],['SS dual hinges',money.format(v.hingesAmount)],
      ['Supply-only total (before GST)',money.format(v.supplyTotal)],['Installation (extra)',Number.isFinite(v.installationAmount)?money.format(v.installationAmount):region==='outside'?'Not available':'Not selected'],
      ...(Number.isFinite(v.installationAmount)?[['Supply + installation (before GST)',money.format(v.supplyTotal+v.installationAmount)]]:[])]);
-   status.textContent=v.weightPartial===true?'Weight is based on typical steel sections and excludes hardware, posts and concrete. The final amount needs a measured quote.':'Budget estimate only. Final weight and amount depend on the confirmed sections, pattern and site.';
+   status.textContent=v.weightPartial===true?'Estimated steel weight excludes hardware, posts and concrete. Final weight and amount need a measured quote.':'Budget estimate only. Final weight and amount depend on the confirmed sections, pattern and site.';
   }catch(_){if(version===rev)status.textContent='Estimate unavailable right now. Your drawing still works; request a measured quote for the amount.';}
   finally{clearTimeout(timeout);}
  },180);

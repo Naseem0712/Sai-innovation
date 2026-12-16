@@ -401,6 +401,8 @@ Made-to-measure MS gates and screens, with configurable CutList design previews.
 - [Bifold iron door](https://woodenmax.in/products/iron-gates/bifold-iron-door)
 - [Single-leaf iron swing gate](https://woodenmax.in/products/iron-gates/iron-entrance-door)
 - [Double-leaf iron swing gate](https://woodenmax.in/products/iron-gates/double-swing-iron-gate)
+- [CNC Mixed-Louver Iron Gate](https://woodenmax.in/products/iron-gates/cnc-mixed-louver-iron-gate)
+- [CNC Louver Privacy Gate](https://woodenmax.in/products/iron-gates/cnc-louver-privacy-gate)
 - [Sliding iron gate](https://woodenmax.in/products/iron-gates/sliding-iron-gate)
 - [Sliding gate with separate swing entrance](https://woodenmax.in/products/iron-gates/sliding-swing-iron-gate)
 - [Folding privacy gate](https://woodenmax.in/products/iron-gates/folding-privacy-gate)

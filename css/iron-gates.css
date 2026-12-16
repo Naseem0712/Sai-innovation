@@ -65,3 +65,6 @@
 .wm-iron .ig-swing-cost:empty{display:none}
 .wm-iron .ig-swing-cost dd{text-align:right}
 .wm-iron [data-swing-pattern]{cursor:pointer;margin-top:.4rem}
+.wm-iron [data-mixed-split][hidden]{display:none}
+.wm-iron [data-mixed-photo-pattern]{cursor:pointer;margin-top:.4rem}
+.wm-iron .ig-drawing img[data-mixed-drawing]{scroll-margin-top:7rem}

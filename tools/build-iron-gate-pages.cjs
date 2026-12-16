@@ -4,6 +4,7 @@
 const fs=require('fs'), path=require('path');
 const {schematic,dimensions}=require('../js/iron-gate-configurator.js');
 const {drawing:swingDrawing}=require('../js/swing-gate-estimator.js');
+const {elevation:mixedDrawing}=require('../js/mixed-gate-estimator.js');
 const root=path.resolve(__dirname,'..'),origin='https://woodenmax.in',url='/products/iron-gates';
 const swingGallery=[
  {
@@ -100,7 +101,7 @@ const groupNames=['Folding gates','Swing and sliding gates','Privacy gates and s
 function head(meta,body) {
  const schema=JSON.stringify(meta.graph).replace(/</g,'\\u003c');
  const photoMeta=meta.photo?'<meta property="og:image" content="'+origin+e(meta.photo)+'"><meta name="twitter:card" content="summary_large_image">':'<meta name="twitter:card" content="summary">';
- return '<!doctype html>\n<html lang="en-IN"><head>\n<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">\n<title>'+e(meta.title)+'</title><meta name="description" content="'+e(meta.desc)+'"><link rel="canonical" href="'+origin+meta.url+'">\n<meta name="robots" content="index,follow,max-image-preview:large"><meta property="og:type" content="website"><meta property="og:title" content="'+e(meta.title)+'"><meta property="og:description" content="'+e(meta.desc)+'"><meta property="og:url" content="'+origin+meta.url+'">'+photoMeta+'\n<link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/site-nav.css?v=20261112cls"><link rel="stylesheet" href="/css/site-footer.css?v=20261211-glass-ui"><link rel="stylesheet" href="'+(meta.gallery?'/css/iron-gates.css?v=20261216-split':styles)+'">\n<script type="application/ld+json">'+schema+'</script>\n</head><body class="wm-iron">\n<main id="main-content">'+body+'</main>\n<script defer src="/js/nav-tree.js?v=20261216-iron-gates"></script><script defer src="/js/site-nav.js?v=20261216-iron-gates"></script><script defer src="/js/site-footer.js?v=20261211-copy-verified"></script>'+(meta.gallery?'<script defer src="/js/swing-gate-estimator.js?v=20261216-split"></script>':meta.design?'<script defer src="/js/iron-gate-configurator.js?v=20261216a"></script>':'')+'\n</body></html>\n';
+ return '<!doctype html>\n<html lang="en-IN"><head>\n<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">\n<title>'+e(meta.title)+'</title><meta name="description" content="'+e(meta.desc)+'"><link rel="canonical" href="'+origin+meta.url+'">\n<meta name="robots" content="index,follow,max-image-preview:large"><meta property="og:type" content="website"><meta property="og:title" content="'+e(meta.title)+'"><meta property="og:description" content="'+e(meta.desc)+'"><meta property="og:url" content="'+origin+meta.url+'">'+photoMeta+'\n<link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/site-nav.css?v=20261112cls"><link rel="stylesheet" href="/css/site-footer.css?v=20261211-glass-ui"><link rel="stylesheet" href="'+(meta.mixed?'/css/iron-gates.css?v=20261216-mixed':meta.gallery?'/css/iron-gates.css?v=20261216-split2':styles)+'">\n<script type="application/ld+json">'+schema+'</script>\n</head><body class="wm-iron">\n<main id="main-content">'+body+'</main>\n<script defer src="/js/nav-tree.js?v=20261216-iron-gates"></script><script defer src="/js/site-nav.js?v=20261216-iron-gates"></script><script defer src="/js/site-footer.js?v=20261211-copy-verified"></script>'+(meta.mixed?'<script defer src="/js/mixed-gate-estimator.js?v=20261216b"></script>':meta.gallery?'<script defer src="/js/swing-gate-estimator.js?v=20261216-split2"></script>':meta.design?'<script defer src="/js/iron-gate-configurator.js?v=20261216a"></script>':'')+'\n</body></html>\n';
 }
 function graph(p,name,desc,faq) {
  const canonical=origin+pathOf(p), primary=p?.swingGallery?.[0]||(p?.photo?{src:p.photo,w:800,h:1312}:null), parts=[['Home','/'],['Iron Gates & Privacy Screens',url], ...(p?[[p.name,pathOf(p)]]:[])];
@@ -120,7 +121,7 @@ function panel(title,inner,id) {
  return '<section class="ig-section"'+(id?' id="'+id+'"':'')+'><div class="ig-wrap"><h2>'+e(title)+'</h2>'+inner+'</div></section>';
 }
 function cards(list) {
- return '<div class="ig-cards">'+list.map(p=>'<article class="ig-card"><a tabindex="-1" aria-hidden="true" href="'+pathOf(p)+'"><img loading="lazy" decoding="async" width="720" height="405" src="'+imgOf(p)+'" alt=""></a><h3><a href="'+pathOf(p)+'">'+e(p.name)+'</a></h3><p>'+e(p.intro)+'</p><a href="'+pathOf(p)+'#gate-configurator">See sizes &amp; preview <span aria-hidden="true">→</span></a></article>').join('')+'</div>';
+ return '<div class="ig-cards">'+list.map(p=>'<article class="ig-card"><a tabindex="-1" aria-hidden="true" href="'+pathOf(p)+'"><img loading="lazy" decoding="async" width="720" height="405" src="'+imgOf(p)+(p.swingGallery||p.id==='sliding-iron-gate'||p.id==='sliding-swing-iron-gate'?'?v=20261216-pattern2':'')+'" alt=""></a><h3><a href="'+pathOf(p)+'">'+e(p.name)+'</a></h3><p>'+e(p.intro)+'</p><a href="'+pathOf(p)+'#gate-configurator">See sizes &amp; preview <span aria-hidden="true">→</span></a></article>').join('')+'</div>';
 }
 function faqHTML(qa) {
  return qa.map(([q,a])=>'<details><summary>'+e(q)+'</summary><p>'+e(a)+'</p></details>').join('');
@@ -156,6 +157,18 @@ function swingConfig(p) {
  '<dl class="ig-facts ig-swing-cost" data-swing-output aria-label="Estimated weight and amounts"></dl><p class="ig-status" data-swing-status role="status">Adjust the opening to estimate weight and amounts.</p>'+
  '<p class="ig-small"><strong>GST extra.</strong> Installation is separately priced and offered only in Hyderabad and the rest of Telangana. Customer arranges all concrete and civil work.</p><div class="ig-actions"><a class="ig-action ig-primary" data-swing-quote href="/contact">Request a measured quote</a></div></div></div>';
 }
+function legacySlidingConfig() {
+ const source=fs.readFileSync(path.join(root,'products/iron-gates/cnc-mixed-louver-iron-gate.html'),'utf8');
+ const marker='<div class="ig-grid" data-mixed-gate>';
+ const form=source.split(marker)[1].split('</section>')[0];
+ return '<p>Choose a reference pattern and enter your clear opening. For more infill options, see <a href="/products/iron-gates/cnc-mixed-louver-iron-gate">CNC mixed-louver iron gates</a>.</p>'+
+ marker.replace('data-mixed-gate>','data-mixed-gate data-mixed-weight="legacy-sliding-reference">')+
+ form.replace('cnc-mixed-louver-iron-gate.svg','sliding-iron-gate.svg?v=20261216-pattern2')
+     .replace('CNC Mixed-Louver Iron Gate adjustable elevation','Sliding Iron Gate adjustable elevation')
+     .replace('value="12"','value="14"')
+     .replace('<option value="swing">Double swing</option><option value="combo">Sliding + swing</option>','')
+     .replace('Refer to the photos for the original pattern; this is not a fabrication drawing.','See the CNC mixed-louver page for full-size design references. This is not a fabrication drawing.');
+}
 function product(p) {
  const title=p.swingGallery?p.name+' in Hyderabad | Design & Estimate | WoodenMax':p.name+' in Hyderabad | Size & Finish Preview | WoodenMax';
  const desc=p.swingGallery?p.intro:p.intro.split(/(?<=[.!?])\s/)[0]+' Preview your size and finish online.';
@@ -165,8 +178,8 @@ function product(p) {
    '<p>Original design references. Image annotations are not workshop specifications.</p>'+
    '<div class="ig-swing-gallery">'+p.swingGallery.map((g,i)=>'<figure class="ig-panel"><a href="'+e(g.src)+'" aria-label="'+e('Enlarge: '+g.title)+'"><img src="'+e(g.src)+'" width="'+g.w+'" height="'+g.h+'" loading="lazy" decoding="async" alt="'+e(g.alt)+'"></a><figcaption><h3>'+e(g.title)+'</h3><p>'+e(g.alt)+'</p><button type="button" class="ig-action" data-swing-pattern="'+p.patterns[i]+'">Preview this pattern</button></figcaption></figure>').join('')+'</div>','swing-gate-designs'):'';
  const related=pages.filter(x=>x!==p&&x.family===p.family).slice(0,3);
- return head({title,desc,url:pathOf(p),photo:p.swingGallery?.[0].src||p.photo,gallery:!!p.swingGallery,graph:graph(p,p.name,desc,p.faq),design:true},hero+
-   panel(p.swingGallery?'Preview, weight and budget estimate':'Design preview and size calculator',p.swingGallery?swingConfig(p):config(p),'gate-configurator')+swingHTML+
+ return head({title,desc,url:pathOf(p),photo:p.swingGallery?.[0].src||p.photo,gallery:!!p.swingGallery,mixed:p.id==='sliding-iron-gate',graph:graph(p,p.name,desc,p.faq),design:true},hero+
+   panel(p.swingGallery?'Preview, weight and budget estimate':'Design preview and size calculator',p.swingGallery?swingConfig(p):p.id==='sliding-iron-gate'?legacySlidingConfig():config(p),'gate-configurator')+swingHTML+
    panel('Where this design makes sense','<p>'+e(p.choose)+'</p>'+photoHTML.replace(/^$/,'')+'<h3>Materials and finish</h3><p>'+e(material)+'</p><p>Choose powder coating or supply uncoated where suitable. For exterior mild steel, agree the corrosion-protection plan before choosing an uncoated finish.</p>')+
    panel('Site measurements and safe installation','<p>'+e(p.site)+'</p><ul class="ig-checklist"><li>Send the clear width, height, city and photos of the opening and nearby obstructions.</li><li>Do not fabricate or install from the preview alone. Ask a qualified installer to verify the supporting structure and safe clearances.</li><li>Confirm supply or installation scope, finish, transport and site works in the written quote.</li></ul><p class="ig-small">'+e(disclaimer)+'</p>')+
    panel('Frequently asked questions',faqHTML(p.faq),'faq')+
@@ -184,7 +197,7 @@ function hub() {
  const hero='<header class="ig-hero"><div class="ig-wrap">'+crumbs()+'<p class="ig-kicker">Custom metalwork · Hyderabad</p><h1>Iron Gates &amp; Privacy Screens</h1><p class="ig-lead">Choose the movement first, then the infill. Compare folding, sliding and swing gates for your entrance, or choose a fixed screen to soften the view across a terrace or courtyard.</p><ul class="ig-pills"><li>APL Apollo / Tata MS hollow sections</li><li>SS hardware where used</li><li>Live size &amp; finish previews</li></ul><div class="ig-actions"><a class="ig-action ig-primary" href="#compare-iron-designs">Compare designs</a><a class="ig-action" href="/contact">Request a quote</a></div></div></header>';
  return head({title:'Iron Gates & Privacy Screens in Hyderabad | WoodenMax',desc,url,graph:graph(null,hubName,desc,hubFaq)},hero+
  panel('Compare iron gate and privacy screen designs','<div class="ig-hub-groups">'+groupNames.map(g=>'<div><h3>'+g+'</h3>'+cards(pages.filter(p=>p.family===g))+'</div>').join('')+'</div>','compare-iron-designs')+
- panel('Plan your opening before pricing','<p><a href="'+url+'/iron-entrance-door#swing-gate-designs">Single-leaf CNC swing gate</a> or <a href="'+url+'/double-swing-iron-gate#swing-gate-designs">double-leaf swing gates with CNC, louvers and geometric bars</a>.</p><p>'+e(material)+'</p><p>If the opening is mainly for vehicles, photograph the side run-back and driveway slope. For pedestrians, show the walking route and threshold. For privacy panels, show the sightline you want to block and any required ventilation.</p><p>Share your rough dimensions and design choice first. Once the budget and scope are agreed, we check site measurements and finish samples before manufacture. Where safety or structural support is involved, ask for a qualified site assessment.</p>')+
+ panel('Plan your opening before pricing','<p><a href="'+url+'/iron-entrance-door#swing-gate-designs">Single-leaf CNC swing gate</a> or <a href="'+url+'/double-swing-iron-gate#swing-gate-designs">double-leaf swing gates with CNC, louvers and geometric bars</a>.</p><p class="ig-actions"><a class="ig-action" href="/products/iron-gates/cnc-mixed-louver-iron-gate">CNC Mixed-Louver Iron Gate</a><a class="ig-action" href="/products/iron-gates/cnc-louver-privacy-gate">CNC Louver Privacy Gate</a></p><p>'+e(material)+'</p><p>If the opening is mainly for vehicles, photograph the side run-back and driveway slope. For pedestrians, show the walking route and threshold. For privacy panels, show the sightline you want to block and any required ventilation.</p><p>Share your rough dimensions and design choice first. Once the budget and scope are agreed, we check site measurements and finish samples before manufacture. Where safety or structural support is involved, ask for a qualified site assessment.</p>')+
  panel('Frequently asked questions',faqHTML(hubFaq),'faq')+
  panel('Related product ranges','<div class="ig-actions"><a class="ig-action" href="/products/grills">Window security grills</a><a class="ig-action" href="/products/metal-louvers">Façade louvers</a><a class="ig-action" href="/products/glass-railing">Glass railings</a></div>'));
 }
@@ -195,7 +208,7 @@ if(require.main===module) {
   write(pathOf(p).slice(1)+'.html',product(p));
   const [foldingLeft,foldingRight]=(p.fold||'2:2').split(':').map(Number);
   const d=dimensions(...p.size,'ft');
-  write(imgOf(p).slice(1),(p.swingGallery?swingDrawing(d.widthMm,d.heightMm,p.patterns[0],'black'):schematic({...d,type:p.type,colour:'black',orientation:p.orient,gapMm:p.gap,foldingLeft,foldingRight}))+'\n');
+  write(imgOf(p).slice(1),(p.swingGallery?swingDrawing(d.widthMm,d.heightMm,p.patterns[0],'black'):p.id==='sliding-iron-gate'||p.id==='sliding-swing-iron-gate'?mixedDrawing({...d,movement:p.id==='sliding-iron-gate'?'sliding':'combo',slidingWidthMm:Math.round(d.widthMm*.70)},'vertical-bands','black'):schematic({...d,type:p.type,colour:'black',orientation:p.orient,gapMm:p.gap,foldingLeft,foldingRight}))+'\n');
  }
 }
 module.exports={pages,hubName,pathOf,origin};

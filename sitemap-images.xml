@@ -2293,4 +2293,22 @@
       <image:loc>https://woodenmax.in/images/products/iron-gates/double-swing-ms-gate-vertical-bars-geometric-infill.webp</image:loc>
     </image:image>
   </url>
+  <url>
+    <loc>https://woodenmax.in/products/iron-gates/cnc-mixed-louver-iron-gate</loc>
+    <image:image>
+      <image:loc>https://woodenmax.in/images/products/iron-gates/cnc-floral-mixed-louver-steel-driveway-gate.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://woodenmax.in/images/products/iron-gates/cnc-scrollwork-mixed-louver-gate-fabrication.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://woodenmax.in/products/iron-gates/cnc-louver-privacy-gate</loc>
+    <image:image>
+      <image:loc>https://woodenmax.in/images/products/iron-gates/cnc-privacy-gate-solid-horizontal-infill.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://woodenmax.in/images/products/iron-gates/cnc-privacy-gate-geometric-vertical-panels.webp</image:loc>
+    </image:image>
+  </url>
 </urlset>

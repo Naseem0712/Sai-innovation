@@ -1,0 +1,30 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),test=require('node:test'),path=require('node:path');
+const read=p=>fs.readFileSync(path.resolve(__dirname,'..',p),'utf8');
+const {config,elevation}=require('../js/mixed-gate-estimator.js');
+test('8–20 ft and combo split validation',()=>{
+ const f={width:'8',height:'6',unit:'ft',movement:'sliding',sliding:'8',finish:'black',region:'telangana'};
+ assert.deepEqual(config(f),{widthMm:2438,heightMm:1829,movement:'sliding',slidingWidthMm:null,coated:true,installationRegion:'telangana'});
+ assert.equal(config({...f,width:'7.9'}),null);assert.equal(config({...f,width:'20.1'}),null);assert.ok(config({...f,width:'20'}));
+ assert.equal(config({...f,movement:'combo'}),null);
+ const c=config({...f,movement:'combo',sliding:'5.5',finish:'uncoated'});
+ assert.equal(c.slidingWidthMm,1676);assert.equal(c.coated,false);
+ assert.match(elevation(c,'horizontal-scroll','black'),/<circle/);
+ assert.doesNotMatch(elevation({...c,movement:'swing'},'vertical-bands','black'),/<circle/);
+ assert.notEqual(elevation(c,'geometric-panels','black'),elevation(c,'horizontal-scroll','black'));
+});
+test('two public canonical pages, two WebPs per page, all movements, no published unit rates',()=>{
+ const slugs=['cnc-mixed-louver-iron-gate','cnc-louver-privacy-gate'];
+ for(const s of slugs){
+  const relative='/products/iron-gates/'+s, origin='https://woodenmax.in', html=read(relative.slice(1)+'.html');
+  assert.ok(html.includes('rel="canonical" href="'+origin+relative+'"'));
+  const ls=[...html.matchAll(/<img src="(\/images\/[^"]+\.webp)"/g)].map(m=>m[1]);
+  assert.equal(ls.length,2);
+  for(const asset of ls)assert.ok(read('sitemap-images.xml').includes(origin+asset));
+  for(const m of ['value="sliding"','value="swing"','value="combo"','100 × 40 × 5 mm','GST extra. Lock not included.'])assert.ok(html.includes(m),m);
+  assert.ok(read('sitemap.xml').includes(origin+relative));assert.ok(read('products/iron-gates.html').includes('href="'+relative+'"'));
+  assert.doesNotMatch(html,/₹(?:220|320|35)\b/);
+  const graph=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+  assert.equal(graph['@graph'][0].url,origin+relative);
+ }
+});
