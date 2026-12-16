@@ -5,7 +5,9 @@ const F=304.8;
 const endpoint='https://weos.allukraft.com/api/public/woodenmax/louver-gate-estimate';
 const palette={black:['Matt Black','#282a2d'],anthracite:['Anthracite Grey','#4b5057'],
  champagne:['Champagne','#9e8967'],white:['Traffic White','#edece7'],none:['Uncoated','#72777b']};
-const gaps=[25,38,50,63], walls=[2.5,3,4], motions=['swing','sliding','combo','folding'];
+const gaps=[25,38,50,63], walls=[2.5,3,4], motions=['swing','sliding','combo','folding','folding-sliding'];
+const foldOptions=['1:2','2:1','2:2','1:3','3:1','2:3','3:2','3:3'];
+const topWheels={'1:1':1,'1:2':1,'1:3':2,'1:4':2,'2:2':2,'3:3':2};
 const number=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
 const money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'});
 const fmt=x=>number.format(x);
@@ -13,7 +15,7 @@ function input(raw,colour) {
  const mm=x=>Math.round(Number(x)*(raw.unit==='mm'?1:F));
  const widthMm=mm(raw.width),heightMm=mm(raw.height);
  if(!(widthMm>=900&&widthMm<=6500&&heightMm>=900&&heightMm<=3200))return null;
- const {movement,orientation,pattern,installationRegion}=raw,clearGapMm=+raw.gap,outerWallMm=+raw.wall;
+ const {movement,orientation,pattern,installationRegion}=raw,clearGapMm=+raw.gap,outerWallMm=movement==='folding-sliding'?3:+raw.wall;
  if(!motions.includes(movement)||!['vertical','horizontal'].includes(orientation)||
  !['uniform','mixed'].includes(pattern)||!gaps.includes(clearGapMm)||!walls.includes(outerWallMm)||
  !['none','hyderabad','telangana','outside'].includes(installationRegion))return null;
@@ -22,9 +24,9 @@ function input(raw,colour) {
   const s=mm(raw.slidingWidth);if(!(s>=900&&widthMm-s>=750))return null;
   p.slidingWidthMm=s;
  }
- if(movement==='folding'){
+ if(movement==='folding'||movement==='folding-sliding'){
+  if(!(movement==='folding-sliding'?Object.hasOwn(topWheels,raw.fold):foldOptions.includes(raw.fold)))return null;
   const [left,right]=String(raw.fold).split(':').map(Number);
-  if(![1,2,3].includes(left)||![1,2,3].includes(right)||left+right<3)return null;
   p.foldingLeft=left;p.foldingRight=right;
  }
  return p;
@@ -32,14 +34,14 @@ function input(raw,colour) {
 function draftGeometry(p) {
  let leaves;
  if(p.movement==='combo')leaves=[['swing',p.widthMm-p.slidingWidthMm],['sliding',p.slidingWidthMm]];
- else if(p.movement==='folding')leaves=Array.from({length:p.foldingLeft+p.foldingRight},()=>['folding',p.widthMm/(p.foldingLeft+p.foldingRight)]);
+ else if(['folding','folding-sliding'].includes(p.movement))leaves=Array.from({length:p.foldingLeft+p.foldingRight},()=>['folding',p.widthMm/(p.foldingLeft+p.foldingRight)]);
  else if(p.movement==='swing')leaves=Array.from({length:2},()=>['swing',p.widthMm/2]);
  else leaves=[['sliding',p.widthMm]];
  const types=p.pattern==='mixed'?[[25,38,1.6],[50,38,1.6],[100,38,1.6]]:[[25,50,1.5]];
  const horiz=p.orientation==='horizontal';
- let x=0;
- return {outerFaceMm:75,outerWallMm:p.outerWallMm,orientation:p.orientation,clearGapMm:p.clearGapMm,leaves:leaves.map(([kind,widthMm])=>{
-  const heightMm=p.heightMm,innerWidthMm=widthMm-150,innerHeightMm=heightMm-150;
+ let x=0;const outerFaceMm=p.movement==='folding-sliding'?50:75;
+ return {outerFaceMm,outerWallMm:p.outerWallMm,orientation:p.orientation,clearGapMm:p.clearGapMm,leaves:leaves.map(([kind,widthMm])=>{
+  const heightMm=p.heightMm,innerWidthMm=widthMm-2*outerFaceMm,innerHeightMm=heightMm-2*outerFaceMm;
   const span=horiz?innerHeightMm:innerWidthMm,lengthMm=horiz?innerWidthMm:innerHeightMm;
   let used=0,bars=[];
   for(let i=0;i<260;i++){
@@ -55,6 +57,7 @@ function draftGeometry(p) {
 }
 function elevation(p,g,colour){
  const ink=palette[colour]?.[1]||palette.black[1], edge=colour==='white'?'#777a77':'#33373d';
+ const overhead=p.movement==='folding-sliding';
  const track=g.leaves.some(l=>l.kind==='sliding'),k=Math.min((track?500:580)/p.widthMm,248/p.heightMm);
  const left=(720-p.widthMm*k-(track?95:0))/2, base=308, top=base-p.heightMm*k;
  const n=x=>Number(x.toFixed(2));
@@ -75,12 +78,22 @@ function elevation(p,g,colour){
   }else{
    const hX=i===g.leaves.length-1?x+w-2:x+2;
    for(const f of [.21,.79])shapes+=rect(hX-2,y+h*f,4,9,'#a9abad');
+   if(overhead)shapes+=rect(hX> x+w/2?hX-face*.55:hX+face*.27,base-face-457.2*k,Math.max(2,face*.23),457.2*k,'#abb0b5','#717876',.65);
   }
  }
  const x1=left+p.widthMm*k;
+ let topRail='';
+ if(overhead){
+  topRail=rect(left,top-18,x1-left,7,'#a7a8a4','#565a62',1);
+  const wheels=topWheels[p.foldingLeft+':'+p.foldingRight]||1;
+  for(let i=0;i<wheels;i++){
+   const x=left+(x1-left)*(i+1)/(wheels+1);
+   topRail+=line(x,top-12,x,top,'#595e65',1.5)+'<circle cx="'+n(x)+'" cy="'+n(top-14)+'" r="3.6" fill="#626975" stroke="#2b2d32"/>';
+  }
+ }
  const rail=track?line(rollX,321,Math.min(672,x1+97),321,'#6e7780',2.6):'';
  return '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="405" viewBox="0 0 720 405"><rect width="720" height="405" rx="12" fill="#faf7ef"/>'+
-  shapes+rail+line(48,324,672,324,'#d7c9b7',1)+line(left,350,x1,350,'#947752',1)+
+  shapes+rail+topRail+line(48,324,672,324,'#d7c9b7',1)+line(left,350,x1,350,'#947752',1)+
   line(left,345,left,355,'#947752',1)+line(x1,345,x1,355,'#947752',1)+
   label((left+x1)/2,375,fmt(p.widthMm)+' × '+fmt(p.heightMm)+' mm')+'</svg>';
 }
@@ -88,22 +101,26 @@ function accepts(v,p) {
  return Object.keys(p).every(k=>v[k]===p[k]) &&
   Array.isArray(v.geometry?.leaves) && v.geometry.leaves.length>=1&&v.geometry.leaves.length<=6 &&
   [v.gateWeightKg,v.billableGateWeightKg,v.gateAmount,v.coatingAmount,v.hingesAmount,v.wheelsAmount].every(n=>Number.isFinite(n)&&n>=0) &&
-  (Number.isFinite(v.supplyTotal)||v.supplyTotal===null);
+  (Number.isFinite(v.supplyTotal)||v.supplyTotal===null) &&
+  (p.movement!=='folding-sliding'||(v.geometry.outerFaceMm===50&&
+    v.wheelCount===topWheels[p.foldingLeft+':'+p.foldingRight]&&v.towerBoltCount===p.foldingLeft+p.foldingRight&&
+    [v.topTrackAmount,v.towerBoltAmount,v.topTrackLengthMm].every(n=>Number.isFinite(n)&&n>0)));
 }
 if(typeof module!=='undefined')module.exports={input,draftGeometry,elevation,accepts};
 const d=env.document,root=d?.querySelector('[data-custom-louver]');if(!root)return;
 const f=root.querySelector('form'), field=n=>f.elements.namedItem(n), val=n=>field(n).value, label=n=>field(n).selectedOptions[0]?.text||'';
 const pic=root.querySelector('[data-ig-preview]'), info=root.querySelector('[data-ig-status]'), facts=root.querySelector('[data-ig-facts]');
 const quote=root.querySelector('[data-ig-enquiry]'), colourLabel=root.querySelector('[data-ig-colour-label]');
-let unit=val('unit'),colour='black',timer,controller,revision=0;
+let unit=val('unit'),colour='black',timer,controller,revision=0,previousWall=val('wall'),lastFoldMode='';
 const row=([k,v])=>[Object.assign(d.createElement('dt'),{textContent:k}),Object.assign(d.createElement('dd'),{textContent:v})];
 const selected=()=>input(Object.fromEntries(['width','height','unit','movement','orientation','pattern','wall','gap','fold','slidingWidth','installationRegion'].map(n=>[n,val(n)])),colour);
 function offer(p,v,g) {
  const count=g.leaves.reduce((a,l)=>a+l.bars.length,0);
  const profile=p.pattern==='uniform'?'25 × 50 × 1.5 mm':'25 / 50 / 100 mm faces · 38 mm deep · 1.6 mm wall';
+ const face=g.outerFaceMm;
  const details=[
   ['Opening',fmt(p.widthMm)+' × '+fmt(p.heightMm)+' mm'],['Opening area',fmt(p.widthMm*p.heightMm/F**2)+' sq ft'],
-  ['Finish',palette[colour][0]],['Outer frame','75 × 75 × '+p.outerWallMm+' mm'],['Louvers',profile],
+  ['Finish',palette[colour][0]],['Outer frame',face+' × '+face+' × '+p.outerWallMm+' mm'],['Louvers',profile],
   ['Clear gap',p.clearGapMm+' mm'],['Infill pieces',fmt(count)]
  ];
  if(v){
@@ -111,6 +128,11 @@ function offer(p,v,g) {
     ['Gate fabrication',money.format(v.gateAmount)]);
    if(p.coated)details.push(['Powder coating',money.format(v.coatingAmount)]);
    if(v.hingesAmount>0)details.push(['SS hinges',money.format(v.hingesAmount)]);
+   if(p.movement==='folding-sliding'){
+    details.push(['Top C-track · '+fmt(v.topTrackLengthMm/F)+' rft',money.format(v.topTrackAmount)],
+     ['Top track wheels · '+v.wheelCount+' pc',money.format(v.wheelsAmount)],
+     ['18-inch aluminium tower bolts · '+v.towerBoltCount+' pc',money.format(v.towerBoltAmount)]);
+   }
    if(p.movement==='sliding'||p.movement==='combo'){
     details.push(['SS wheel sets',money.format(v.wheelsAmount)],['Track + SS304 rail',Number.isFinite(v.trackRailAmount)?money.format(v.trackRailAmount):'Pending confirmation']);
    }
@@ -122,13 +144,24 @@ function offer(p,v,g) {
  facts.replaceChildren(...details.flatMap(row));
  pic.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(elevation(p,g,colour));
  quote.href='https://wa.me/917895328080?text='+encodeURIComponent('WoodenMax '+root.dataset.name+' | '+p.widthMm+' × '+p.heightMm+' mm | '+label('movement')+
-  (p.movement==='combo'?' | Sliding leaf '+p.slidingWidthMm+' mm':p.movement==='folding'?' | '+label('fold'):'')+
-  ' | '+p.orientation+' | '+profile+' | '+p.clearGapMm+' mm clear gap | 75 × 75 × '+p.outerWallMm+' mm frame | '+palette[colour][0]+' | '+label('installationRegion'));
+  (p.movement==='combo'?' | Sliding leaf '+p.slidingWidthMm+' mm':['folding','folding-sliding'].includes(p.movement)?' | '+label('fold'):'')+
+  ' | '+p.orientation+' | '+profile+' | '+p.clearGapMm+' mm clear gap | '+face+' × '+face+' × '+p.outerWallMm+' mm frame | '+palette[colour][0]+' | '+label('installationRegion'));
 }
 function syncFields(){
- const mode=val('movement'), track=mode==='combo',fold=mode==='folding';
+ const mode=val('movement'), track=mode==='combo',overhead=mode==='folding-sliding',fold=mode==='folding'||overhead;
  root.querySelector('[data-louver-fold]').hidden=!fold;field('fold').disabled=!fold;
  root.querySelector('[data-louver-split]').hidden=!track;field('slidingWidth').disabled=!track;
+ const wall=field('wall');
+ if(overhead&&!wall.disabled){previousWall=wall.value;wall.value='3';}
+ else if(!overhead&&wall.disabled)wall.value=previousWall;
+ wall.disabled=overhead;
+ const wallTitle=root.querySelector('[data-louver-wall-title]');
+ if(wallTitle)wallTitle.textContent=overhead?'50 × 50 × 3 mm outer frame':'75 × 75 mm outer frame wall';
+ if(fold&&mode!==lastFoldMode){
+  const previous=val('fold'), choices=overhead?Object.keys(topWheels):foldOptions;
+  field('fold').replaceChildren(...choices.map(v=>Object.assign(d.createElement('option'),{value:v,textContent:v.replace(':',' + ')+' leaves'})));
+  field('fold').value=choices.includes(previous)?previous:'2:2';lastFoldMode=mode;
+ }
 }
 function render(){
  clearTimeout(timer);controller?.abort();const current=++revision;syncFields();
@@ -144,7 +177,9 @@ function render(){
    if(!r.ok)throw Error('estimate');const v=await r.json();if(current!==revision)return;if(!accepts(v,p))throw Error('response');
    offer(p,v,v.geometry);
    info.textContent='Budget estimate. GST, locks and customer-arranged civil work are extra.'+
-     (p.movement==='folding'?' Folding guides, stops and any special fittings are not included; confirm them in the measured quote.':' Final fit and hardware are confirmed on site.');
+     (p.movement==='folding'?' Folding guides, stops and any special fittings are not included; confirm them in the measured quote.':
+      p.movement==='folding-sliding'?' Top C-track, wheels and tower bolts are included. Final wheel positions and special guides or stops are confirmed on site.':
+      ' Final fit and hardware are confirmed on site.');
   }catch(_){if(revision===current)info.textContent='Amounts are unavailable for this configuration. The design preview still works; request a measured quote.';}
   finally{clearTimeout(timeout);}
  },155);

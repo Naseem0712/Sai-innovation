@@ -42,3 +42,22 @@ test('the new calculator replaces the old generic one only on selected non-photo
  for(const n of ['cnc-mixed-louver-iron-gate','cnc-louver-privacy-gate','double-swing-iron-gate','sliding-iron-gate'])
   assert.doesNotMatch(page(n),/data-custom-louver/);
 });
+
+test('folding sliding is independent: 50 mm frame, overhead gear and one bolt per leaf',()=>{
+ const counts={'1:1':1,'1:2':1,'1:3':2,'1:4':2,'2:2':2,'3:3':2};
+ for(const [fold,wheelCount] of Object.entries(counts)){
+  const p=input({...sample,fold,movement:'folding-sliding',wall:'4'},'black');
+  const g=draftGeometry(p),leaves=fold.split(':').map(Number).reduce((a,b)=>a+b);
+  assert.equal(p.outerWallMm,3);assert.equal(g.outerFaceMm,50);assert.equal(g.leaves.length,leaves);
+  assert.equal(g.leaves[0].innerWidthMm,g.leaves[0].widthMm-100);
+  assert.equal((elevation(p,g,'black').match(/<circle/g)||[]).length,wheelCount);
+  const data={...p,geometry:g,gateWeightKg:200,billableGateWeightKg:230,gateAmount:41400,coatingAmount:7000,
+              hingesAmount:1500*leaves,wheelsAmount:550*wheelCount,supplyTotal:70000,
+              topTrackLengthMm:p.widthMm,topTrackAmount:2400,wheelCount,towerBoltCount:leaves,towerBoltAmount:1500*leaves};
+  assert.ok(accepts(data,p));assert.ok(!accepts({...data,towerBoltCount:leaves-1},p));
+ }
+ assert.equal(input({...sample,fold:'2:3',movement:'folding-sliding'},'black'),null);
+ assert.equal(input({...sample,fold:'1:1',movement:'folding'},'black'),null);
+ const page=fs.readFileSync(path.resolve(__dirname,'../products/iron-gates/bifold-iron-door.html'),'utf8');
+ assert.match(page,/value="folding-sliding" selected/);
+});
