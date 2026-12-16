@@ -419,8 +419,7 @@
   }
 
   // ---------- 10a. Enrich existing Product JSON-LD with manufacturer ----------
-  // Most PDPs already ship Product + brand + seller Offer (Path B ₹1000), but
-  // omit Product.manufacturer — Google then reads WoodenMax as a merchant only.
+  // Some PDPs declare Product and brand but omit Product.manufacturer.
   // Patch in place; never invent package rates or change Offer honesty.
   function enrichProductManufacturer () {
     $$('script[type="application/ld+json"]').forEach(function (s) {
@@ -477,6 +476,10 @@
     if (isHubPage) return;
     var path = location.pathname.toLowerCase();
     if (path.indexOf('/products/') === -1) return;
+    // Sliding, casement and system windows are estimates, not stocked offers.
+    if (/^\/products\/aluminium-windows(?:[/.]|$)/.test(path) ||
+        document.getElementById('wm-windows-full-package') ||
+        document.querySelector('[data-estimate-only]')) return;
     // Need an H1 + a price hint somewhere in the page.
     var h1 = document.querySelector('h1');
     if (!h1) return;

@@ -405,7 +405,9 @@ function verifyFileContent(html, abs) {
   const btnCount = (html.match(/data-action=["']pkg-/g) || []).length;
   const hasCss = /standard-size-packages\.css/i.test(html);
   const hasSsr = /data-ssr=["']1["']/.test(html);
-  const ok = hasSection && cardCount >= job.packages.length && btnCount >= job.packages.length * 3 && hasCss && hasSsr;
+  const quoteOnlyWindow = /^\/products\/aluminium-windows\//.test(new URL(pageUrlFromHtml(html, abs)).pathname);
+  const minButtons = job.packages.length * (quoteOnlyWindow ? 2 : 3);
+  const ok = hasSection && cardCount >= job.packages.length && btnCount >= minButtons && hasCss && hasSsr;
   return {
     rel,
     skip: false,
