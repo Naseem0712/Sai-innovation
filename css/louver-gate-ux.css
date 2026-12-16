@@ -1,0 +1,11 @@
+.wm-iron [data-custom-louver] [hidden] { display: none !important; }
+.wm-iron [data-custom-louver] .ig-profile-note { margin: .5rem 0 .85rem; }
+.wm-iron [data-custom-louver] .ig-swatch { min-width: 42px; min-height: 42px; padding: 3px; border-width: 1px; }
+.wm-iron [data-custom-louver] .ig-swatch i { width: 32px; height: 32px; border-width: 1px; }
+.wm-iron [data-custom-louver] .ig-swatch[aria-pressed="true"] { outline: 1px solid #8c6938; outline-offset: 1px; box-shadow: none; }
+.wm-iron [data-custom-louver] .ig-forms > label { min-width: 0; }
+.wm-iron [data-custom-louver] .ig-facts { grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); }
+@media (max-width:640px) {
+  .wm-iron [data-custom-louver] .ig-forms { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem .55rem; }
+  .wm-iron [data-custom-louver] .ig-forms select { min-width: 0; padding-inline: .45rem; }
+}

@@ -1,0 +1,184 @@
+/* The local drawing keeps controls responsive. Estimate amounts come only from WEOS. */
+((env)=>{
+'use strict';
+const F=304.8;
+const endpoint='https://weos.allukraft.com/api/public/woodenmax/louver-gate-estimate';
+const palette={black:['Matt Black','#282a2d'],anthracite:['Anthracite Grey','#4b5057'],
+ champagne:['Champagne','#9e8967'],white:['Traffic White','#edece7'],none:['Uncoated','#72777b']};
+const gaps=[25,38,50,63], walls=[2.5,3,4], motions=['swing','sliding','combo','folding'];
+const number=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
+const money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'});
+const fmt=x=>number.format(x);
+function input(raw,colour) {
+ const mm=x=>Math.round(Number(x)*(raw.unit==='mm'?1:F));
+ const widthMm=mm(raw.width),heightMm=mm(raw.height);
+ if(!(widthMm>=900&&widthMm<=6500&&heightMm>=900&&heightMm<=3200))return null;
+ const {movement,orientation,pattern,installationRegion}=raw,clearGapMm=+raw.gap,outerWallMm=+raw.wall;
+ if(!motions.includes(movement)||!['vertical','horizontal'].includes(orientation)||
+ !['uniform','mixed'].includes(pattern)||!gaps.includes(clearGapMm)||!walls.includes(outerWallMm)||
+ !['none','hyderabad','telangana','outside'].includes(installationRegion))return null;
+ const p={widthMm,heightMm,movement,orientation,pattern,clearGapMm,outerWallMm,coated:colour!=='none',installationRegion};
+ if(movement==='combo'){
+  const s=mm(raw.slidingWidth);if(!(s>=900&&widthMm-s>=750))return null;
+  p.slidingWidthMm=s;
+ }
+ if(movement==='folding'){
+  const [left,right]=String(raw.fold).split(':').map(Number);
+  if(![1,2,3].includes(left)||![1,2,3].includes(right)||left+right<3)return null;
+  p.foldingLeft=left;p.foldingRight=right;
+ }
+ return p;
+}
+function draftGeometry(p) {
+ let leaves;
+ if(p.movement==='combo')leaves=[['swing',p.widthMm-p.slidingWidthMm],['sliding',p.slidingWidthMm]];
+ else if(p.movement==='folding')leaves=Array.from({length:p.foldingLeft+p.foldingRight},()=>['folding',p.widthMm/(p.foldingLeft+p.foldingRight)]);
+ else if(p.movement==='swing')leaves=Array.from({length:2},()=>['swing',p.widthMm/2]);
+ else leaves=[['sliding',p.widthMm]];
+ const types=p.pattern==='mixed'?[[25,38,1.6],[50,38,1.6],[100,38,1.6]]:[[25,50,1.5]];
+ const horiz=p.orientation==='horizontal';
+ let x=0;
+ return {outerFaceMm:75,outerWallMm:p.outerWallMm,orientation:p.orientation,clearGapMm:p.clearGapMm,leaves:leaves.map(([kind,widthMm])=>{
+  const heightMm=p.heightMm,innerWidthMm=widthMm-150,innerHeightMm=heightMm-150;
+  const span=horiz?innerHeightMm:innerWidthMm,lengthMm=horiz?innerWidthMm:innerHeightMm;
+  let used=0,bars=[];
+  for(let i=0;i<260;i++){
+   const [faceMm,depthMm,wallMm]=types[i%types.length],offsetMm=used+(bars.length?p.clearGapMm:0);
+   if(offsetMm+faceMm>span+1e-6)break;
+   bars.push({offsetMm,faceMm,depthMm,wallMm,lengthMm});
+   used=offsetMm+faceMm;
+  }
+  const edgeGapMm=Math.max(0,span-used)/2;
+  bars=bars.map(b=>({...b,offsetMm:b.offsetMm+edgeGapMm}));
+  const leaf={kind,xMm:x,widthMm,heightMm,innerWidthMm,innerHeightMm,edgeGapMm,bars};x+=widthMm;return leaf;
+ })};
+}
+function elevation(p,g,colour){
+ const ink=palette[colour]?.[1]||palette.black[1], edge=colour==='white'?'#777a77':'#33373d';
+ const track=g.leaves.some(l=>l.kind==='sliding'),k=Math.min((track?500:580)/p.widthMm,248/p.heightMm);
+ const left=(720-p.widthMm*k-(track?95:0))/2, base=308, top=base-p.heightMm*k;
+ const n=x=>Number(x.toFixed(2));
+ const rect=(x,y,w,h,f,stroke=edge,sw=.65)=>'<rect x="'+n(x)+'" y="'+n(y)+'" width="'+n(Math.max(0,w))+'" height="'+n(Math.max(0,h))+'" fill="'+f+'" stroke="'+stroke+'" stroke-width="'+sw+'"/>';
+ const line=(x,y,a,b,c,w)=>'<path d="M'+n(x)+' '+n(y)+'L'+n(a)+' '+n(b)+'" fill="none" stroke="'+c+'" stroke-width="'+w+'"/>';
+ const label=(x,y,txt)=>'<text x="'+n(x)+'" y="'+n(y)+'" text-anchor="middle" fill="#394453" font-size="14" font-family="system-ui">'+txt+'</text>';
+ let shapes='',rollX=0;
+ for(let i=0;i<g.leaves.length;i++){
+  const l=g.leaves[i],x=left+l.xMm*k,w=l.widthMm*k,face=g.outerFaceMm*k,h=l.heightMm*k, y=base-h;
+  shapes+=rect(x+.7,y,w-1.4,h,ink)+rect(x+face,y+face,l.innerWidthMm*k,l.innerHeightMm*k,'#f9f6ee');
+  if(l.kind==='sliding')rollX=x;
+  for(const b of l.bars){
+   if(g.orientation==='horizontal')shapes+=rect(x+face,y+face+b.offsetMm*k,b.lengthMm*k,b.faceMm*k,ink,edge,.4);
+   else shapes+=rect(x+face+b.offsetMm*k,y+face,b.faceMm*k,b.lengthMm*k,ink,edge,.4);
+  }
+  if(l.kind==='sliding'){
+   for(const f of [.25,.75])shapes+='<circle cx="'+n(x+w*f)+'" cy="315" r="4.8" fill="#4d5258" stroke="#292d33"/>';
+  }else{
+   const hX=i===g.leaves.length-1?x+w-2:x+2;
+   for(const f of [.21,.79])shapes+=rect(hX-2,y+h*f,4,9,'#a9abad');
+  }
+ }
+ const x1=left+p.widthMm*k;
+ const rail=track?line(rollX,321,Math.min(672,x1+97),321,'#6e7780',2.6):'';
+ return '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="405" viewBox="0 0 720 405"><rect width="720" height="405" rx="12" fill="#faf7ef"/>'+
+  shapes+rail+line(48,324,672,324,'#d7c9b7',1)+line(left,350,x1,350,'#947752',1)+
+  line(left,345,left,355,'#947752',1)+line(x1,345,x1,355,'#947752',1)+
+  label((left+x1)/2,375,fmt(p.widthMm)+' × '+fmt(p.heightMm)+' mm')+'</svg>';
+}
+function accepts(v,p) {
+ return Object.keys(p).every(k=>v[k]===p[k]) &&
+  Array.isArray(v.geometry?.leaves) && v.geometry.leaves.length>=1&&v.geometry.leaves.length<=6 &&
+  [v.gateWeightKg,v.billableGateWeightKg,v.gateAmount,v.coatingAmount,v.hingesAmount,v.wheelsAmount].every(n=>Number.isFinite(n)&&n>=0) &&
+  (Number.isFinite(v.supplyTotal)||v.supplyTotal===null);
+}
+if(typeof module!=='undefined')module.exports={input,draftGeometry,elevation,accepts};
+const d=env.document,root=d?.querySelector('[data-custom-louver]');if(!root)return;
+const f=root.querySelector('form'), field=n=>f.elements.namedItem(n), val=n=>field(n).value, label=n=>field(n).selectedOptions[0]?.text||'';
+const pic=root.querySelector('[data-ig-preview]'), info=root.querySelector('[data-ig-status]'), facts=root.querySelector('[data-ig-facts]');
+const quote=root.querySelector('[data-ig-enquiry]'), colourLabel=root.querySelector('[data-ig-colour-label]');
+let unit=val('unit'),colour='black',timer,controller,revision=0;
+const row=([k,v])=>[Object.assign(d.createElement('dt'),{textContent:k}),Object.assign(d.createElement('dd'),{textContent:v})];
+const selected=()=>input(Object.fromEntries(['width','height','unit','movement','orientation','pattern','wall','gap','fold','slidingWidth','installationRegion'].map(n=>[n,val(n)])),colour);
+function offer(p,v,g) {
+ const count=g.leaves.reduce((a,l)=>a+l.bars.length,0);
+ const profile=p.pattern==='uniform'?'25 × 50 × 1.5 mm':'25 / 50 / 100 mm faces · 38 mm deep · 1.6 mm wall';
+ const details=[
+  ['Opening',fmt(p.widthMm)+' × '+fmt(p.heightMm)+' mm'],['Opening area',fmt(p.widthMm*p.heightMm/F**2)+' sq ft'],
+  ['Finish',palette[colour][0]],['Outer frame','75 × 75 × '+p.outerWallMm+' mm'],['Louvers',profile],
+  ['Clear gap',p.clearGapMm+' mm'],['Infill pieces',fmt(count)]
+ ];
+ if(v){
+   details.push(['Estimated steel weight',fmt(v.gateWeightKg)+' kg'],['Billable steel weight (+15%)',fmt(v.billableGateWeightKg)+' kg'],
+    ['Gate fabrication',money.format(v.gateAmount)]);
+   if(p.coated)details.push(['Powder coating',money.format(v.coatingAmount)]);
+   if(v.hingesAmount>0)details.push(['SS hinges',money.format(v.hingesAmount)]);
+   if(p.movement==='sliding'||p.movement==='combo'){
+    details.push(['SS wheel sets',money.format(v.wheelsAmount)],['Track + SS304 rail',Number.isFinite(v.trackRailAmount)?money.format(v.trackRailAmount):'Pending confirmation']);
+   }
+   details.push(['Supply subtotal before GST',Number.isFinite(v.supplyTotal)?money.format(v.supplyTotal):'Pending']);
+   details.push(['Installation (extra)',Number.isFinite(v.installationAmount)?money.format(v.installationAmount):'Supply only']);
+   if(Number.isFinite(v.installationAmount)&&Number.isFinite(v.supplyTotal))
+    details.push(['Supply + installation before GST',money.format((Math.round(v.supplyTotal*100)+Math.round(v.installationAmount*100))/100)]);
+ }
+ facts.replaceChildren(...details.flatMap(row));
+ pic.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(elevation(p,g,colour));
+ quote.href='https://wa.me/917895328080?text='+encodeURIComponent('WoodenMax '+root.dataset.name+' | '+p.widthMm+' × '+p.heightMm+' mm | '+label('movement')+
+  (p.movement==='combo'?' | Sliding leaf '+p.slidingWidthMm+' mm':p.movement==='folding'?' | '+label('fold'):'')+
+  ' | '+p.orientation+' | '+profile+' | '+p.clearGapMm+' mm clear gap | 75 × 75 × '+p.outerWallMm+' mm frame | '+palette[colour][0]+' | '+label('installationRegion'));
+}
+function syncFields(){
+ const mode=val('movement'), track=mode==='combo',fold=mode==='folding';
+ root.querySelector('[data-louver-fold]').hidden=!fold;field('fold').disabled=!fold;
+ root.querySelector('[data-louver-split]').hidden=!track;field('slidingWidth').disabled=!track;
+}
+function render(){
+ clearTimeout(timer);controller?.abort();const current=++revision;syncFields();
+ const p=selected();
+ if(!p){facts.replaceChildren();quote.removeAttribute('href');info.textContent='Enter width 900–6,500 mm and height 900–3,200 mm. Combined gates need at least 900 mm of sliding width and 750 mm of swing width.';return;}
+ const draft=draftGeometry(p);
+ if(draft.leaves.some(l=>!l.bars.length)){facts.replaceChildren();quote.removeAttribute('href');info.textContent='At this size the selected leaves cannot fit the chosen infill. Use fewer leaves or a larger opening.';return;}
+ offer(p,null,draft);info.textContent='Calculating the budget estimate…';
+ timer=setTimeout(async()=>{
+  const abort=new AbortController();controller=abort;const timeout=setTimeout(()=>abort.abort(),10000);
+  try{
+   const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',body:JSON.stringify(p),signal:abort.signal});
+   if(!r.ok)throw Error('estimate');const v=await r.json();if(current!==revision)return;if(!accepts(v,p))throw Error('response');
+   offer(p,v,v.geometry);
+   info.textContent='Budget estimate. GST, locks and customer-arranged civil work are extra.'+
+     (p.movement==='folding'?' Folding guides, stops and any special fittings are not included; confirm them in the measured quote.':' Final fit and hardware are confirmed on site.');
+  }catch(_){if(revision===current)info.textContent='Amounts are unavailable for this configuration. The design preview still works; request a measured quote.';}
+  finally{clearTimeout(timeout);}
+ },155);
+}
+function pickDefaults(){
+ if(val('movement')!=='combo')return;
+ const k=unit==='mm'?1:F,w=Number(val('width'))*k,s=Number(val('slidingWidth'))*k;
+ if(w>=1650&&(!(s>=900)||w-s<750)){
+  const target=Math.min(w-750,Math.max(900,w*.66));
+  field('slidingWidth').value=unit==='mm'?Math.round(target):+(target/F).toFixed(3);
+ }
+}
+f.addEventListener('submit',e=>{e.preventDefault();render();});
+f.addEventListener('input',e=>{
+ if(e.target===field('unit')){
+  const next=val('unit');if(next!==unit)for(const nm of ['width','height','slidingWidth']){
+   const x=Number(val(nm));if(x>0)field(nm).value=next==='mm'?Math.round(x*F):+(x/F).toFixed(3);
+  }
+  unit=next;
+ }
+ if(e.target===field('movement'))pickDefaults();
+ if(e.target===field('width')||e.target===field('height'))root.querySelectorAll('[data-ig-preset]').forEach(b=>b.setAttribute('aria-pressed','false'));
+ render();
+});
+root.querySelectorAll('[data-ig-colour]').forEach(btn=>btn.addEventListener('click',()=>{
+ const key=btn.dataset.igColour;if(!palette[key])return;colour=key;
+ root.querySelectorAll('[data-ig-colour]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+ colourLabel.textContent='Finish: '+palette[colour][0];render();
+}));
+root.querySelectorAll('[data-ig-preset]').forEach(btn=>btn.addEventListener('click',()=>{
+ const [w,h]=btn.dataset.igPreset.split(':').map(Number);if(!(w>0&&h>0))return;
+ for(const [name,x] of [['width',w],['height',h]])field(name).value=unit==='mm'?Math.round(x*F):x;
+ root.querySelectorAll('[data-ig-preset]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+ pickDefaults();render();
+}));
+pickDefaults();render();
+})(typeof window==='undefined'?globalThis:window);

@@ -30,7 +30,7 @@ function quoteText(text,hinge,fix,wheel){
 }
 if(typeof module!=='undefined')module.exports={choices,sketch,quoteText};
 const doc=env.document;
-const R=doc?.querySelector('[data-swing-estimate], [data-mixed-gate], [data-iron-configurator][data-type="sliding_swing_gate"]');
+const R=doc?.querySelector('[data-swing-estimate], [data-mixed-gate], [data-custom-louver], [data-iron-configurator][data-type="sliding_swing_gate"]');
 if(!R)return;
 const form=R.querySelector('form'), movement=form.elements.namedItem('movement');
 const link=R.querySelector('[data-swing-quote], [data-mixed-quote], [data-ig-enquiry]');
@@ -61,7 +61,7 @@ function draw(panel,where,key){
 }
 function visibility(){
  const m=movement?.value||(R.dataset.type==='sliding_swing_gate'?'combo':'swing');
- hinges.hidden=m==='sliding';wheels.hidden=m==='swing';
+ hinges.hidden=m==='sliding';wheels.hidden=m!=='sliding'&&m!=='combo';
  if(hinges.hidden)hinges.open=false;
  if(wheels.hidden)wheels.open=false;
  updateQuote();
