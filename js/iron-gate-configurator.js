@@ -6,7 +6,7 @@
   const ENDPOINT = 'https://weos.allukraft.com/api/public/woodenmax/gate-preview';
   const PALETTE = {
     black:['Matt Black','#282a2d'], anthracite:['Anthracite Grey','#4b5057'],
-    champagne:['Champagne','#9e8967'], white:['Traffic White','#edece7'], none:['None (uncoated)','#72777b']
+    champagne:['Champagne Gold','#9e8967'], white:['Traffic White','#edece7'], none:['None (uncoated)','#72777b']
   };
   const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x));
   const fmt=n=>new Intl.NumberFormat('en-IN',{maximumFractionDigits:2}).format(n);
@@ -60,7 +60,7 @@
   const fit=root.querySelector('[data-ig-fit]'), facts=root.querySelector('[data-ig-facts]');
   const quote=root.querySelector('[data-ig-enquiry]'), direct=root.querySelector('[data-ig-location]');
   const colourLabel=root.querySelector('[data-ig-colour-label]');
-  let previousUnit=field('unit').value,selectedColour='black',pending,active,generation=0;
+  let previousUnit=field('unit').value,selectedColour='champagne',pending,active,generation=0;
   const update=(text)=>{status.textContent=text;};
   function showFacts(p,weight,partial) {
     const rows=[['Opening',fmt(p.widthMm)+' × '+fmt(p.heightMm)+' mm'],

@@ -2,7 +2,7 @@
 ((env)=>{
 'use strict';
 const endpoint='https://weos.allukraft.com/api/public/woodenmax/swing-estimate';
-const finishes={black:'#292d32',grey:'#646b72',white:'#ece9df',champagne:'#9e896e',none:'#737e86'};
+const finishes={black:'#292d32',grey:'#646b72',white:'#ece9df',champagne:'#9e8967',none:'#737e86'};
 const patterns=new Set(['single-floral','single-floral-detail','double-floral','double-geometric']);
 const ft=304.8, HEAVY='20261216-heavy';
 const photoPath=/^\/images\/products\/iron-gates\/(?:single|double)-swing-ms-[a-z0-9-]+\.webp$/;

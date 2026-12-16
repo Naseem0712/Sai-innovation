@@ -4,7 +4,7 @@
 const F=304.8, HEAVY='20261216-heavy';
 const endpoint='https://weos.allukraft.com/api/public/woodenmax/louver-gate-estimate';
 const palette={black:['Matt Black','#282a2d'],anthracite:['Anthracite Grey','#4b5057'],
- champagne:['Champagne','#9e8967'],white:['Traffic White','#edece7'],none:['Uncoated','#72777b']};
+ champagne:['Champagne Gold','#9e8967'],white:['Traffic White','#edece7'],none:['Uncoated','#72777b']};
 const gaps=[25,38,50,63], walls=[2.5,3,4], motions=['swing','sliding','combo','folding','folding-sliding'];
 const foldOptions=['1:2','2:1','2:2','1:3','3:1','2:3','3:2','3:3'];
 const topWheels={'1:1':1,'1:2':1,'1:3':2,'1:4':2,'2:2':2,'2:3':2,'3:3':2};
@@ -172,7 +172,7 @@ const path=env.location.pathname.replace(/\.html$/,'').replace(/\/$/,'');
 const foldHint=Object.assign(d.createElement('small'),{className:'ig-fold-hint',id:'ig-fold-hint'});
 field('fold').insertAdjacentElement('afterend',foldHint);
 field('fold').setAttribute('aria-describedby',foldHint.id);
-let unit=val('unit'),colour='black',timer,controller,revision=0,previousWall=val('wall'),lastFoldMode='',savedQuote=null,editing=null;
+let unit=val('unit'),colour='champagne',timer,controller,revision=0,previousWall=val('wall'),lastFoldMode='',savedQuote=null,editing=null;
 const row=([k,v])=>[Object.assign(d.createElement('dt'),{textContent:k}),Object.assign(d.createElement('dd'),{textContent:v})];
 const selected=()=>input(Object.fromEntries(fieldNames.map(n=>[n,val(n)])),colour);
 function offer(p,v,g) {

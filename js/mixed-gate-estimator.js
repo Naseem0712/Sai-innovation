@@ -2,7 +2,7 @@
 ((env)=>{
 'use strict';
 const F=304.8, HEAVY='20261216-heavy', endpoint='https://weos.allukraft.com/api/public/woodenmax/cnc-louver-estimate';
-const ink={black:'#343638',grey:'#606970',white:'#dfded8',uncoated:'#74797c'};
+const ink={black:'#343638',grey:'#606970',champagne:'#9e8967',white:'#dfded8',uncoated:'#74797c'};
 const material='MS hollow-pipe frame and louvers with CNC-cut steel sheet';
 const photoPath=/^\/images\/products\/iron-gates\/(?:cnc-[a-z0-9-]+|double-swing-ms-gate-vertical-bars-geometric-infill)\.webp$/;
 function sectionRows(style){
