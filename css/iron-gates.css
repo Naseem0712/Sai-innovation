@@ -53,3 +53,10 @@
 .wm-iron .ig-photo img{display:block;width:100%;height:auto;max-height:460px;object-fit:contain;border-radius:9px;background:#f3f0e9}
 .wm-iron .ig-hub-groups{display:grid;gap:.6rem}
 @media (max-width:750px){.wm-iron .ig-wrap{width:min(1152px,calc(100% - 22px))}.wm-iron .ig-grid{grid-template-columns:1fr}.wm-iron .ig-drawing{position:relative;top:auto}.wm-iron .ig-photo{grid-template-columns:1fr}.wm-iron .ig-photo img{max-height:390px}.wm-iron .ig-panel,.wm-iron .ig-card{padding:.77rem}}
+
+.wm-iron .ig-swing-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1rem 0 1.4rem}
+.wm-iron .ig-swing-gallery figure{min-width:0;margin:0}
+.wm-iron .ig-swing-gallery img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:contain;background:#f3f0e9;border-radius:9px}
+.wm-iron .ig-swing-gallery h3{margin:.75rem 0 .25rem}
+.wm-iron .ig-swing-gallery p{margin:.25rem 0}
+@media(max-width:540px){.wm-iron .ig-swing-gallery{grid-template-columns:1fr}}

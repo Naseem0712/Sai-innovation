@@ -5,6 +5,36 @@ const fs=require('fs'), path=require('path');
 const {schematic,dimensions}=require('../js/iron-gate-configurator.js');
 const root=path.resolve(__dirname,'..'),origin='https://woodenmax.in',url='/products/iron-gates';
 const photo='/images/products/aluminium-iron-grills-design/vertical-iron-window-grill-design-gate-and-windows.webp';
+const swingGallery=[
+ {
+  "src": "/images/products/iron-gates/double-swing-ms-gate-horizontal-louvers-floral-cnc.webp",
+  "title": "Double swing gate with horizontal louvers",
+  "alt": "Two swing leaves combine horizontal MS louvers with narrow floral CNC-cut sheet panels at the sides.",
+  "w": 800,
+  "h": 993
+ },
+ {
+  "src": "/images/products/iron-gates/double-swing-ms-gate-vertical-bars-geometric-infill.webp",
+  "title": "Double swing gate with vertical bars",
+  "alt": "Open vertical MS bars with a geometric centre motif. This open infill is for visibility, not privacy.",
+  "w": 800,
+  "h": 993
+ },
+ {
+  "src": "/images/products/iron-gates/single-swing-ms-gate-floral-cnc-horizontal-bars.webp",
+  "title": "Single swing gate with floral CNC panel",
+  "alt": "A floral CNC-cut sheet panel beside horizontal bars and diamond mesh.",
+  "w": 800,
+  "h": 993
+ },
+ {
+  "src": "/images/products/iron-gates/single-swing-ms-gate-floral-cnc-mesh-detail.webp",
+  "title": "Single swing gate detail",
+  "alt": "Another reference view of the floral CNC panel, horizontal infill and diamond mesh. The annotations in the reference are not fabrication specifications.",
+  "w": 800,
+  "h": 993
+ }
+];
 const pages=[
  {id:'collapsible-iron-gate',name:'Collapsible Iron Gate',family:'Folding gates',type:'folding_door',infill:'grill',fold:'3:1',size:[10,7],
   presets:[[8,7],[10,7],[12,7]],orient:'vertical',gap:55,
@@ -18,12 +48,12 @@ const pages=[
   choose:'A 2+2 layout reduces the size of each individual swinging leaf but adds hinge joints. The closed elevation shows the leaf divisions; check the parked stack, not just the closed appearance.',
   site:'Record the narrowest opening, both diagonals and the swing zone in front of the jambs. Leave room for the folded pair and the hold-open hardware. Confirm the finished floor before setting bottom clearance.',
   faq:[['What does 2+2 mean on a bi-fold door?','Two hinged leaves fold to the left and two to the right. The remaining clear opening depends on the folding stacks and post arrangement.'],['Will a bi-fold gate save driveway depth?','It can reduce the reach of a single wide swinging leaf. The pairs still move into a swing zone, so mark it on the ground before confirming the layout.'],['What site details are needed for pricing?','Send the clear opening, wall or post details, finished floor level and two photos showing the space where the leaves will park.']]},
- {id:'iron-entrance-door',name:'Iron Entrance Door',family:'Swing and sliding gates',type:'swing_gate',infill:'grill',size:[4,7],
-  presets:[[3,7],[4,7],[5,8]],orient:'vertical',gap:65,photo,
-  intro:'A hinged mild-steel entrance grill door for homes, sheltered passages and pedestrian access. Match the bar pattern and finish to the entry rather than reusing a driveway gate design.',
+ {id:'iron-entrance-door',name:'Iron Entrance Door',family:'Swing and sliding gates',type:'swing_gate',infill:'grill',size:[4,6],
+  presets:[[4,6],[4,7],[5,8]],orient:'vertical',gap:65,photo,swingGallery,
+  intro:'Compare single- and double-leaf iron swing gates in Hyderabad: floral CNC-cut sheet panels, horizontal louvers and open vertical bars. Start with a 4 × 6 ft single leaf or an 8 × 6 ft double-leaf opening.',
   choose:'An open vertical grid keeps the porch visible and ventilated. If access is tight, check the actual movement past the lock, jamb and threshold, especially if an existing timber or glass door opens nearby.',
   site:'Give us the hinge-side and lock-side clearances, jamb photos, finished threshold and preferred opening direction. Site checking is essential where the leaf serves a stair, shared corridor or exit path.',
-  faq:[['Is this intended for cars?','This page is for pedestrian entrances. For vehicular access, compare the sliding or bi-fold options and send the clear driveway opening.'],['Can the steel door go outside an existing entrance door?','Often, but both leaves need independent swing clearance and usable handles. Show both openings and the threshold in your reference photos.'],['Does the grid replace a child-safe barrier?','No. If the door forms part of a required barrier or exit, have the opening and hardware reviewed for that specific use.']]},
+  faq:[['What sizes should I start with for a swing gate?','Start with 4 × 6 ft for a single-leaf gate and 8 × 6 ft overall for a double-leaf gate, width × height. These are planning sizes, not approved driveway clearances or stock dimensions. For vehicle access, check the actual clear opening, posts and swing space.'],['Can the steel door go outside an existing entrance door?','Often, but both leaves need independent swing clearance and usable handles. Show both openings and the threshold in your reference photos.'],['Does the grid replace a child-safe barrier?','No. If the door forms part of a required barrier or exit, have the opening and hardware reviewed for that specific use.']]},
  {id:'sliding-iron-gate',name:'Sliding Iron Gate',family:'Swing and sliding gates',type:'sliding_gate',infill:'louvers',size:[14,6],
   presets:[[12,6],[14,6],[16,7]],orient:'vertical',gap:32,
   intro:'A bottom-rolling steel driveway gate for an opening with usable side run-back. Change the size and infill below to see how the front elevation changes before requesting a measured quote.',
@@ -66,13 +96,13 @@ const groupNames=['Folding gates','Swing and sliding gates','Privacy gates and s
 function head(meta,body) {
  const schema=JSON.stringify(meta.graph).replace(/</g,'\\u003c');
  const photoMeta=meta.photo?'<meta property="og:image" content="'+origin+e(meta.photo)+'"><meta name="twitter:card" content="summary_large_image">':'<meta name="twitter:card" content="summary">';
- return '<!doctype html>\n<html lang="en-IN"><head>\n<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">\n<title>'+e(meta.title)+'</title><meta name="description" content="'+e(meta.desc)+'"><link rel="canonical" href="'+origin+meta.url+'">\n<meta name="robots" content="index,follow,max-image-preview:large"><meta property="og:type" content="website"><meta property="og:title" content="'+e(meta.title)+'"><meta property="og:description" content="'+e(meta.desc)+'"><meta property="og:url" content="'+origin+meta.url+'">'+photoMeta+'\n<link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/site-nav.css?v=20261112cls"><link rel="stylesheet" href="/css/site-footer.css?v=20261211-glass-ui"><link rel="stylesheet" href="'+styles+'">\n<script type="application/ld+json">'+schema+'</script>\n</head><body class="wm-iron">\n<main id="main-content">'+body+'</main>\n<script defer src="/js/nav-tree.js?v=20261216-iron-gates"></script><script defer src="/js/site-nav.js?v=20261216-iron-gates"></script><script defer src="/js/site-footer.js?v=20261211-copy-verified"></script>'+(meta.design?'<script defer src="/js/iron-gate-configurator.js?v=20261216a"></script>':'')+'\n</body></html>\n';
+ return '<!doctype html>\n<html lang="en-IN"><head>\n<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">\n<title>'+e(meta.title)+'</title><meta name="description" content="'+e(meta.desc)+'"><link rel="canonical" href="'+origin+meta.url+'">\n<meta name="robots" content="index,follow,max-image-preview:large"><meta property="og:type" content="website"><meta property="og:title" content="'+e(meta.title)+'"><meta property="og:description" content="'+e(meta.desc)+'"><meta property="og:url" content="'+origin+meta.url+'">'+photoMeta+'\n<link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/site-nav.css?v=20261112cls"><link rel="stylesheet" href="/css/site-footer.css?v=20261211-glass-ui"><link rel="stylesheet" href="'+(meta.gallery?'/css/iron-gates.css?v=20261216-swing':styles)+'">\n<script type="application/ld+json">'+schema+'</script>\n</head><body class="wm-iron">\n<main id="main-content">'+body+'</main>\n<script defer src="/js/nav-tree.js?v=20261216-iron-gates"></script><script defer src="/js/site-nav.js?v=20261216-iron-gates"></script><script defer src="/js/site-footer.js?v=20261211-copy-verified"></script>'+(meta.design?'<script defer src="/js/iron-gate-configurator.js?v=20261216a"></script>':'')+'\n</body></html>\n';
 }
 function graph(p,name,desc,faq) {
- const canonical=origin+pathOf(p), parts=[['Home','/'],['Iron Gates & Privacy Screens',url], ...(p?[[p.name,pathOf(p)]]:[])];
+ const canonical=origin+pathOf(p), primary=p?.swingGallery?.[0]||(p?.photo?{src:p.photo,w:800,h:1312}:null), parts=[['Home','/'],['Iron Gates & Privacy Screens',url], ...(p?[[p.name,pathOf(p)]]:[])];
  return {'@context':'https://schema.org','@graph':[
    {'@type':p?'WebPage':'CollectionPage','@id':canonical+'#page',url:canonical,name,description:desc,inLanguage:'en-IN',
-    breadcrumb:{'@id':canonical+'#breadcrumb'},...(p?.photo?{primaryImageOfPage:{'@type':'ImageObject',url:origin+p.photo,width:800,height:1312}}:{})},
+    breadcrumb:{'@id':canonical+'#breadcrumb'},...(primary?{primaryImageOfPage:{'@type':'ImageObject',url:origin+primary.src,width:primary.w,height:primary.h}}:{})},
    {'@type':'BreadcrumbList','@id':canonical+'#breadcrumb',itemListElement:parts.map(([label,href],i)=>({'@type':'ListItem',position:i+1,name:label,item:origin+href}))},
    ...(faq?.length?[{'@type':'FAQPage','@id':canonical+'#faq',mainEntity:faq.map(([q,a])=>({'@type':'Question',name:q,acceptedAnswer:{'@type':'Answer',text:a}}))}]:[]),
    ...(!p?[{'@type':'ItemList','@id':canonical+'#designs',itemListElement:pages.map((pg,i)=>({'@type':'ListItem',position:i+1,name:pg.name,url:origin+pathOf(pg)}))}]:[])
@@ -111,12 +141,16 @@ function config(p) {
  '<p class="ig-small">Price on project quote. No online payment for this configuration.</p></div></div>';
 }
 function product(p) {
- const title=p.name+' in Hyderabad | Size & Finish Preview | WoodenMax';
- const desc=p.intro.split(/(?<=[.!?])\s/)[0]+' Preview your size and finish online.';
- const hero='<header class="ig-hero"><div class="ig-wrap">'+crumbs(p)+'<p class="ig-kicker">'+e(p.family)+' · Hyderabad</p><h1>'+e(p.name)+'</h1><p class="ig-lead">'+e(p.intro)+'</p><ul class="ig-pills"><li>Made to measure</li><li>MS hollow frame</li><li>Site-specific quote</li></ul><div class="ig-actions"><a class="ig-action ig-primary" href="#gate-configurator">Configure your opening</a><a class="ig-action" href="'+url+'">Compare designs</a></div></div></header>';
+ const title=p.swingGallery?'Iron Swing Gate Designs in Hyderabad | CNC & Louvers | WoodenMax':p.name+' in Hyderabad | Size & Finish Preview | WoodenMax';
+ const desc=p.swingGallery?'Compare single and double iron swing gates in Hyderabad: floral CNC, horizontal louvers and vertical bars. Explore 4 × 6 ft and 8 × 6 ft planning sizes.':p.intro.split(/(?<=[.!?])\s/)[0]+' Preview your size and finish online.';
+ const hero='<header class="ig-hero"><div class="ig-wrap">'+crumbs(p)+'<p class="ig-kicker">'+e(p.family)+' · Hyderabad</p><h1>'+e(p.swingGallery?'Iron Swing Gates: Single & Double Leaf':p.name)+'</h1><p class="ig-lead">'+e(p.intro)+'</p><ul class="ig-pills"><li>Made to measure</li><li>MS hollow frame</li><li>Site-specific quote</li></ul><div class="ig-actions"><a class="ig-action ig-primary" href="#gate-configurator">Configure your opening</a><a class="ig-action" href="'+url+'">Compare designs</a></div></div></header>';
  const photoHTML=p.photo?panel('Entry grill reference','<figure class="ig-panel ig-photo"><img loading="lazy" decoding="async" width="800" height="1312" src="'+p.photo+'" alt="White vertical-bar entrance grill door with a matching fixed side panel"><figcaption>Reference photo: an open-bar pedestrian door with a fixed side panel. The photographed layout is not the configuration priced or previewed on this page.</figcaption></figure>'):'';
+ const swingHTML=p.swingGallery?panel('Single and double swing gate designs',
+   '<p>Design references, not installation photos or workshop drawings. Choose a pattern, then confirm the leaf count, clear opening and hardware in your quote.</p>'+
+   '<div class="ig-swing-gallery">'+p.swingGallery.map(g=>'<figure class="ig-panel"><a href="'+e(g.src)+'" aria-label="'+e('Enlarge: '+g.title)+'"><img src="'+e(g.src)+'" width="'+g.w+'" height="'+g.h+'" loading="lazy" decoding="async" alt="'+e(g.alt)+'"></a><figcaption><h3>'+e(g.title)+'</h3><p>'+e(g.alt)+'</p></figcaption></figure>').join('')+'</div>'+
+   '<h3>Materials and planning sizes</h3><p>MS hollow-pipe frames can carry CNC-cut mild-steel sheet, horizontal louvers, vertical bars or mixed infill depending on the design. Start at <strong>4 × 6 ft</strong> for one leaf or <strong>8 × 6 ft overall</strong> for two leaves. For two leaves, include centre closing and jamb clearances before sizing the individual leaves.</p><p>The interactive drawing below shows a simple single-leaf concept for comparing size and finish. It does not reproduce the CNC artwork or simulate the double-leaf movement.</p>','swing-gate-designs'):'';
  const related=pages.filter(x=>x!==p&&x.family===p.family).slice(0,3);
- return head({title,desc,url:pathOf(p),photo:p.photo,graph:graph(p,p.name,desc,p.faq),design:true},hero+
+ return head({title,desc,url:pathOf(p),photo:p.swingGallery?.[0].src||p.photo,gallery:!!p.swingGallery,graph:graph(p,p.name,desc,p.faq),design:true},hero+swingHTML+
    panel('Design preview and size calculator',config(p),'gate-configurator')+
    panel('Where this design makes sense','<p>'+e(p.choose)+'</p>'+photoHTML.replace(/^$/,'')+'<h3>Materials and finish</h3><p>'+e(material)+'</p><p>Choose powder coating or supply uncoated where suitable. For exterior mild steel, agree the corrosion-protection plan before choosing an uncoated finish.</p>')+
    panel('Site measurements and safe installation','<p>'+e(p.site)+'</p><ul class="ig-checklist"><li>Send the clear width, height, city and photos of the opening and nearby obstructions.</li><li>Do not fabricate or install from the preview alone. Ask a qualified installer to verify the supporting structure and safe clearances.</li><li>Confirm supply or installation scope, finish, transport and site works in the written quote.</li></ul><p class="ig-small">'+e(disclaimer)+'</p>')+
@@ -135,7 +169,7 @@ function hub() {
  const hero='<header class="ig-hero"><div class="ig-wrap">'+crumbs()+'<p class="ig-kicker">Custom metalwork · Hyderabad</p><h1>Iron Gates &amp; Privacy Screens</h1><p class="ig-lead">Choose the movement first, then the infill. Compare folding, sliding and swing gates for your entrance, or choose a fixed screen to soften the view across a terrace or courtyard.</p><ul class="ig-pills"><li>APL Apollo / Tata MS hollow sections</li><li>SS hardware where used</li><li>Live size &amp; finish previews</li></ul><div class="ig-actions"><a class="ig-action ig-primary" href="#compare-iron-designs">Compare designs</a><a class="ig-action" href="/contact">Request a quote</a></div></div></header>';
  return head({title:'Iron Gates & Privacy Screens in Hyderabad | WoodenMax',desc,url,graph:graph(null,hubName,desc,hubFaq)},hero+
  panel('Compare iron gate and privacy screen designs','<div class="ig-hub-groups">'+groupNames.map(g=>'<div><h3>'+g+'</h3>'+cards(pages.filter(p=>p.family===g))+'</div>').join('')+'</div>','compare-iron-designs')+
- panel('Plan your opening before pricing','<p>'+e(material)+'</p><p>If the opening is mainly for vehicles, photograph the side run-back and driveway slope. For pedestrians, show the walking route and threshold. For privacy panels, show the sightline you want to block and any required ventilation.</p><p>Share your rough dimensions and design choice first. Once the budget and scope are agreed, we check site measurements and finish samples before manufacture. Where safety or structural support is involved, ask for a qualified site assessment.</p>')+
+ panel('Plan your opening before pricing','<p><a href="'+url+'/iron-entrance-door#swing-gate-designs">See single and double iron swing gate designs with CNC panels, louvers and geometric bars</a>.</p><p>'+e(material)+'</p><p>If the opening is mainly for vehicles, photograph the side run-back and driveway slope. For pedestrians, show the walking route and threshold. For privacy panels, show the sightline you want to block and any required ventilation.</p><p>Share your rough dimensions and design choice first. Once the budget and scope are agreed, we check site measurements and finish samples before manufacture. Where safety or structural support is involved, ask for a qualified site assessment.</p>')+
  panel('Frequently asked questions',faqHTML(hubFaq),'faq')+
  panel('Related product ranges','<div class="ig-actions"><a class="ig-action" href="/products/grills">Window security grills</a><a class="ig-action" href="/products/metal-louvers">Façade louvers</a><a class="ig-action" href="/products/glass-railing">Glass railings</a></div>'));
 }
