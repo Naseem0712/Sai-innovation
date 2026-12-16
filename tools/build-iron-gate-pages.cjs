@@ -104,13 +104,14 @@ function head(meta,body) {
  return '<!doctype html>\n<html lang="en-IN"><head>\n<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">\n<title>'+e(meta.title)+'</title><meta name="description" content="'+e(meta.desc)+'"><link rel="canonical" href="'+origin+meta.url+'">\n<meta name="robots" content="index,follow,max-image-preview:large"><meta property="og:type" content="website"><meta property="og:title" content="'+e(meta.title)+'"><meta property="og:description" content="'+e(meta.desc)+'"><meta property="og:url" content="'+origin+meta.url+'">'+photoMeta+'\n<link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="/css/site-nav.css?v=20261112cls"><link rel="stylesheet" href="/css/site-footer.css?v=20261211-glass-ui"><link rel="stylesheet" href="'+(meta.hinges?'/css/iron-gates.css?v=20261216-hinges':meta.mixed?'/css/iron-gates.css?v=20261216-mixed':meta.gallery?'/css/iron-gates.css?v=20261216-split2':styles)+'">\n<script type="application/ld+json">'+schema+'</script>\n</head><body class="wm-iron">\n<main id="main-content">'+body+'</main>\n<script defer src="/js/nav-tree.js?v=20261216-iron-gates"></script><script defer src="/js/site-nav.js?v=20261216-iron-gates"></script><script defer src="/js/site-footer.js?v=20261211-copy-verified"></script>'+(meta.mixed?'<script defer src="/js/mixed-gate-estimator.js?v=20261216b"></script>':meta.gallery?'<script defer src="/js/swing-gate-estimator.js?v=20261216-split2"></script>':meta.design?'<script defer src="/js/iron-gate-configurator.js?v=20261216a"></script>':'')+(meta.hinges?'<script defer src="/js/iron-gate-hinge-options.js?v=20261216a"></script>':'')+'\n</body></html>\n';
 }
 function graph(p,name,desc,faq) {
+ // These are custom quote pages, not fixed-price Product offers.
  const canonical=origin+pathOf(p), primary=p?.swingGallery?.[0]||(p?.photo?{src:p.photo,w:800,h:1312}:null), parts=[['Home','/'],['Iron Gates & Privacy Screens',url], ...(p?[[p.name,pathOf(p)]]:[])];
+ const designs={'@type':'ItemList',numberOfItems:pages.length,itemListElement:pages.map((pg,i)=>({'@type':'ListItem',position:i+1,name:pg.name,url:origin+pathOf(pg)}))};
  return {'@context':'https://schema.org','@graph':[
-   {'@type':p?'WebPage':'CollectionPage','@id':canonical+'#page',url:canonical,name,description:desc,inLanguage:'en-IN',
-    breadcrumb:{'@id':canonical+'#breadcrumb'},...(primary?{primaryImageOfPage:{'@type':'ImageObject',url:origin+primary.src,width:primary.w,height:primary.h}}:{})},
-   {'@type':'BreadcrumbList','@id':canonical+'#breadcrumb',itemListElement:parts.map(([label,href],i)=>({'@type':'ListItem',position:i+1,name:label,item:origin+href}))},
-   ...(faq?.length?[{'@type':'FAQPage','@id':canonical+'#faq',mainEntity:faq.map(([q,a])=>({'@type':'Question',name:q,acceptedAnswer:{'@type':'Answer',text:a}}))}]:[]),
-   ...(!p?[{'@type':'ItemList','@id':canonical+'#designs',itemListElement:pages.map((pg,i)=>({'@type':'ListItem',position:i+1,name:pg.name,url:origin+pathOf(pg)}))}]:[])
+   {'@type':p?'WebPage':'CollectionPage',url:canonical,name,description:desc,inLanguage:'en-IN',
+    ...(p?{}:{mainEntity:designs}),...(primary?{primaryImageOfPage:{'@type':'ImageObject',url:origin+primary.src,width:primary.w,height:primary.h}}:{})},
+   {'@type':'BreadcrumbList',itemListElement:parts.map(([label,href],i)=>({'@type':'ListItem',position:i+1,name:label,item:origin+href}))},
+   ...(faq?.length?[{'@type':'FAQPage',mainEntity:faq.map(([q,a])=>({'@type':'Question',name:q,acceptedAnswer:{'@type':'Answer',text:a}}))}]:[])
  ]};
 }
 function crumbs(p) {
