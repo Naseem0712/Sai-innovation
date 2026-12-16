@@ -468,6 +468,75 @@
 /return-policy.html/ /return-policy 301
 # END AUTO: .html → clean URL
 
+# Exact obsolete links seen in Search Console, before the old broad fallback.
+# These known URLs go straight to their current canonical destination.
+/city/about/about/products/aluminium-windows/blog/pergola-design-ideas-india /blog/pergola-design-ideas-india 301
+/city/about/about/products/aluminium-windows/blog/window-maintenance-tips /blog/window-maintenance-tips 301
+/city/about/about/products/blog/complete-woodenmax-products-guide /blog/complete-woodenmax-products-guide 301
+/city/about/about/products/blog/energy-efficient-windows-guide /blog/energy-efficient-windows-guide 301
+/city/about/about/products/city/bangalore /city/bangalore 301
+/city/about/about/products/city/delhi /city/delhi 301
+/city/about/about/products/city/hyderabad /city/hyderabad 301
+/city/about/about/products/city/lucknow /city/lucknow 301
+/city/about/about/products/city/mumbai /city/mumbai 301
+/city/about/about/products/mirror-profiles/blog/aluminium-sliding-glass-door-complete-guide /blog/aluminium-sliding-glass-door-complete-guide 301
+/city/city/blog/about /about 301
+/city/city/blog/about/founder-story-woodenmax /about/founder-story-woodenmax 301
+/city/city/blog/aluminium-window-price-calculator /aluminium-window-price-calculator 301
+/city/city/blog/blog /blog 301
+/city/city/blog/contact /contact 301
+/city/city/blog/products/aluminium-windows /products/aluminium-windows 301
+/city/city/blog/products/aluminium-windows/aluminium-system-window-brands-india /products/aluminium-windows/aluminium-system-window-brands-india 301
+/city/city/blog/products/aluminium-windows/aluminium-system-window-price /products/aluminium-windows/aluminium-system-window-price 301
+/city/city/blog/products/aluminium-windows/aluminium-window-price-hyderabad /products/aluminium-windows/aluminium-window-price-hyderabad 301
+/city/city/blog/products/aluminium-windows/aluminium-window-price-per-sqft /products/aluminium-windows/aluminium-window-price-per-sqft 301
+/city/city/blog/products/aluminium-windows/system-sliding-window-price /products/aluminium-windows/system-sliding-window-price 301
+/city/city/blog/products/aluminium-windows/system-window-glass-options /products/aluminium-windows/system-window-glass-options 301
+/city/city/blog/products/aluminium-windows/system-window-installation /products/aluminium-windows/system-window-installation 301
+/city/city/blog/products/aluminium-windows/system-window-vs-normal-window /products/aluminium-windows/system-window-vs-normal-window 301
+/city/city/blog/products/aluminium-windows/what-is-aluminium-system-window /products/aluminium-windows/what-is-aluminium-system-window 301
+/city/city/blog/products/elevation-cladding/hpl-acp-elevation-cladding /products/elevation-cladding/hpl-acp-elevation-cladding 301
+/city/city/blog/products/elevation-cladding/hpl-exterior-cladding /products/elevation-cladding/hpl-exterior-cladding 301
+/city/city/blog/products/glass-elevation /products/glass-elevation 301
+/city/city/blog/products/glass-railing/staircase-glass-railing /products/glass-railing/staircase-glass-railing 301
+/city/city/blog/products/metal-louvers /products/metal-louvers 301
+/city/city/blog/products/metal-louvers/wooden-finish-aluminium-louvers /products/metal-louvers/wooden-finish-aluminium-louvers 301
+/city/city/blog/products/mirror-profiles/ /products/mirror-profiles/ 301
+/city/city/blog/products/mirror-profiles/aluminium-mirror-frame-designs /products/mirror-profiles/aluminium-mirror-frame-designs 301
+/city/city/blog/products/mirror-profiles/led-bathroom-mirror-profile /products/mirror-profiles/led-bathroom-mirror-profile 301
+/city/city/blog/products/mirror-profiles/led-mirror-profile-delhi /products/mirror-profiles/led-mirror-profile-delhi 301
+/city/city/blog/products/mirror-profiles/led-mirror-profile-hyderabad /products/mirror-profiles/led-mirror-profile-hyderabad 301
+/city/city/blog/products/mirror-profiles/led-mirror-profile-price /products/mirror-profiles/led-mirror-profile-price 301
+/city/city/blog/products/mirror-profiles/round-mirror-profile /products/mirror-profiles/round-mirror-profile 301
+/city/city/blog/products/mirror-profiles/wardrobe-mirror-profile /products/mirror-profiles/wardrobe-mirror-profile 301
+/city/city/blog/products/pergola/aluminium-pergola-glass-roof-price-india /products/pergola/aluminium-pergola-glass-roof-price-india 301
+/city/city/blog/products/shower-partitions /products/shower-partitions 301
+/city/city/blog/products/telescope-windows /products/telescope-windows 301
+/city/city/city/bangalore /city/bangalore 301
+/city/city/products/mirror-profiles/aluminium-window-price-calculator /aluminium-window-price-calculator 301
+/products/products/aluminium-window-price-calculator /aluminium-window-price-calculator 301
+/products/products/aluminium-windows/catalog /catalog 301
+/products/products/blog /blog 301
+/products/products/blog/complete-woodenmax-products-guide /blog/complete-woodenmax-products-guide 301
+/products/products/blog/sliding-window-vs-folding-door-comparison /blog/sliding-window-vs-folding-door-comparison 301
+/products/products/blog/window-maintenance-tips /blog/window-maintenance-tips 301
+/products/products/catalog /catalog 301
+/products/products/city/delhi /city/delhi 301
+/products/products/city/hyderabad /city/hyderabad 301
+/products/products/city/mumbai /city/mumbai 301
+/products/products/city/pune /city/pune 301
+/products/products/products/aluminium-windows /products/aluminium-windows 301
+/products/products/products/elevation-cladding /products/elevation-cladding 301
+/products/products/products/folding-systems /products/folding-systems 301
+/products/products/products/glass-elevation /products/glass-elevation 301
+/products/products/products/glass-railing /products/glass-railing 301
+/products/products/products/grills /products/grills 301
+/products/products/products/metal-louvers /products/metal-louvers 301
+/products/products/products/mirror-profiles/ /products/mirror-profiles/ 301
+/products/products/products/pergola /products/pergola 301
+/products/products/products/shower-partitions /products/shower-partitions 301
+/products/products/products/telescope-windows /products/telescope-windows 301
+
 # GSC junk URL cleanup (relative-link crawl pollution + wrong slugs)
 /products/products/aluminium-windows/city/* /city/:splat 301
 /products/products/* /products/:splat 301

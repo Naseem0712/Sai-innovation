@@ -223,6 +223,8 @@
       '#wmLocPriceBadge .wmlpb-x{margin-left:6px;background:transparent;color:#94A3B8;border:0;' +
       'cursor:pointer;font:600 16px/1 sans-serif;align-self:flex-start;padding:2px 6px}' +
       '#wmLocPriceBadge .wmlpb-x:hover{color:#fff}' +
+      '#wmLocPriceBadge .wmlpb-india{border:0;padding:0;background:transparent;color:#93c5fd;font:inherit;text-decoration:underline;cursor:pointer}' +
+      '#wmLocPriceBadge .wmlpb-india:focus-visible{outline:2px solid currentColor;outline-offset:2px}' +
       '#wmLocPriceBadge b{color:#FBBF24}' +
       '@media(max-width:520px){#wmLocPriceBadge{left:8px;right:8px;bottom:84px;max-width:none}}';
     var style = document.createElement('style');
@@ -239,9 +241,16 @@
       '<div>' +
         'Showing prices localised for <b>' + cc + '</b> in <b>' + cur + '</b>.<br>' +
         '<span style="color:#94A3B8">Indian base × live FX × ' + mult + '× local-market factor. ' +
-        '<a href="?wmPricingCountry=IN" style="color:#60A5FA">View India base</a></span>' +
+        '<button class="wmlpb-india" type="button">View India base</button></span>' +
       '</div>' +
       '<button class="wmlpb-x" type="button" aria-label="Dismiss localised pricing notice">&times;</button>';
+
+    bar.querySelector('.wmlpb-india').addEventListener('click', function () {
+      // Use the existing India price reload. A UI action is not a crawlable link.
+      var url = new URL(location.href);
+      url.searchParams.set('wmPricingCountry', 'IN');
+      location.assign(url.href);
+    });
 
     bar.querySelector('.wmlpb-x').addEventListener('click', function () {
       bar.remove();
