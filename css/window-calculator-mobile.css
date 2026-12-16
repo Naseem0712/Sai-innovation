@@ -177,3 +177,37 @@
 .wm-fast-window-example { margin:.6rem 0; text-align:center; color:#4e5b59; }
 .wm-fast-window-example img { display:block; max-width:100%; width:100%; height:clamp(7rem,30vw,14rem); object-fit:contain; }
 .wm-fast-window-example figcaption { font-size:.77rem; }
+
+/* Keep the drawing full-width above the amount and preserve all CAD dimensions. */
+@media (max-width:767px) {
+  [data-wm-mobile-calculator] .wm-mobile-calc-preview {
+    --wm-preview-edge:5mm;
+    grid-template-columns:minmax(0,1fr);
+  }
+  [data-wm-mobile-calculator] .wm-mobile-calc-preview > :is(.wm-track-drawing,[data-four-track-layout],.minimul-preview) {
+    box-sizing:border-box;
+    width:calc(100vw - 2 * var(--wm-preview-edge));
+    max-width:none;
+    margin-inline:calc(50% - 50vw + var(--wm-preview-edge));
+    padding-inline:0;
+  }
+  [data-wm-mobile-calculator] .wm-mobile-calc-preview img:not([hidden]):not([data-four-track-layout]),
+  [data-wm-mobile-calculator] .wm-mobile-calc-preview .minimul-preview img:not([hidden]) {
+    display:block;
+    width:100%;
+    height:auto;
+    max-height:none;
+    aspect-ratio:auto;
+    object-fit:contain;
+  }
+  [data-wm-mobile-calculator] .wm-mobile-calc-preview > img[data-four-track-layout]:not([hidden]) {
+    display:block;
+    width:calc(100vw - 2 * var(--wm-preview-edge));
+    max-width:none;
+    margin-inline:calc(50% - 50vw + var(--wm-preview-edge));
+    height:auto;
+    max-height:none;
+    aspect-ratio:auto;
+    object-fit:contain;
+  }
+}

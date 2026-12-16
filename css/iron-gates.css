@@ -76,3 +76,27 @@
 .wm-iron .ig-hinge-sketches svg{display:block;width:100%;max-width:152px;height:auto;margin:.24rem 0}
 .wm-iron .ig-hinge-sketches figcaption{font-size:.8rem;line-height:1.4}
 .wm-iron .ig-hinge-sketches figcaption span{display:block;margin:.25rem 0;color:#48505a}
+
+/* Give calculator drawings the phone width, without resizing the fields or
+   fixing a ratio that adds blank space around short or tall designs. */
+@media (max-width:750px) {
+  .wm-iron .ig-grid:has(> .ig-drawing) { grid-template-columns:minmax(0,1fr); }
+  .wm-iron .ig-grid > .ig-drawing {
+    --wm-preview-edge:5mm;
+    box-sizing:border-box;
+    width:calc(100vw - 2 * var(--wm-preview-edge));
+    max-width:none;
+    margin-inline:calc(50% - 50vw + var(--wm-preview-edge));
+    padding-inline:0;
+    border-inline:0;
+  }
+  .wm-iron .ig-drawing > img:is([data-ig-preview],[data-mixed-drawing],[data-swing-drawing]) {
+    display:block;
+    width:100%;
+    height:auto;
+    max-height:none;
+    aspect-ratio:auto;
+    object-fit:contain;
+  }
+  .wm-iron .ig-drawing > figcaption { padding-inline:.75rem; }
+}
