@@ -1,7 +1,7 @@
 /* The local drawing keeps controls responsive. Estimate amounts come only from WEOS. */
 ((env)=>{
 'use strict';
-const F=304.8;
+const F=304.8, HEAVY='20261216-heavy';
 const endpoint='https://weos.allukraft.com/api/public/woodenmax/louver-gate-estimate';
 const palette={black:['Matt Black','#282a2d'],anthracite:['Anthracite Grey','#4b5057'],
  champagne:['Champagne','#9e8967'],white:['Traffic White','#edece7'],none:['Uncoated','#72777b']};
@@ -14,16 +14,18 @@ const fmt=x=>number.format(x);
 function input(raw,colour) {
  const mm=x=>Math.round(Number(x)*(raw.unit==='mm'?1:F));
  const widthMm=mm(raw.width),heightMm=mm(raw.height);
- if(!(widthMm>=900&&widthMm<=6500&&heightMm>=900&&heightMm<=3200))return null;
- const {movement,orientation,pattern,installationRegion}=raw,clearGapMm=+raw.gap,outerWallMm=movement==='folding-sliding'?3:+raw.wall;
+ const {movement,orientation,pattern,installationRegion}=raw;
+ const maxWidth=movement==='swing'?3048:['sliding','combo'].includes(movement)?20000:6500;
+ if(!(widthMm>=900&&widthMm<=maxWidth&&heightMm>=900&&heightMm<=3200))return null;
+ const clearGapMm=+raw.gap,outerWallMm=movement==='folding-sliding'?3:+raw.wall;
  if(!motions.includes(movement)||!['vertical','horizontal'].includes(orientation)||
  !['uniform','mixed'].includes(pattern)||!gaps.includes(clearGapMm)||!walls.includes(outerWallMm)||
  !['none','hyderabad','telangana','outside'].includes(installationRegion))return null;
  const handle=raw.handle||'standard';
  if(!['standard','full-height'].includes(handle))return null;
- const p={widthMm,heightMm,movement,orientation,pattern,clearGapMm,outerWallMm,coated:colour!=='none',installationRegion,handle};
+ const p={widthMm,heightMm,movement,orientation,pattern,clearGapMm,outerWallMm,coated:colour!=='none',installationRegion,handle,hardwarePolicy:HEAVY};
  if(movement==='combo'){
-  const s=mm(raw.slidingWidth);if(!(s>=900&&widthMm-s>=750))return null;
+  const s=mm(raw.slidingWidth);if(!(s>=900&&widthMm-s>=750&&widthMm-s<=1524))return null;
   p.slidingWidthMm=s;
  }
  if(movement==='folding'||movement==='folding-sliding'){
@@ -46,7 +48,7 @@ function draftGeometry(p) {
   const heightMm=p.heightMm,innerWidthMm=widthMm-2*outerFaceMm,innerHeightMm=heightMm-2*outerFaceMm;
   const span=horiz?innerHeightMm:innerWidthMm,lengthMm=horiz?innerWidthMm:innerHeightMm;
   let used=0,bars=[];
-  for(let i=0;i<260;i++){
+  for(let i=0;i<500;i++){
    const [faceMm,depthMm,wallMm]=types[i%types.length],offsetMm=used+(bars.length?p.clearGapMm:0);
    if(offsetMm+faceMm>span+1e-6)break;
    bars.push({offsetMm,faceMm,depthMm,wallMm,lengthMm});
@@ -108,7 +110,8 @@ function elevation(p,g,colour,mobile=false,specified){
 function accepts(v,p) {
  return Object.keys(p).every(k=>v[k]===p[k]) &&
   Array.isArray(v.geometry?.leaves) && v.geometry.leaves.length>=1&&v.geometry.leaves.length<=6 &&
-  [v.gateWeightKg,v.gateAmount,v.coatingAmount,v.hingesAmount,v.wheelsAmount,v.handleHeightMm,v.handleWeightKg,v.handleWeightPerLeafKg].every(n=>Number.isFinite(n)&&n>=0) &&
+  [v.gateWeightKg,v.gateAmount,v.coatingAmount,v.hingesAmount,v.handleHeightMm,v.handleWeightKg,v.handleWeightPerLeafKg].every(n=>Number.isFinite(n)&&n>=0) &&
+  (Number.isFinite(v.wheelsAmount)&&v.wheelsAmount>=0||v.wheelsAmount===null&&v.extraWheelSetCount>0) &&
   (Number.isFinite(v.supplyTotal)||v.supplyTotal===null) &&
   (p.movement!=='folding-sliding'||(v.geometry.outerFaceMm===50&&
     v.wheelCount===topWheels[p.foldingLeft+':'+p.foldingRight]&&v.towerBoltCount===p.foldingLeft+p.foldingRight&&
@@ -137,7 +140,7 @@ function offer(p,v,g) {
     ...(p.handle==='standard'&&Number.isFinite(v.handleCentreFromBottomMm)?[['Handle centre from bottom',fmt(v.handleCentreFromBottomMm)+' mm']]:[]),
     ['Gate fabrication',money.format(v.gateAmount)]);
    if(p.coated)details.push(['Powder coating',money.format(v.coatingAmount)]);
-   if(v.hingesAmount>0)details.push(['SS hinges',money.format(v.hingesAmount)]);
+   if(v.hingesAmount>0)details.push(['SS hinges'+(Number.isInteger(v.hingeCount)&&v.hingeCount>0?' · '+v.hingeCount+' pcs':''),money.format(v.hingesAmount)]);
    if(p.movement==='folding-sliding'){
     details.push(['Top C-track',money.format(v.topTrackAmount)],
      ['Track length',fmt(v.topTrackLengthMm/F)+' ft installed · '+fmt(v.topTrackBillableLengthFt)+' ft billed (10 ft stock)'],
@@ -145,7 +148,10 @@ function offer(p,v,g) {
      ['18-inch aluminium tower bolts · '+v.towerBoltCount+' pc',money.format(v.towerBoltAmount)]);
    }
    if(p.movement==='sliding'||p.movement==='combo'){
-    details.push(['SS wheel sets',money.format(v.wheelsAmount)],['Track + SS304 rail',Number.isFinite(v.trackRailAmount)?money.format(v.trackRailAmount):'Pending confirmation']);
+    if(Number.isInteger(v.heavyWheelSetCount))details.push(['4×4 wheel sets · '+v.heavyWheelSetCount+' set(s)',money.format(v.heavyWheelsAmount)]);
+    else if(Number.isFinite(v.wheelsAmount))details.push(['SS wheel sets',money.format(v.wheelsAmount)]);
+    if(v.extraWheelSetCount>0)details.push(['2×2 wheel sets · '+v.extraWheelSetCount+' set(s)',Number.isFinite(v.extraWheelsAmount)?money.format(v.extraWheelsAmount):'Price to be confirmed']);
+    details.push(['Track + SS304 rail',Number.isFinite(v.trackRailAmount)?money.format(v.trackRailAmount):'Pending confirmation']);
    }
    details.push(['Supply subtotal before GST',Number.isFinite(v.supplyTotal)?money.format(v.supplyTotal):'Pending']);
    details.push([p.movement==='folding-sliding'?'Installation · '+g.leaves.length+' leaves':'Installation (extra)',Number.isFinite(v.installationAmount)?money.format(v.installationAmount):'Supply only']);
@@ -177,7 +183,10 @@ function syncFields(){
 function render(){
  clearTimeout(timer);controller?.abort();const current=++revision;syncFields();
  const p=selected();
- if(!p){facts.replaceChildren();quote.removeAttribute('href');info.textContent='Enter width 900–6,500 mm and height 900–3,200 mm. Combined gates need at least 900 mm of sliding width and 750 mm of swing width.';return;}
+ if(!p){facts.replaceChildren();quote.removeAttribute('href');const mode=val('movement');info.textContent=
+  mode==='swing'?'Each swing leaf may be up to 5 ft wide (10 ft overall for a double swing). Height 900–3,200 mm.':
+  mode==='combo'?'Allow 750–1,524 mm for the swing leaf and at least 900 mm for the sliding leaf. Overall width up to 20,000 mm.':
+  mode==='sliding'?'Enter sliding width 900–20,000 mm and height 900–3,200 mm.':'Enter folding width 900–6,500 mm and height 900–3,200 mm.';return;}
  const draft=draftGeometry(p);
  if(draft.leaves.some(l=>!l.bars.length)){facts.replaceChildren();quote.removeAttribute('href');info.textContent='At this size the selected leaves cannot fit the chosen infill. Use fewer leaves or a larger opening.';return;}
  offer(p,null,draft);info.textContent='Calculating the budget estimate…';
@@ -188,7 +197,8 @@ function render(){
    if(!r.ok)throw Error('estimate');const v=await r.json();if(current!==revision)return;if(!accepts(v,p))throw Error('response');
    offer(p,v,v.geometry);
    const basisNote=v.sectionWeightBasis==='catalogue-and-nominal'?' Catalogue frame weights and estimated infill weights used.':v.sectionWeightBasis==='nominal'?' Steel weight is nominal; verify the supplier profile weights before fabrication.':'';
-   info.textContent='Budget estimate. GST, locks and customer-arranged civil work are extra.'+basisNote+
+   info.textContent=(v.extraWheelSetCount>0&&v.extraWheelsAmount===null?'Total pending: the 2×2 wheel-set price must be confirmed. ':'')+
+     'Budget estimate. GST, locks and customer-arranged civil work are extra.'+basisNote+
      (p.movement==='folding'?' Folding guides, stops and any special fittings are not included; confirm them in the measured quote.':
       p.movement==='folding-sliding'?' Top C-track, wheels and tower bolts are included. Final wheel positions and special guides or stops are confirmed on site.':
       ' Final fit and hardware are confirmed on site.');
@@ -199,8 +209,8 @@ function render(){
 function pickDefaults(){
  if(val('movement')!=='combo')return;
  const k=unit==='mm'?1:F,w=Number(val('width'))*k,s=Number(val('slidingWidth'))*k;
- if(w>=1650&&(!(s>=900)||w-s<750)){
-  const target=Math.min(w-750,Math.max(900,w*.66));
+ if(w>=1650&&(!(s>=900)||w-s<750||w-s>1524)){
+  const target=Math.min(w-750,Math.max(900,w-1500,w*.66));
   field('slidingWidth').value=unit==='mm'?Math.round(target):+(target/F).toFixed(3);
  }
 }

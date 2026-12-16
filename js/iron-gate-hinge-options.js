@@ -46,7 +46,7 @@ const wheels=doc.createElement('details');wheels.className='ig-hinge-options';
 wheels.innerHTML='<summary>Sliding wheels &amp; rail</summary><div class="ig-forms">'+
  '<label>Bottom wheel type<select data-wheel-choice><option value="rocker">Rocker-style tandem wheel set</option><option value="bracket">Bracket-mounted tandem wheel set</option></select></label></div>'+
  '<div class="ig-hinge-sketches"><figure data-wheel-card></figure></div>'+
- '<p class="ig-small">The two bottom sets support the sliding leaf; the upper guide does not carry its weight. Your choice goes with the quote request, without changing the standard wheel allowance.</p>';
+ '<p class="ig-small">The bottom wheel sets support the sliding leaf; required quantity depends on the estimated moving leaf weight. The upper guide does not carry its weight. Your choice goes with the quote request, without changing the standard wheel allowance.</p>';
 form.after(hinges,wheels);
 const H=hinges.querySelector('[data-hinge-choice]'), F=hinges.querySelector('[data-fixing-choice]'), W=wheels.querySelector('[data-wheel-choice]');
 function updateQuote(){

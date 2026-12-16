@@ -32,9 +32,9 @@ test('renders weight and amount breakdown based on returned quote only',async()=
  const nodes={'form':form,'[data-swing-drawing]':pics,'[data-swing-output]':terms,'[data-swing-status]':status,'[data-swing-quote]':quote};
  const doc={querySelector:()=>({querySelector:k=>nodes[k]}),querySelectorAll:()=>[],createElement:()=>({})};
  const win={document:doc};
- vm.runInNewContext(read('js/swing-gate-estimator.js'),{window:win,Intl,AbortController,clearTimeout(){},setTimeout(cb,ms){if(ms===180)next=cb},async fetch(url,opts){body=JSON.parse(opts.body);assert.match(url,/swing-estimate$/);return{ok:true,json:async()=>({...body,weightKg:120,handleHeightMm:914.4,handleWeightPerLeafKg:7.5,handleWeightKg:15,fabricationAmount:21600,coatingAmount:4200,hingesAmount:3000,supplyTotal:28800,installationAmount:2500})}}});
+ vm.runInNewContext(read('js/swing-gate-estimator.js'),{window:win,Intl,AbortController,clearTimeout(){},setTimeout(cb,ms){if(ms===180)next=cb},async fetch(url,opts){body=JSON.parse(opts.body);assert.match(url,/swing-estimate$/);return{ok:true,json:async()=>({...body,weightKg:120,handleHeightMm:914.4,handleWeightPerLeafKg:7.5,handleWeightKg:15,fabricationAmount:21600,coatingAmount:4200,hingesAmount:3000,hingeCount:8,supplyTotal:28800,installationAmount:2500})}}});
  await next();
- assert.deepEqual(body,{widthMm:2438,heightMm:1829,pattern:'double-floral',coated:true,installationRegion:'hyderabad',handle:'standard'});
+ assert.deepEqual(body,{widthMm:2438,heightMm:1829,pattern:'double-floral',coated:true,installationRegion:'hyderabad',handle:'standard',hardwarePolicy:'20261216-heavy'});
  assert.ok(terms.nodes.includes('120 kg'));assert.ok(terms.nodes.includes('₹28,800.00'));assert.ok(terms.nodes.includes('₹31,300.00'));assert.match(pics.src,/^data:image\/svg/);
  fields.finish.value='none';
  listeners.input({target:fields.finish});await next();assert.equal(body.coated,false);assert.ok(terms.nodes.includes('Not selected'));

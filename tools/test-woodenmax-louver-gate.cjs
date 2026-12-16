@@ -4,7 +4,7 @@ const {input,draftGeometry,elevation,accepts}=require('../js/woodenmax-louver-ga
 const sample={width:'12',height:'7',unit:'ft',movement:'folding',orientation:'vertical',pattern:'mixed',gap:'63',wall:'3',fold:'3:3',slidingWidth:'8',installationRegion:'none'};
 test('all control choices map to a bounded server estimate',()=>{
  const p=input(sample,'champagne');
- assert.deepEqual(p,{widthMm:3658,heightMm:2134,movement:'folding',orientation:'vertical',pattern:'mixed',clearGapMm:63,outerWallMm:3,coated:true,installationRegion:'none',handle:'standard',foldingLeft:3,foldingRight:3});
+ assert.deepEqual(p,{widthMm:3658,heightMm:2134,movement:'folding',orientation:'vertical',pattern:'mixed',clearGapMm:63,outerWallMm:3,coated:true,installationRegion:'none',handle:'standard',hardwarePolicy:'20261216-heavy',foldingLeft:3,foldingRight:3});
  assert.equal(input({...sample,gap:'40'},'black'),null);
  assert.equal(input({...sample,movement:'combo',slidingWidth:'11'},'black'),null);
  assert.equal(input({...sample,movement:'combo',slidingWidth:'8'},'none').coated,false);
@@ -69,4 +69,18 @@ test('handle variants and narrower mobile artwork stay separate from pricing',()
  assert.ok(!svg.includes('viewBox="0 0 720 405"'));
  assert.match(svg,/mm<\/text>/);
  assert.doesNotMatch(fs.readFileSync(path.resolve(__dirname,'../js/woodenmax-louver-gate.js'),'utf8'),/Billable steel weight/);
+});
+
+test('wide slider and pending extra wheels use the revised limits',()=>{
+ const wide=input({...sample,width:'30',movement:'sliding'},'black');
+ assert.ok(wide.widthMm>6096);
+ assert.equal(input({...sample,width:'12',movement:'swing'},'black'),null);
+ assert.ok(input({...sample,width:'10',movement:'swing'},'black'));
+ assert.equal(input({...sample,width:'12',movement:'combo',slidingWidth:'6'},'black'),null);
+ assert.ok(input({...sample,width:'12',movement:'combo',slidingWidth:'7'},'black'));
+ const data={...wide,geometry:draftGeometry(wide),gateWeightKg:1250,gateAmount:250000,coatingAmount:0,hingesAmount:0,
+              wheelsAmount:null,heavyWheelSetCount:2,extraWheelSetCount:2,extraWheelsAmount:null,supplyTotal:null,
+              handleHeightMm:914.4,handleWeightKg:7.5,handleWeightPerLeafKg:7.5};
+ assert.ok(accepts(data,wide));
+ assert.ok(!accepts({...data,extraWheelSetCount:0},wide));
 });

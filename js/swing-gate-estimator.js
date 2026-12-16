@@ -4,7 +4,7 @@
 const endpoint='https://weos.allukraft.com/api/public/woodenmax/swing-estimate';
 const finishes={black:'#292d32',grey:'#646b72',white:'#ece9df',champagne:'#9e896e',none:'#737e86'};
 const patterns=new Set(['single-floral','single-floral-detail','double-floral','double-geometric']);
-const ft=304.8;
+const ft=304.8, HEAVY='20261216-heavy';
 const fmt=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
 const money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2});
 function drawing(w,h,p,f,handleType='standard',mobile=false){
@@ -71,7 +71,8 @@ function configure(){
  clearTimeout(timer);abort?.abort();const version=++rev;
  const d=dimensions(+E('width').value,+E('height').value,unit), pattern=E('pattern').value, f=E('finish').value, region=E('region').value, handle=E('handle')?.value||'standard';
  setRows([]);
- if(!d||!patterns.has(pattern)){status.textContent='Enter an opening between 900–6,500 mm wide and 900–3,200 mm high.';quote.removeAttribute('href');return;}
+ const cap=pattern.startsWith('double-')?3048:1524;
+ if(!d||d.widthMm>cap||!patterns.has(pattern)){status.textContent='Each swing leaf may be up to 5 ft wide. '+(cap===3048?'Double swing opens up to 10 ft overall.':'Choose a double swing gate for a wider opening.')+' Height 900–3,200 mm.';quote.removeAttribute('href');return;}
  pic.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(drawing(d.widthMm,d.heightMm,pattern,f,handle,env.matchMedia?.('(max-width: 680px)').matches));
  quote.href='https://wa.me/917895328080?text='+encodeURIComponent('WoodenMax '+E('pattern').selectedOptions[0].text+' | '+d.widthMm+' × '+d.heightMm+' mm | '+E('finish').selectedOptions[0].text+' | '+E('region').selectedOptions[0].text+' | '+(handle==='full-height'?'Full-height':'3 ft')+' MS pull handles, both sides');
  const sectionsOut=root.querySelector('[data-swing-materials]');
@@ -82,13 +83,13 @@ function configure(){
  timer=setTimeout(async()=>{
   abort=new AbortController();const req=abort;const timeout=setTimeout(()=>req.abort(),9000);
   try{
-   const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',signal:req.signal,body:JSON.stringify({...d,pattern,coated:f!=='none',installationRegion:region,handle})});
+   const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',signal:req.signal,body:JSON.stringify({...d,pattern,coated:f!=='none',installationRegion:region,handle,hardwarePolicy:HEAVY})});
    if(!r.ok)throw Error();const v=await r.json();
    if(version!==rev)return;
    if(v.handle!==handle||!Number.isFinite(v.handleWeightKg)||v.pattern!==pattern||v.widthMm!==d.widthMm||v.heightMm!==d.heightMm||v.installationRegion!==region||
       ![v.weightKg,v.fabricationAmount,v.coatingAmount,v.hingesAmount,v.supplyTotal].every(x=>typeof x==='number'&&Number.isFinite(x)&&x>=0))throw Error();
    setRows([['Estimated steel weight',fmt.format(v.weightKg)+' kg'],['MS pull handles',(handle==='full-height'?'Full door height':'Standard')+' · '+fmt.format(v.handleHeightMm)+' mm · 25 × 25 × 1.6 mm, both sides'],['Handle weight included',fmt.format(v.handleWeightPerLeafKg)+' kg per leaf · '+fmt.format(v.handleWeightKg)+' kg total'],...(handle==='standard'&&Number.isFinite(v.handleCentreFromBottomMm)?[['Handle centre from bottom',fmt.format(v.handleCentreFromBottomMm)+' mm']]:[]),['Gate fabrication',money.format(v.fabricationAmount)],
-     ['Powder coating',f==='none'?'Not selected':money.format(v.coatingAmount)],['SS dual hinges',money.format(v.hingesAmount)],
+     ['Powder coating',f==='none'?'Not selected':money.format(v.coatingAmount)],['SS hinges'+(Number.isInteger(v.hingeCount)?' · '+v.hingeCount+' pcs':''),money.format(v.hingesAmount)],
      ['Supply-only total (before GST)',money.format(v.supplyTotal)],['Installation (extra)',Number.isFinite(v.installationAmount)?money.format(v.installationAmount):region==='outside'?'Not available':'Not selected'],
      ...(Number.isFinite(v.installationAmount)?[['Supply + installation (before GST)',money.format(v.supplyTotal+v.installationAmount)]]:[])]);
    status.textContent=v.weightPartial===true?'Estimated steel weight excludes hardware, posts and concrete. Final weight and amount need a measured quote.':'Budget estimate only. Final weight and amount depend on the confirmed sections, pattern and site.';

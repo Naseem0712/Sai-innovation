@@ -106,3 +106,12 @@ test('a priced photo gate can format and export the added handle weight',()=>{
  assert.ok(item.details.some(row=>row.label==='Handle weight included'&&row.value.includes('7.5 kg per leaf')));
  assert.ok(item.details.some(row=>row.label==='Handle centre from bottom'&&row.value==='1,000 mm'));
 });
+
+test('heavy photo gate permits wider sliding without exceeding five feet per swing leaf',()=>{
+ const f={width:'30',height:'6',unit:'ft',movement:'sliding',sliding:'25',finish:'black',region:'none',hardwarePolicy:'20261216-heavy'};
+ assert.ok(config(f).widthMm>6096);
+ assert.ok(config({...f,movement:'combo',sliding:'25'}));
+ assert.equal(config({...f,movement:'combo',sliding:'24'}),null);
+ assert.equal(config({...f,movement:'swing'}),null);
+ assert.ok(config({...f,movement:'swing',width:'10'}));
+});
