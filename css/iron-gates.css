@@ -111,3 +111,40 @@
 .wm-iron .ig-facts > :is(dt,dd){min-width:0;word-break:normal;overflow-wrap:break-word}
 .wm-iron .ig-fold-hint{font-size:.78rem;font-weight:500;line-height:1.35;color:#545a60}
 .wm-iron .ig-fold-hint:empty{display:none}
+
+/* Compact native toggle with the existing quote finish values behind the swatches. */
+.wm-iron .ig-coating-native[hidden],
+.wm-iron .ig-coating-native[hidden] + .wm-powder-guide { display:none !important; }
+.wm-iron .ig-coating {
+  min-width:0;
+  grid-column:1 / -1;
+  margin:.2rem 0 .45rem;
+}
+.wm-iron form .ig-coating-toggle {
+  display:inline-flex;
+  min-height:44px;
+  align-items:center;
+  gap:.46rem;
+  width:fit-content;
+  cursor:pointer;
+  vertical-align:middle;
+}
+.wm-iron .ig-coating-toggle input[type=checkbox] {
+  appearance:auto;
+  width:16px;
+  height:16px;
+  min-height:0;
+  margin:0;
+  padding:0;
+  accent-color:#684b21;
+}
+.wm-iron .ig-coating-status {
+  margin-inline-start:.5rem;
+  font-size:.81rem;
+  color:#545a60;
+}
+/* Catalogue headings keep each group and design distinct for navigation. */
+.wm-iron .ig-card h4{font-size:1.04rem;line-height:1.3;margin:.15rem 0 .45rem}
+.wm-iron .ig-card h4 a{color:inherit;text-decoration:none}
+.wm-iron .ig-card h4 a:hover{text-decoration:underline}
+.wm-iron .ig-card .ig-card-link{font-size:.88rem;font-weight:700}

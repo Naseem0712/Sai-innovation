@@ -33,6 +33,89 @@ const doc=env.document;
 const R=doc?.querySelector('[data-swing-estimate], [data-mixed-gate], [data-custom-louver], [data-iron-configurator][data-type="sliding_swing_gate"]');
 if(!R)return;
 const form=R.querySelector('form'), movement=form.elements.namedItem('movement');
+// Keep the native finish controls as the source of truth for pricing and saved quotes.
+function mountCoatingControl(){
+ if(!R.matches('[data-swing-estimate], [data-mixed-gate], [data-custom-louver]'))return;
+ const finish=form.elements.namedItem('finish');
+ const existing=[...R.querySelectorAll('[data-ig-colour]')];
+ const oldGroup=existing[0]?.closest('.ig-colours');
+ const oldLabel=R.querySelector('[data-ig-colour-label]');
+ const nativeLabel=finish?.closest('label');
+ const uncoated=finish?[...finish.options].find(o=>['none','uncoated'].includes(o.value))?.value:'none';
+ const available=finish?[...finish.options].filter(o=>o.value!==uncoated&&!o.disabled):existing.filter(b=>b.dataset.igColour!==uncoated);
+ const originalNone=existing.find(b=>b.dataset.igColour===uncoated);
+ if(!available.length||!uncoated||(finish?!nativeLabel:!oldGroup||!originalNone))return;
+ const tones={black:'#282a2d',grey:'#4b5057',anthracite:'#4b5057',white:'#edece7',champagne:'#9e8967'};
+ const block=Object.assign(doc.createElement('div'),{className:'ig-coating'});
+ const label=Object.assign(doc.createElement('label'),{className:'ig-coating-toggle'});
+ const check=Object.assign(doc.createElement('input'),{type:'checkbox'});
+ check.dataset.igCoatingToggle='';
+ const note=Object.assign(doc.createElement('span'),{className:'ig-coating-status'});
+ note.id='ig-coating-status';note.setAttribute('aria-live','polite');
+ check.setAttribute('aria-describedby',note.id);
+ label.append(check,doc.createTextNode('Powder coating'));
+ const colors=oldGroup||Object.assign(doc.createElement('div'),{className:'ig-colours'});
+ colors.setAttribute('role','group');colors.setAttribute('aria-label','Powder coat colours');
+ let buttons;
+ if(finish){
+  buttons=available.map(option=>{
+   const b=Object.assign(doc.createElement('button'),{type:'button',className:'ig-swatch'});
+   b.dataset.igFinishSwatch=option.value;
+   b.setAttribute('aria-label',option.text);
+   b.title=option.text;
+   const chip=doc.createElement('i');chip.style.setProperty('--ig-paint',tones[option.value]||'transparent');
+   chip.setAttribute('aria-hidden','true');b.append(chip);
+   b.addEventListener('click',()=>apply(option.value));
+   return b;
+  });
+  colors.append(...buttons);
+  finish.hidden=true;nativeLabel.hidden=true;nativeLabel.classList.add('ig-coating-native');
+  nativeLabel.before(block);
+ }else{
+  buttons=available;
+  oldGroup.before(block);
+  originalNone.hidden=true;originalNone.classList.add('ig-coating-native');
+  if(oldLabel){oldLabel.hidden=true;oldLabel.classList.add('ig-coating-native');}
+ }
+ block.append(label,note,colors);
+ const key=b=>finish?b.dataset.igFinishSwatch:b.dataset.igColour;
+ const current=()=>finish?finish.value:existing.find(b=>b.getAttribute('aria-pressed')==='true')?.dataset.igColour;
+ let preferred=key(buttons[0]);
+ function sync(){
+  const selected=current();
+  const active=buttons.find(b=>key(b)===selected);
+  if(active)preferred=selected;
+  check.checked=Boolean(active);
+  const status=active?(active.getAttribute('aria-label')||active.title):'Uncoated';
+  if(note.textContent!==status)note.textContent=status;
+  if(finish)for(const b of buttons)b.setAttribute('aria-pressed',String(b===active));
+ }
+ function apply(value){
+  if(finish){
+   if(finish.value!==value){
+    finish.value=value;
+    finish.dispatchEvent(new Event('input',{bubbles:true}));
+   }
+  }else{
+   existing.find(b=>key(b)===value)?.click();
+  }
+  sync();
+ }
+ // Avoid an extra louver recalculation before updating the actual finish.
+ check.addEventListener('input',e=>e.stopPropagation());
+ check.addEventListener('change',()=>apply(check.checked?preferred:uncoated));
+ if(finish)finish.addEventListener('input',sync);
+ else{
+  const watcher=new MutationObserver(sync);
+  watcher.observe(colors,{subtree:true,attributes:true,attributeFilter:['aria-pressed']});
+ }
+ // The estimator registers and restores first; sync the UI from that saved value.
+ doc.addEventListener('DOMContentLoaded',sync,{once:true});
+ doc.addEventListener('wm-edit-gate-estimate',sync);
+ env.addEventListener?.('pageshow',sync);
+ sync();
+}
+mountCoatingControl();
 const link=R.querySelector('[data-swing-quote], [data-mixed-quote], [data-ig-enquiry]');
 if(!link)return;
 let hingeChanged=false,wheelChanged=false;

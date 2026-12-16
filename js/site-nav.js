@@ -24,6 +24,7 @@
     { slug: 'folding-systems',    label: 'Folding',    href: '/products/folding-systems'   },
     { slug: 'pergola',            label: 'Pergola',    href: '/products/pergola' },
     { slug: 'metal-louvers',      label: 'Louvers',    href: '/products/metal-louvers'     },
+    { slug: 'iron-gates',         label: 'Iron Works', href: '/products/iron-gates'        },
     { slug: 'mirror-profiles',    label: 'Mirrors',    href: '/products/mirror-profiles/'   },
     { slug: 'shower-partitions',  label: 'Shower',     href: '/products/shower-partitions' },
     { slug: 'elevation-cladding', label: 'Elevation',  href: '/products/elevation-cladding'},
@@ -41,6 +42,26 @@
   ];
 
   var NAV_TREE = window.WM_NAV_TREE || null;
+
+  // Iron Works are made-to-order catalogue entries, maintained independently of the
+  // shopping feed and available even while a browser retains an older nav-tree.js.
+  var IRON_WORKS_HUB = {
+    slug: 'iron-gates', label: 'Iron Works', href: '/products/iron-gates',
+    children: [
+      { label: 'All iron gates and privacy screens', href: '/products/iron-gates' },
+      { label: 'Sliding iron gate', href: '/products/iron-gates/sliding-iron-gate' },
+      { label: 'Sliding + swing gate', href: '/products/iron-gates/sliding-swing-iron-gate' },
+      { label: 'Single swing gate', href: '/products/iron-gates/iron-entrance-door' },
+      { label: 'Double swing gate', href: '/products/iron-gates/double-swing-iron-gate' },
+      { label: 'Folding privacy gate', href: '/products/iron-gates/folding-privacy-gate' },
+      { label: 'Bi-fold iron door', href: '/products/iron-gates/bifold-iron-door' },
+      { label: 'Collapsible iron gate', href: '/products/iron-gates/collapsible-iron-gate' },
+      { label: 'CNC mixed-louver gate', href: '/products/iron-gates/cnc-mixed-louver-iron-gate' },
+      { label: 'CNC privacy gate', href: '/products/iron-gates/cnc-louver-privacy-gate' },
+      { label: 'Vertical privacy screen', href: '/products/iron-gates/vertical-privacy-screen' },
+      { label: 'Horizontal privacy screen', href: '/products/iron-gates/horizontal-privacy-screen' }
+    ]
+  };
 
   /**
    * Navigation emits root-absolute URLs only. There is deliberately no
@@ -136,9 +157,11 @@
   }
 
   function buildMobileDrawerHtml (activeSlug) {
-    var hubs = (NAV_TREE && NAV_TREE.hubs) ? NAV_TREE.hubs : CATEGORIES.map(function (c) {
+    var hubs = ((NAV_TREE && NAV_TREE.hubs) ? NAV_TREE.hubs : CATEGORIES.map(function (c) {
       return { slug: c.slug, label: c.label, href: c.href, children: [{ label: c.label, href: c.href }] };
-    });
+    })).filter(function (h) { return h.slug !== IRON_WORKS_HUB.slug; });
+    var afterLouvers = hubs.findIndex(function (h) { return h.slug === 'metal-louvers'; });
+    hubs.splice(afterLouvers < 0 ? hubs.length : afterLouvers + 1, 0, IRON_WORKS_HUB);
     var cityLinks = (NAV_TREE && NAV_TREE.cities) ? NAV_TREE.cities : [];
     var blogLinks = (NAV_TREE && NAV_TREE.blog) ? NAV_TREE.blog : [{ label: 'All blog posts', href: '/blog' }];
     var siteLinks = (NAV_TREE && NAV_TREE.site) ? NAV_TREE.site : UTILITY.concat([
