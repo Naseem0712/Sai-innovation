@@ -23,3 +23,6 @@ Made-to-measure MS gates and screens, with configurable CutList design previews.
 - [Folding privacy gate](https://woodenmax.in/products/iron-gates/folding-privacy-gate)
 - [Fixed vertical privacy screen](https://woodenmax.in/products/iron-gates/vertical-privacy-screen)
 - [Fixed horizontal privacy screen](https://woodenmax.in/products/iron-gates/horizontal-privacy-screen)
+- [Double Swing Iron Main Gate](https://woodenmax.in/products/iron-gates/double-swing-iron-gate)
+- [CNC Laser-Cut Iron Gate with Mixed Louvers](https://woodenmax.in/products/iron-gates/cnc-mixed-louver-iron-gate)
+- [CNC Iron Privacy Gate with Solid Infill](https://woodenmax.in/products/iron-gates/cnc-louver-privacy-gate)

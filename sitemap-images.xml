@@ -2311,4 +2311,52 @@
       <image:loc>https://woodenmax.in/images/products/iron-gates/cnc-privacy-gate-geometric-vertical-panels.webp</image:loc>
     </image:image>
   </url>
+  <url>
+    <loc>https://woodenmax.in/products/iron-gates</loc>
+    <image:image>
+      <image:loc>https://woodenmax.in/images/products/iron-gates/cnc-floral-mixed-louver-steel-driveway-gate.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://woodenmax.in/products/iron-gates/sliding-iron-gate</loc>
+    <image:image>
+      <image:loc>https://woodenmax.in/images/products/iron-gates/sliding-floral-louver-steel-champagne-elevation-preview.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://woodenmax.in/products/iron-gates/sliding-swing-iron-gate</loc>
+    <image:image>
+      <image:loc>https://woodenmax.in/images/products/iron-gates/sliding-swing-mixed-louver-steel-champagne-elevation-preview.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://woodenmax.in/products/iron-gates/bifold-iron-door</loc>
+    <image:image>
+      <image:loc>https://woodenmax.in/images/products/iron-gates/bi-fold-sliding-mixed-steel-champagne-elevation-preview.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://woodenmax.in/products/iron-gates/collapsible-iron-gate</loc>
+    <image:image>
+      <image:loc>https://woodenmax.in/images/products/iron-gates/collapsible-grille-cutlist-champagne-elevation-preview.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://woodenmax.in/products/iron-gates/folding-privacy-gate</loc>
+    <image:image>
+      <image:loc>https://woodenmax.in/images/products/iron-gates/folding-horizontal-louver-steel-champagne-elevation-preview.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://woodenmax.in/products/iron-gates/vertical-privacy-screen</loc>
+    <image:image>
+      <image:loc>https://woodenmax.in/images/products/iron-gates/vertical-fixed-ms-louvers-cutlist-champagne-elevation-preview.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://woodenmax.in/products/iron-gates/horizontal-privacy-screen</loc>
+    <image:image>
+      <image:loc>https://woodenmax.in/images/products/iron-gates/horizontal-fixed-ms-louvers-cutlist-champagne-elevation-preview.webp</image:loc>
+    </image:image>
+  </url>
 </urlset>
