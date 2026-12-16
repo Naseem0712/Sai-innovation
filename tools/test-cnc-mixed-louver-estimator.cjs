@@ -28,3 +28,31 @@ test('two public canonical pages, two WebPs per page, all movements, no publishe
   assert.equal(graph['@graph'][0].url,origin+relative);
  }
 });
+
+test('floral elevation retains lattice surround, paired bays and motion-specific hardware',()=>{
+ const p={widthMm:3658,heightMm:1829,movement:'swing'};
+ const view=elevation(p,'vertical-bands','black');
+ assert.equal((view.match(/fill="url\(#floral-lattice\)"/g)||[]).length,4);
+ assert.equal((view.match(/stroke="#e6ddc9"/g)||[]).length,2);
+ assert.doesNotMatch(view,/<circle/);
+ assert.match(elevation({...p,movement:'sliding'},'vertical-bands','black'),/<circle/);
+ assert.match(view,/3658 × 1829 mm clear opening/);
+});
+test('saved gate carries dimensions, photos, per-job adjustments and totals without unit rates',()=>{
+ const {quoteItem}=require('../js/mixed-gate-estimator.js');
+ const p={widthMm:3658,heightMm:1829,movement:'swing',coated:true};
+ const v={supplyTotal:67276.80,installationAmount:5000,gateWeightKg:288.04,gateAmount:63368.8,coatingAmount:908,
+          hingesAmount:3000,wheelsAmount:0};
+ const labels={key:'cnc-gate',title:'CNC gate',url:'/products/iron-gates/cnc-gate#gate-configurator',
+               design:'Floral',movement:'Double swing',finish:'Matt black',region:'Hyderabad',hinge:'Lorry',wheel:'Tandem'};
+ const photo='/images/products/iron-gates/cnc-floral-mixed-louver-steel-driveway-gate.webp';
+ const item=quoteItem(p,v,labels,'drawing',photo);
+ assert.equal(item.exactAmount,72276.8);assert.equal(item.qty,1);assert.equal(item.area,'3658 × 1829 mm');
+ assert.equal(item.gateEstimate.photo,photo);assert.equal(item.gateEstimate.drawing,'drawing');
+ assert.ok(item.details.some(x=>x.label==='Installation'&&x.value.includes('5,000')));
+ assert.ok(item.details.some(x=>x.label==='Hinge preference'&&x.value==='Lorry'));
+ assert.ok(!item.details.some(x=>/wheel|per kg|track/i.test(x.label)));
+ assert.equal(quoteItem(p,v,labels,'drawing','https://attacker.invalid/cnc-photo.webp').gateEstimate.photo,'');
+ assert.equal(quoteItem(p,{...v,supplyTotal:null},labels,'drawing',photo),null);
+ assert.equal(quoteItem({...p,movement:'sliding'},v,labels,'drawing',photo),null);
+});

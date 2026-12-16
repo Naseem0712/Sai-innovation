@@ -3,6 +3,33 @@
 'use strict';
 const F=304.8, endpoint='https://weos.allukraft.com/api/public/woodenmax/cnc-louver-estimate';
 const ink={black:'#343638',grey:'#606970',white:'#dfded8',uncoated:'#74797c'};
+const material='MS hollow-pipe frame and louvers with CNC-cut steel sheet';
+const photoPath=/^\/images\/products\/iron-gates\/cnc-[a-z0-9-]+\.webp$/;
+function quoteItem(p,v,labels,drawing,photo){
+ if(!Number.isFinite(v.supplyTotal)||v.supplyTotal<=0)return null;
+ const install=Number.isFinite(v.installationAmount)?v.installationAmount:0;
+ if(![v.gateWeightKg,v.gateAmount,v.coatingAmount,v.hingesAmount,v.wheelsAmount,install].every(x=>Number.isFinite(x)&&x>=0)||
+    (p.movement!=='swing'&&!Number.isFinite(v.trackRailAmount)))return null;
+ const amount=(Math.round(v.supplyTotal*100)+Math.round(install*100))/100;
+ const area=p.widthMm*p.heightMm/(F*F);
+ const size=p.widthMm+' × '+p.heightMm+' mm';
+ const currency=x=>'INR '+new Intl.NumberFormat('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}).format(x);
+ const rows=[
+  ['Design',labels.design],['Opening type',labels.movement],['Area',area.toFixed(2)+' sq ft'],
+  ...(p.movement==='combo'?[['Sliding / swing widths',p.slidingWidthMm+' / '+(p.widthMm-p.slidingWidthMm)+' mm']]:[]),
+  ['Material',material],['Estimated gate weight',v.gateWeightKg.toFixed(2)+' kg'],['Finish',labels.finish],
+  ['Gate fabrication',currency(v.gateAmount)],
+  ...(p.coated?[['Powder coating',currency(v.coatingAmount)]]:[]),
+  ...(p.movement!=='sliding'?[['SS hinges',currency(v.hingesAmount)],['Hinge preference',labels.hinge],['Wall / post fixing',labels.fixing]]:[]),
+  ...(p.movement!=='swing'?[['C-channel + SS304 rail',currency(v.trackRailAmount)],['Track run',v.trackLengthMm+' mm'],['SS wheel sets',currency(v.wheelsAmount)],['Wheel preference',labels.wheel]]:[]),
+  ['Supply subtotal',currency(v.supplyTotal)],['Installation',install>0?labels.region+' · '+currency(install):'Not included (supply only)'],
+  ['Exclusions','Lock, concrete and civil works excluded. GST shown separately.']
+ ].filter(row=>row[1]);
+ return {productKey:labels.key,productName:labels.title,category:'Iron Gates',pageUrl:labels.url,
+  area:size,qty:1,amount:rupees.format(amount),exactAmount:amount,
+  details:rows.map(([label,value])=>({label,value})),
+  gateEstimate:{drawing,photo:photoPath.test(photo||'')?photo:'',widthMm:p.widthMm,heightMm:p.heightMm,selection:labels.selection}};
+}
 const rupees=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'});
 function config(v){
  const k=v.unit==='mm'?1:F,n=x=>x===''?NaN:Math.round(Number(x)*k);
@@ -25,9 +52,50 @@ function elevation(p,style,finish){
  const sw=(p.slidingWidthMm||w)*fac;
  const sections=combo?[a-sw,sw]:p.movement==='swing'?[a/2,a/2]:[a];
  let shapes='',offset=0;
+ const isFloral=style==='vertical-bands';
+ // Front elevation of the published reference: two louver bays, a high lattice
+ // band and lattice outer jambs; floral cut-outs repeat on the right of each bay.
+ function floralLeaf(l,t,w,h,bays,leftEdge,rightEdge){
+  const rim=Math.max(4,Math.min(9,h*.038)), head=h*.19, jamb=Math.min(w*.13,h*.14);
+  const left=leftEdge?jamb:0,right=rightEdge?jamb:0;
+  let out=rect(l,t,w,h,colour)+rect(l+rim,t+rim,w-rim*2,h-rim*2,'#e8e1d4');
+  out+=rect(l+rim,t+rim,w-2*rim,head,'url(#floral-lattice)');
+  if(left)out+=rect(l+rim,t+rim+head,left,h-2*rim-head,'url(#floral-lattice)');
+  if(right)out+=rect(l+w-rim-right,t+rim+head,right,h-2*rim-head,'url(#floral-lattice)');
+  const bayWidth=(w-2*rim-left-right)/bays, top=t+rim+head, height=h-2*rim-head;
+  for(let j=0;j<bays;j++){
+   const x0=l+rim+left+j*bayWidth,inner=bayWidth-rim*2,bh=height-rim*2;
+   out+=rect(x0,top,bayWidth,height,colour)+rect(x0+rim,top+rim,inner,bh,'#eee8dc');
+   const band=Math.max(6,inner*.23),louver=inner-band;
+   const count=Math.max(4,Math.min(18,Math.floor(louver/5)));
+   for(let k=0;k<count;k++){
+    const pitch=louver/count;
+    out+=rect(x0+rim+k*pitch,top+rim,Math.max(1,pitch*.77),bh,colour);
+   }
+   const bx=x0+rim+louver,cy=top+rim,cx=bx+band*.49;
+   out+=rect(bx,cy,band,bh,colour);
+   out+='<path d="M'+n(cx)+' '+n(cy+bh*.06)+' Q'+n(cx+band*.19)+' '+n(cy+bh*.23)+' '+n(cx)+' '+n(cy+bh*.43)+' T'+n(cx)+' '+n(cy+bh*.93)+'" fill="none" stroke="#e6ddc9" stroke-width="1.25"/>';
+   for(let k=0;k<7;k++){
+    const yy=cy+bh*(.14+k*.115), side=k%2?1:-1,dx=band*.29*side,dy=bh*.04;
+    out+='<path d="M'+n(cx)+' '+n(yy)+' Q'+n(cx+dx*.88)+' '+n(yy-dy*1.45)+' '+n(cx+dx)+' '+n(yy-dy)+' Q'+n(cx+dx*.9)+' '+n(yy+dy*.3)+' '+n(cx)+' '+n(yy)+'Z" fill="#e6ddc9"/>';
+   }
+  }
+  return out;
+ }
  for(let i=0;i<sections.length;i++){
   const leafW=sections[i]-4,l=x+offset+2,t=8,ix=l+t,iy=y+t,iw=leafW-2*t,ih=b-2*t;
-  offset+=sections[i];shapes+=rect(l,y,leafW,b,colour)+rect(ix,iy,iw,ih,closed?'#d9d7ce':'#f5f1e8');
+  offset+=sections[i];
+  if(isFloral){
+   const isHinged=!track||(combo&&i===0);
+   const bays=(!isHinged&&(!combo||leafW>180))?2:1;
+   shapes+=floralLeaf(l,y,leafW,b,bays,i===0,i===sections.length-1);
+   const handleX=i===1&&!track?l+9:l+leafW-9;
+   shapes+=line(handleX,y+b*.46,handleX,y+b*.56,'#a4a8a8',3);
+   if(isHinged)for(const at of [.18,.8])shapes+=rect((i===1?l+leafW:l)-3,y+b*at,6,12,'#9da1a2');
+   if(!isHinged)for(const at of [.21,.79])shapes+='<circle cx="'+n(l+leafW*at)+'" cy="325" r="6" fill="#393e43" stroke="#92969b"/>';
+   continue;
+  }
+  shapes+=rect(l,y,leafW,b,colour)+rect(ix,iy,iw,ih,closed?'#d9d7ce':'#f5f1e8');
   const frame=style==='privacy-board'||style==='vertical-bands'?Math.min(21,ih*.13):0;
   if(frame)shapes+=rect(ix,iy,iw,frame,'url(#mesh)')+rect(ix,iy+frame,frame,ih-frame,'url(#mesh)');
   const top=iy+frame, body=ih-frame, x0=ix+frame, usable=iw-frame;
@@ -55,19 +123,62 @@ function elevation(p,style,finish){
  }
  const floor=line(45,334,675,334,'#d5c8b4');
  const rail=track?line(combo?x+a-sw:x,332,x+a+100,332,'#5d6772',3):'';
- return '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="405" viewBox="0 0 720 405"><defs><pattern id="mesh" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 6L6 0 12 6 6 12Z" fill="#f1ede3" stroke="'+colour+'" stroke-width="1.5"/></pattern></defs><rect width="720" height="405" rx="12" fill="#f8f5ed"/>'+floor+rail+shapes+line(x,355,x+a,355,'#856749')+line(x,350,x,360,'#856749')+line(x+a,350,x+a,360,'#856749')+'<text x="'+n(x+a/2)+'" y="379" text-anchor="middle" fill="#51483c" font-family="system-ui" font-size="15">'+w+' × '+h+' mm clear opening</text></svg>';
+ return '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="405" viewBox="0 0 720 405"><defs><pattern id="mesh" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 6L6 0 12 6 6 12Z" fill="#f1ede3" stroke="'+colour+'" stroke-width="1.5"/></pattern><pattern id="floral-lattice" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#eee8dc"/><path d="M-5 5L5 -5M0 10L10 0M5 15L15 5M-5 5L5 15M0 0L10 10M5 -5L15 5" fill="none" stroke="'+colour+'" stroke-width="1"/></pattern></defs><rect width="720" height="405" rx="12" fill="#f8f5ed"/>'+floor+rail+shapes+line(x,355,x+a,355,'#856749')+line(x,350,x,360,'#856749')+line(x+a,350,x+a,360,'#856749')+'<text x="'+n(x+a/2)+'" y="379" text-anchor="middle" fill="#51483c" font-family="system-ui" font-size="15">'+w+' × '+h+' mm clear opening</text></svg>';
 }
-if(typeof module!=='undefined')module.exports={config,elevation};
+if(typeof module!=='undefined')module.exports={config,elevation,quoteItem};
 const D=env.document,R=D?.querySelector('[data-mixed-gate]');if(!R)return;
 const form=R.querySelector('form'), f=n=>form.elements.namedItem(n), pic=R.querySelector('[data-mixed-drawing]'), status=R.querySelector('[data-mixed-status]'), results=R.querySelector('[data-mixed-results]'), split=R.querySelector('[data-mixed-split]'), quote=R.querySelector('[data-mixed-quote]');
-let timer,active,version=0,unit=f('unit').value;
+const add=R.querySelector('[data-add-gate-quote]'),view=R.querySelector('[data-view-gate-quote]'),quoteStatus=R.querySelector('[data-gate-quote-status]');
+const path=env.location.pathname.replace(/\.html$/,'').replace(/\/$/,'');
+let timer,active,version=0,unit=f('unit').value,priced=null,editing=null;
+const label=(name)=>f(name).selectedOptions[0]?.text||'';
+const hardwareLabel=(selector)=>{const select=R.querySelector(selector);return select?.hidden?'':select?.selectedOptions[0]?.text||'';};
+function restore(){
+ const store=env.WoodenMaxQuoteStore,id=store?.getEditing(),item=id&&store.get(id);
+ if(!add||!item?.gateEstimate?.selection||!item.pageUrl.startsWith(path+'#'))return;
+ const saved=item.gateEstimate.selection;editing=id;
+ for(const name of ['unit','width','height','movement','sliding','pattern','finish','region'])f(name).value=saved[name];
+ unit=f('unit').value;
+ for(const [selector,key] of [['[data-hinge-choice]','hinge'],['[data-fixing-choice]','fixing'],['[data-wheel-choice]','wheel']]){
+  const select=R.querySelector(selector);
+  if(select&&saved[key]){select.value=saved[key];select.dispatchEvent(new Event('input',{bubbles:true}));}
+ }
+ f('movement').dispatchEvent(new Event('input',{bubbles:true}));
+ add.textContent='Update Quote Item';quoteStatus.textContent='Editing saved gate. Update to save these changes.';
+}
+if(add){
+ view.addEventListener('click',()=>env.WoodenMaxQuote?.openCart());
+ D.addEventListener('wm-edit-gate-estimate',()=>{restore();R.scrollIntoView({block:'start'});});
+ D.addEventListener('DOMContentLoaded',restore,{once:true});
+ add.addEventListener('click',()=>{
+  if(!priced)return;
+  const store=env.WoodenMaxQuoteStore;if(!store){quoteStatus.textContent='Quote is unavailable. Reload and try again.';return;}
+  const {p,v,style,finish}=priced;
+  const button=[...D.querySelectorAll('[data-mixed-photo-pattern]')].find(b=>b.dataset.mixedPhotoPattern===style);
+  const photo=button?.closest('figure')?.querySelector('img')?.getAttribute('src');
+  const selection=Object.fromEntries(['unit','width','height','movement','sliding','pattern','finish','region'].map(n=>[n,f(n).value]));
+  for(const [selector,key] of [['[data-hinge-choice]','hinge'],['[data-fixing-choice]','fixing'],['[data-wheel-choice]','wheel']])selection[key]=R.querySelector(selector)?.value||'';
+  const labels={title:D.querySelector('main h1')?.textContent.trim()||'CNC Iron Gate',key:path.split('/').pop(),
+   url:path+'#gate-configurator',design:label('pattern'),movement:label('movement'),finish:label('finish'),region:label('region'),
+   hinge:hardwareLabel('[data-hinge-choice]'),fixing:hardwareLabel('[data-fixing-choice]'),wheel:hardwareLabel('[data-wheel-choice]'),selection};
+  const item=quoteItem(p,v,labels,'data:image/svg+xml;base64,'+env.btoa(unescape(encodeURIComponent(elevation(p,style,finish)))),photo);
+  if(!item)return;
+  try {
+   const updated=editing&&store.get(editing);
+   if(updated){store.update(editing,item);store.clearEditing();editing=null;add.textContent='Add to Quote';}
+   else store.add(item);
+   quoteStatus.textContent=updated?'Quote item updated.':'Gate added. Open View Quote & PDF to download.';
+   add.disabled=true;
+  }catch(_){quoteStatus.textContent='Could not save this gate. Your configuration is unchanged.';}
+ });
+}
 const row=(l,v)=>[[l,'dt'],[v,'dd']].map(([t,tag])=>Object.assign(D.createElement(tag),{textContent:t}));
 function render(){
  clearTimeout(timer);active?.abort();const id=++version;
  const mode=f('movement').value,style=f('pattern').value,finish=f('finish').value,region=f('region').value;
  split.hidden=mode!=='combo';f('sliding').disabled=mode!=='combo';
  const p=config({width:f('width').value,height:f('height').value,unit,movement:mode,sliding:f('sliding').value,finish,region});
- results.replaceChildren();quote.removeAttribute('href');
+ results.replaceChildren();quote.removeAttribute('href');priced=null;if(add){add.disabled=true;quoteStatus.textContent='';}
  if(!p){status.textContent='Enter 8–20 ft overall width and 900–3,200 mm height. For a combo, reserve at least 900 mm for sliding and 750 mm for the swing leaf.';return;}
  pic.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(elevation(p,style,finish));
  quote.href='https://wa.me/917895328080?text='+encodeURIComponent('WoodenMax CNC mixed-louver gate | '+f('movement').selectedOptions[0].text+' | '+p.widthMm+' × '+p.heightMm+' mm'+(p.slidingWidthMm?' | Sliding leaf '+p.slidingWidthMm+' mm':'')+' | '+f('pattern').selectedOptions[0].text+' | '+f('finish').selectedOptions[0].text+' | '+f('region').selectedOptions[0].text+' | Please quote the lock separately.');
@@ -75,12 +186,13 @@ function render(){
  timer=setTimeout(async()=>{
   const ac=new AbortController();active=ac;const timeout=setTimeout(()=>ac.abort(),9000);
   try{
-   const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',signal:ac.signal,body:JSON.stringify(R.dataset.mixedWeight==='legacy-sliding-reference'?{...p,pattern:'legacy-sliding-reference'}:p)});
+   const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',signal:ac.signal,body:JSON.stringify(R.dataset.mixedWeight==='legacy-sliding-reference'?{...p,pattern:'legacy-sliding-reference'}:style==='vertical-bands'?{...p,pattern:'vertical-bands'}:p)});
    if(!res.ok)throw Error();const v=await res.json();if(id!==version)return;
-   if(v.widthMm!==p.widthMm||v.heightMm!==p.heightMm||v.movement!==mode||v.installationRegion!==region||
+   if((style==='vertical-bands'&&R.dataset.mixedWeight!=='legacy-sliding-reference'&&v.pattern!=='vertical-bands')||v.widthMm!==p.widthMm||v.heightMm!==p.heightMm||v.movement!==mode||v.installationRegion!==region||
       ![v.gateAmount,v.coatingAmount,v.wheelsAmount,v.hingesAmount].every(x=>Number.isFinite(x)&&x>=0))throw Error();
    const money=x=>rupees.format(x),complete=Number.isFinite(v.supplyTotal);
    results.replaceChildren(...[
+    ...(Number.isFinite(v.gateWeightKg)?[['Estimated gate weight',v.gateWeightKg.toFixed(2)+' kg']]:[]),
     ['Gate fabrication',money(v.gateAmount)],['Track + SS304 rail',mode==='swing'?'Not applicable':Number.isFinite(v.trackRailAmount)?money(v.trackRailAmount):'C-channel price pending'],
     ['SS wheel sets',mode==='swing'?'Not applicable':money(v.wheelsAmount)],['SS hinges',mode==='sliding'?'Not applicable':money(v.hingesAmount)],
     ['Powder coating',p.coated?money(v.coatingAmount):'Not selected'],
@@ -88,6 +200,7 @@ function render(){
     ['Installation (extra)',Number.isFinite(v.installationAmount)?money(v.installationAmount):region==='outside'?'Supply only':'Not selected'],
     ...(complete&&Number.isFinite(v.installationAmount)?[['Supply + installation (before GST)',money(v.supplyTotal+v.installationAmount)]]:[])
    ].flatMap(([l,v])=>row(l,v)));
+   if(complete&&add){priced={p,v,style,finish};add.disabled=false;}
    status.textContent=complete?'Planning estimate, not a final quote. Confirm support, clearances, hardware and finish on site.':'The final amount needs the C-channel price. The displayed line amounts do not include the channel.';
   }catch(_){if(id===version)status.textContent='Estimate temporarily unavailable. The preview still works; request a measured quote for prices.';}
   finally{clearTimeout(timeout);}

@@ -119,9 +119,35 @@
     });
   }
 
+  function referencePhotoJpg (url) {
+    if (!/^\/images\/products\/iron-gates\/cnc-[a-z0-9-]+\.webp$/.test(url || '')) return Promise.resolve(null);
+    return new Promise(function (resolve) {
+      var img = new Image();
+      var timeout = setTimeout(function () { resolve(null); }, 3500);
+      function done (value) { clearTimeout(timeout); resolve(value); }
+      img.onerror = function () { done(null); };
+      img.onload = function () {
+        try {
+          var scale = Math.min(1, 720 / Math.max(img.naturalWidth, img.naturalHeight));
+          var canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+          var ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          done(canvas.toDataURL('image/jpeg', .84));
+        } catch (_) { done(null); }
+      };
+      img.src = url;
+    });
+  }
+
   async function create (input, pdf) {
     if (!input || !Array.isArray(input.lines) || !input.lines.length) throw new Error('No estimate items');
     var lines = input.lines;
+    var hasGates = lines.some(function (line) { return line.isGate; });
+    var onlyGates = lines.every(function (line) { return line.isGate; });
     var exported = lines.filter(function (r) { return r.serviceScope === 'supply_only'; });
     var allExport = exported.length === lines.length;
     var mixedScope = exported.length > 0 && !allExport;
@@ -283,7 +309,9 @@
       : 'This estimate contains domestic and export lines. Export lines are supply only.', {bold:true});
     y -= 12;
     await paragraph('About AlluKraft™', {bold:true,size:11});
-    await paragraph('AlluKraft™ is the premium brand of WoodenMax Architectural Elements. We design and manufacture made-to-measure aluminium and glass systems for homes and commercial spaces.', {size:9});
+    await paragraph(onlyGates
+      ? 'WoodenMax Architectural Elements designs and manufactures made-to-measure iron gates and privacy screens.'
+      : 'AlluKraft™ is the premium brand of WoodenMax Architectural Elements. We design and manufacture made-to-measure architectural systems for homes and commercial spaces.', {size:9});
     y -= 4;
     await paragraph('Explore our product range', {bold:true,size:9});
     var hubX = M;
@@ -376,9 +404,12 @@
         if (!measured && opening && !hasOpening) specLines.unshift(['Area / Size', opening]);
         if (notes.length) specLines.push([notes.length > 1 ? 'Estimate notes' : 'Estimate note', notes.join(' ')]);
         if (!specLines.length) specLines.push(['', 'See the selected calculator configuration for details.']);
-        var img = await drawingPng(line.drawing);
-        var drawing = img ? await documentPdf.embedPng(img) : null;
-        var scaled = drawing ? drawing.scaleToFit(204, 195) : null;
+        var visual = await Promise.all([drawingPng(line.drawing), referencePhotoJpg(line.referencePhoto)]);
+        var drawing = visual[0] ? await documentPdf.embedPng(visual[0]) : null;
+        var photo = visual[1] ? await documentPdf.embedJpg(visual[1]) : null;
+        var scaled = drawing ? drawing.scaleToFit(204, photo ? 107 : 195) : null;
+        var photoSize = photo ? photo.scaleToFit(204, 115) : null;
+        var visualHeight = (scaled ? scaled.height + 2 : 32) + (photoSize ? photoSize.height + 22 : 0);
         var title = 'Item ' + (j + 1) + '  |  ' + (line.name || 'Product');
         var wrappedTitle = wrap(title, CW - 18, 11, strong);
         var labelWidth = 94;
@@ -390,8 +421,8 @@
         }
         var wrappedSpecs = specLines.map(specWrap);
         var specCount = wrappedSpecs.reduce(function (n, spec) { return n + Math.max(spec[0].length, spec[1].length); }, 0);
-        var expected = Math.max(scaled ? scaled.height : 35, specCount*13 + 13) + wrappedTitle.length*15 + 69;
-        await need(Math.min(300, expected));
+        var expected = Math.max(visualHeight, specCount*13 + 13) + wrappedTitle.length*15 + 69;
+        await need(Math.min(line.isGate ? 410 : 300, expected));
         page.drawRectangle({x:M,y:y-18,width:CW,height:22,color:light});
         await ink('DESIGN', M+8,y-10,8,strong);
         await ink('SPECIFICATIONS',rowX,y-10,8,strong);
@@ -403,12 +434,17 @@
         await ink(amountLabel, W-M-8-sizeOf(amountLabel,11,strong),y,11,strong);
         y -= 14;
         y -= 5;
-        var floor = y - (scaled ? scaled.height + 2 : 32);
+        var floor = y - visualHeight;
         if (drawing) {
           page.drawImage(drawing,{x:M+8+(204-scaled.width)/2,y:y-scaled.height+5,width:scaled.width,height:scaled.height});
         } else {
           await ink('Drawing not included for this configuration',
             M+8,y-8,8,normal,mute);
+        }
+        if (photo) {
+          var photoY = y - (scaled ? scaled.height + 9 : 37);
+          await ink('Design reference photo', M+8,photoY,8,strong);
+          page.drawImage(photo,{x:M+8+(204-photoSize.width)/2,y:photoY-5-photoSize.height,width:photoSize.width,height:photoSize.height});
         }
         var originalPage = page;
         for (var k = 0; k < wrappedSpecs.length; k++) {
@@ -464,6 +500,8 @@
       if (allExport && TERMS[t][0] === 'Delivery & installation') clause = 'Export is supply only. We do not provide site installation outside India. The buyer arranges a local installer; dispatch timing is agreed against the final approved drawings and payment.';
       if (allExport && TERMS[t][0] === 'Civil work & site access') clause = 'Site measurements, ready openings, local fixing and all installation work are in the buyer’s scope.';
       if (allExport && TERMS[t][0] === 'Opening variations') clause = 'Confirm finished opening dimensions and local fitting allowances prior to releasing the order for fabrication.';
+      if (hasGates && TERMS[t][0] === 'Delivery & installation') clause += ' Gate installation is included only when separately listed; concrete and civil works are not included.';
+      if (hasGates && TERMS[t][0] === 'Warranty & service') clause = 'Warranty for each configured product, including gates, hardware and finish, is stated in the confirmed quotation.';
       if (mixedScope && TERMS[t][0] === 'Delivery & installation') clause += ' Export lines are supply only; no installation outside India.';
       await paragraph(clause, {size:9});
       y -= 5;

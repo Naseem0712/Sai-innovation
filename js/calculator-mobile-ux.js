@@ -2342,6 +2342,7 @@
  if (cartItemPagePath(item) === livePagePath()) {
  closeSheet();
  showToast('info', 'Change the sizes / options below, then tap <strong>' + UI.saveSticky + '</strong> to update this line.');
+ if (item.gateEstimate) { document.dispatchEvent(new CustomEvent('wm-edit-gate-estimate')); return; }
  if (item.weosWindow) document.dispatchEvent(new CustomEvent('wm-weos-edit-window'));
  var c = item.weosWindow ? document.querySelector('#domal-weos-preview, [data-estimate-only]') : getCalcContainer();
  if (c) setTimeout(function () { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250);
@@ -2434,8 +2435,10 @@
  scroll.appendChild(body);
  }
 
+ function hasGateEstimate (cart) { return cart.some(function (it) { return !!it?.gateEstimate; }); }
+
  function windowEstimateCart (cart) {
- return hasWeosWindow(cart) || cart.some(function (it) {
+ return hasGateEstimate(cart) || hasWeosWindow(cart) || cart.some(function (it) {
    return it && /aluminium windows/i.test(String(it.category || ''));
  });
  }
@@ -2488,7 +2491,7 @@
  var orderEstimate = domesticOrderEstimate(cart);
  var estimateOnly = windowEstimateCart(cart);
  var orderButton = '<button type="button" class="cart-action-btn cart-action-btn--buy" data-cart-action="request-order" aria-describedby="cartOrderReviewNote">' +
- (estimateOnly ? 'Site Visit on WhatsApp' : 'Request on WhatsApp') + '</button>';
+ (hasGateEstimate(cart) ? 'Request on WhatsApp' : estimateOnly ? 'Site Visit on WhatsApp' : 'Request on WhatsApp') + '</button>';
 
  var html =
  '<div class="cart-actions-bar">' +
@@ -2588,6 +2591,10 @@
  '</div>' +
  '<div class="cart-item-amount">' + escapeHtml(it.weosWindow ? itemAmountLabel(it) : it.amount) + '</div>' +
  (it.area ? '<div class="cart-item-area"><strong>' + (it.category === 'Glass Railing' ? 'Run length:' : 'Area / size:') + '</strong> ' + escapeHtml(it.area) + '</div>' : '') +
+ (it.gateEstimate && /^data:image\/svg\+xml;base64,[A-Za-z0-9+/]+={0,2}$/.test(it.gateEstimate.drawing || '') &&
+   it.gateEstimate.drawing.length < 100000
+   ? '<img class="cart-gate-drawing" width="216" height="122" alt="Saved gate design preview" src="' + escapeHtml(it.gateEstimate.drawing) + '">'
+   : '') +
  '<dl class="cart-item-details">' +
  details.slice(0, 20).map(function (d) {
  return '<div class="cart-detail-row"><dt>' + escapeHtml(d.label) + '</dt><dd>' + escapeHtml(d.value) + '</dd></div>';
@@ -2602,7 +2609,7 @@
  '</div>';
  });
 
- if (!hasWeosWindow(cart)) {
+ if (!windowEstimateCart(cart)) {
  var subExact = cartGrandTotal(cart).exact;
  var freeTransport = subExact >= 1500000;
  var gstMid = Math.round(subExact * 0.18);
@@ -3417,7 +3424,7 @@
  quotePdfAssets = Promise.all(['vendor/pdf-lib-1.17.1.min.js', 'allukraft-quote-pdf.js'].map(function (path) {
  return new Promise(function (resolve, reject) {
  var script = document.createElement('script');
- script.src = jsPathPrefix() + path + '?v=' + (path === 'allukraft-quote-pdf.js' ? '20261212-quote-estimate1' : version);
+ script.src = jsPathPrefix() + path + '?v=' + (path === 'allukraft-quote-pdf.js' ? '20261216-gate-quote1' : version);
  var timer = setTimeout(function () {
  script.remove();
  reject(new Error('PDF module load timeout'));
@@ -3512,7 +3519,7 @@
  anchor.focus({preventScroll:true});
  }
 
- function downloadProjectQuote (lead, items, submit) {
+ function downloadProjectQuote (lead, items, submit, downloadOnly) {
  if (!items.length) {
  if (submit) submit.classList.remove('is-loading');
  showToast('warn', '<strong>Estimate is empty.</strong> Save calculator configurations first, then download PDF.');
@@ -3536,14 +3543,16 @@
  return {
  name: displayProductName(it), category: it.category, area: it.area,
  qty: cartItemQtyLabel(it), details: details,
- openingWidthMm: it.weosWindow && it.weosWindow.selection && it.weosWindow.selection.width,
- openingHeightMm: it.weosWindow && it.weosWindow.selection && it.weosWindow.selection.height,
+ openingWidthMm: it.gateEstimate ? it.gateEstimate.widthMm : it.weosWindow && it.weosWindow.selection && it.weosWindow.selection.width,
+ openingHeightMm: it.gateEstimate ? it.gateEstimate.heightMm : it.weosWindow && it.weosWindow.selection && it.weosWindow.selection.height,
  amount: itemExactAmount(it),
- estimateAmount: itemIndicativeAmount(it),
+ estimateAmount: it.gateEstimate ? itemExactAmount(it) : itemIndicativeAmount(it),
  serviceScope: it.weosWindow && it.weosWindow.serviceScope,
  localQuote: localWindowAmount(it),
  pending: !!(it.weosWindow && it.weosWindow.basis === 'pending'),
- drawing: it.weosWindow && it.weosWindow.drawing
+ drawing: it.gateEstimate ? it.gateEstimate.drawing : it.weosWindow && it.weosWindow.drawing,
+ referencePhoto: it.gateEstimate && it.gateEstimate.photo,
+ isGate: !!it.gateEstimate
  };
  })
  };
@@ -3560,6 +3569,7 @@
  }
  } catch (eTrack) { /* optional */ }
  }, request.estimateOnly);
+ if (downloadOnly || hasGateEstimate(items)) return;
  // Keep the historical lead notification independent of the customer's PDF.
  sendLeadEmail(lead, items, 'export-pdf', request.estimateOnly ? {estimateNumber:request.number} : undefined).then(function (result) {
  if (!result || (!result.ok && result.reason !== 'pending')) {
@@ -3990,6 +4000,11 @@
  var items = snapshotItems(intent);
 
  if (intent === 'book-order') {
+ if (hasGateEstimate(items)) {
+ if (submit) submit.classList.remove('is-loading');
+ showToast('warn', 'Gate estimates need final measurements and order confirmation before payment.');
+ return;
+ }
  if (!items.length) {
  if (submit) submit.classList.remove('is-loading');
  showToast('warn', '<strong>Estimate is empty.</strong> Save configurations from the calculator, then book order.');
@@ -4417,7 +4432,9 @@
  });
  }
  } catch (ePdfReq) { /* optional */ }
- openForm('export-pdf');
+ var estimate = readCart();
+ if (hasGateEstimate(estimate)) downloadProjectQuote({}, estimate, t, true);
+ else openForm('export-pdf');
  } else if (action === 'book-order') {
  var cartItems = readCart();
  if (!cartItems.length) {
