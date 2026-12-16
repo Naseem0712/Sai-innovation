@@ -60,3 +60,8 @@
 .wm-iron .ig-swing-gallery h3{margin:.75rem 0 .25rem}
 .wm-iron .ig-swing-gallery p{margin:.25rem 0}
 @media(max-width:540px){.wm-iron .ig-swing-gallery{grid-template-columns:1fr}}
+.wm-iron .ig-drawing img[data-swing-drawing]{scroll-margin-top:7rem}
+.wm-iron .ig-swing-cost{font-variant-numeric:tabular-nums;grid-template-columns:minmax(0,1fr) auto;overflow-wrap:anywhere}
+.wm-iron .ig-swing-cost:empty{display:none}
+.wm-iron .ig-swing-cost dd{text-align:right}
+.wm-iron [data-swing-pattern]{cursor:pointer;margin-top:.4rem}

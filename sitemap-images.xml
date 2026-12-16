@@ -2278,19 +2278,19 @@
   <url>
     <loc>https://woodenmax.in/products/iron-gates/iron-entrance-door</loc>
     <image:image>
-      <image:loc>https://woodenmax.in/images/products/aluminium-iron-grills-design/vertical-iron-window-grill-design-gate-and-windows.webp</image:loc>
+      <image:loc>https://woodenmax.in/images/products/iron-gates/single-swing-ms-gate-floral-cnc-horizontal-bars.webp</image:loc>
     </image:image>
+    <image:image>
+      <image:loc>https://woodenmax.in/images/products/iron-gates/single-swing-ms-gate-floral-cnc-mesh-detail.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://woodenmax.in/products/iron-gates/double-swing-iron-gate</loc>
     <image:image>
       <image:loc>https://woodenmax.in/images/products/iron-gates/double-swing-ms-gate-horizontal-louvers-floral-cnc.webp</image:loc>
     </image:image>
     <image:image>
       <image:loc>https://woodenmax.in/images/products/iron-gates/double-swing-ms-gate-vertical-bars-geometric-infill.webp</image:loc>
-    </image:image>
-    <image:image>
-      <image:loc>https://woodenmax.in/images/products/iron-gates/single-swing-ms-gate-floral-cnc-horizontal-bars.webp</image:loc>
-    </image:image>
-    <image:image>
-      <image:loc>https://woodenmax.in/images/products/iron-gates/single-swing-ms-gate-floral-cnc-mesh-detail.webp</image:loc>
     </image:image>
   </url>
 </urlset>

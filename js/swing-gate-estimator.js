@@ -1,0 +1,106 @@
+/* Photo-referenced swing elevations. Pricing is returned by the public estimator. */
+((env)=>{
+'use strict';
+const endpoint='https://weos.allukraft.com/api/public/woodenmax/swing-estimate';
+const finishes={black:'#292d32',grey:'#646b72',white:'#ece9df',champagne:'#9e896e',none:'#737e86'};
+const patterns=new Set(['single-floral','single-floral-detail','double-floral','double-geometric']);
+const ft=304.8;
+const fmt=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
+const money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2});
+function drawing(w,h,p,f){
+ const double=p.startsWith('double-'), geometric=p==='double-geometric';
+ const c=finishes[f]||finishes.black;
+ const scale=Math.min(630/w,330/h), a=w*scale,b=h*scale,x=(720-a)/2,y=(430-b)/2;
+ const n=v=>+v.toFixed(2);
+ const rect=(x,y,w,h,fill=c,s='#353a40')=>'<rect x="'+n(x)+'" y="'+n(y)+'" width="'+n(w)+'" height="'+n(h)+'" fill="'+fill+'" stroke="'+s+'" stroke-width="1"/>';
+ const path=(d,s=c,v=2,fill='none')=>'<path d="'+d+'" fill="'+fill+'" stroke="'+s+'" stroke-width="'+v+'" stroke-linecap="round" stroke-linejoin="round"/>';
+ const bar=(x,y,a,b,v,s)=>path('M '+n(x)+' '+n(y)+' L '+n(a)+' '+n(b),s,v);
+ const motif=color=>'<svg viewBox="0 0 100 240" x="0" y="0" width="100" height="240"><g fill="none" stroke="'+color+'" stroke-linecap="round" stroke-width="2.7"><path d="M48 225 Q88 169 51 122 T64 26 M50 216 Q12 171 44 143 T27 58 M53 200 Q78 187 83 147 M52 171 Q74 136 58 111 M48 140 Q28 128 18 104 M48 119 Q72 87 78 60 M42 150 Q19 156 13 183 M48 94 Q56 63 43 41"/><path d="M65 48 Q85 26 74 15 Q61 20 65 48 M27 80 Q8 66 15 49 Q30 55 27 80 M69 94 Q92 84 88 72 Q72 75 69 94 M35 126 Q13 124 11 112 Q23 108 35 126 M64 155 Q90 143 91 126 Q73 129 64 155 M32 176 Q10 176 9 195 Q23 192 32 176 M63 206 Q86 199 90 180 Q72 185 63 206"/></g><g fill="'+color+'"><circle cx="35" cy="38" r="2.8"/><circle cx="79" cy="109" r="2.5"/><circle cx="25" cy="147" r="2.5"/><circle cx="71" cy="217" r="2.4"/></g></svg>';
+ const floral=(left,top,width,height)=>rect(left,top,width,height,c)+ '<g transform="translate('+n(left+width*.10)+' '+n(top+height*.055)+') scale('+n(width*.80/100)+' '+n(height*.89/240)+')">'+motif('#f5f1e9')+'</g>';
+ let shapes='', count=double?2:1, gap=double?5:0;
+ const leaf=(a-gap)/count;
+ for(let i=0;i<count;i++){
+  const l=x+i*(leaf+gap), f=Math.max(4, Math.min(12,leaf*.07)), q=l+f, top=y+f, iw=leaf-2*f, ih=b-2*f;
+  shapes+=rect(l,y,leaf,b)+rect(q,top,iw,ih,'#efece4');
+  if(geometric) {
+   const bars=Math.max(5,Math.min(13,Math.round(w/260)));
+   for(let j=1;j<=bars;j++) shapes+=bar(q+j*iw/(bars+1),top,q+j*iw/(bars+1),top+ih,Math.max(2,f*.5));
+  } else {
+   const panel=iw*(double?.23:.37);
+   const floralX=double&&i===1?q+iw-panel:q;
+   const barX=double&&i===1?q:q+panel;
+   const sw=iw-panel;
+   shapes+=floral(floralX,top,panel,ih);
+   const margin=double?0:ih*.16;
+   if(!double){
+    shapes+=rect(barX,top,sw,margin,'url(#mesh)')+rect(barX,top+ih-margin,sw,margin,'url(#mesh)');
+   }
+   const k=double?17:9, bh=(ih-2*margin)/k;
+   for(let j=0;j<k;j++) shapes+=rect(barX,top+margin+j*bh+bh*.09,sw,bh*.82,c);
+   shapes+=bar(double&&i===1?floralX:barX,top,double&&i===1?floralX:barX,top+ih,Math.max(2,f*.6));
+  }
+  const hingeX=i===1?l+leaf-2:l+2;
+  for(const t of [.20,.78]) shapes+=rect(hingeX-4,y+b*t-6,8,12,'#999da1');
+  const handle=i===1?q+iw*.08:q+iw*.92;
+  shapes+=bar(handle,y+b*.48,handle,y+b*.58,4,'#a7aaad');
+ }
+ if(geometric){
+  const cx=x+a/2,cy=y+b*.53,m=Math.min(a,b)*.15;
+  const diamond=k=>'M '+n(cx)+' '+n(cy-k)+' L '+n(cx+k)+' '+n(cy)+' L '+n(cx)+' '+n(cy+k)+' L '+n(cx-k)+' '+n(cy)+' Z';
+  shapes+=path(diamond(m),'#989a94',4,'#eeeae0')+path(diamond(m*.65),c,3);
+  for(const side of [-1,1])for(const dy of [-1,1]){
+   const t=m*.53;shapes+=rect(cx+side*m*1.26-t/2,cy+dy*m*.70-t/2,t,t,'#eeeae0',c);
+  }
+ }
+ const dY=y+b+20, dX=x-11;
+ return '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="450" viewBox="0 0 720 450"><defs><pattern id="mesh" width="13" height="13" patternUnits="userSpaceOnUse"><path d="M0 6.5L6.5 0 13 6.5 6.5 13Z" fill="#ebe8df" stroke="'+c+'" stroke-width="1.5"/></pattern></defs><rect width="720" height="450" rx="12" fill="#f8f6ef"/>'+shapes+bar(x,dY,x+a,dY,1,'#74573b')+bar(x,dY-4,x,dY+4,1,'#74573b')+bar(x+a,dY-4,x+a,dY+4,1,'#74573b')+bar(dX,y,dX,y+b,1,'#74573b')+'<g font-family="system-ui" font-size="14" fill="#43382e" text-anchor="middle"><text x="360" y="'+n(dY+20)+'">'+fmt.format(w)+' × '+fmt.format(h)+' mm</text></g></svg>';
+}
+function dimensions(w,h,u){const k=u==='ft'?ft:1,w0=Math.round(w*k),h0=Math.round(h*k);return w0>=900&&w0<=6500&&h0>=900&&h0<=3200?{widthMm:w0,heightMm:h0}:null;}
+if(typeof module!=='undefined')module.exports={drawing,dimensions};
+const doc=env.document, root=doc?.querySelector('[data-swing-estimate]');
+if(!root)return;
+const form=root.querySelector('form'), E=n=>form.elements.namedItem(n), pic=root.querySelector('[data-swing-drawing]'), terms=root.querySelector('[data-swing-output]'), status=root.querySelector('[data-swing-status]'), quote=root.querySelector('[data-swing-quote]');
+let rev=0,timer,abort,unit=E('unit').value;
+function setRows(rows){terms.replaceChildren(...rows.flatMap(([l,v])=>[Object.assign(doc.createElement('dt'),{textContent:l}),Object.assign(doc.createElement('dd'),{textContent:v})]));}
+function configure(){
+ clearTimeout(timer);abort?.abort();const version=++rev;
+ const d=dimensions(+E('width').value,+E('height').value,unit), pattern=E('pattern').value, f=E('finish').value, region=E('region').value;
+ setRows([]);
+ if(!d||!patterns.has(pattern)){status.textContent='Enter an opening between 900–6,500 mm wide and 900–3,200 mm high.';quote.removeAttribute('href');return;}
+ pic.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(drawing(d.widthMm,d.heightMm,pattern,f));
+ quote.href='https://wa.me/917895328080?text='+encodeURIComponent('WoodenMax '+E('pattern').selectedOptions[0].text+' | '+d.widthMm+' × '+d.heightMm+' mm | '+E('finish').selectedOptions[0].text+' | '+E('region').selectedOptions[0].text);
+ status.textContent='Calculating estimated weight and amounts…';
+ timer=setTimeout(async()=>{
+  abort=new AbortController();const req=abort;const timeout=setTimeout(()=>req.abort(),9000);
+  try{
+   const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',signal:req.signal,body:JSON.stringify({...d,pattern,coated:f!=='none',installationRegion:region})});
+   if(!r.ok)throw Error();const v=await r.json();
+   if(version!==rev)return;
+   if(v.pattern!==pattern||v.widthMm!==d.widthMm||v.heightMm!==d.heightMm||v.installationRegion!==region||
+      ![v.weightKg,v.fabricationAmount,v.coatingAmount,v.hingesAmount,v.supplyTotal].every(x=>typeof x==='number'&&Number.isFinite(x)&&x>=0))throw Error();
+   setRows([['Estimated steel weight incl. 20% allowance',fmt.format(v.weightKg)+' kg'],['Gate fabrication',money.format(v.fabricationAmount)],
+     ['Powder coating',f==='none'?'Not selected':money.format(v.coatingAmount)],['SS dual hinges',money.format(v.hingesAmount)],
+     ['Supply-only total (before GST)',money.format(v.supplyTotal)],['Installation (extra)',Number.isFinite(v.installationAmount)?money.format(v.installationAmount):region==='outside'?'Not available':'Not selected'],
+     ...(Number.isFinite(v.installationAmount)?[['Supply + installation (before GST)',money.format(v.supplyTotal+v.installationAmount)]]:[])]);
+   status.textContent=v.weightPartial===true?'Weight is based on typical steel sections and excludes hardware, posts and concrete. The final amount needs a measured quote.':'Budget estimate only. Final weight and amount depend on the confirmed sections, pattern and site.';
+  }catch(_){if(version===rev)status.textContent='Estimate unavailable right now. Your drawing still works; request a measured quote for the amount.';}
+  finally{clearTimeout(timeout);}
+ },180);
+}
+form.addEventListener('submit',e=>{e.preventDefault();configure();});
+form.addEventListener('input',e=>{
+ if(e.target===E('unit')){
+  const next=E('unit').value;
+  if(next!==unit)for(const key of ['width','height']){
+   const v=+E(key).value;if(v>0)E(key).value=next==='ft'?String(+(v/ft).toFixed(3)):String(Math.round(v*ft));
+  }
+  unit=next;
+ }
+ configure();
+});
+doc.querySelectorAll('[data-swing-pattern]').forEach(b=>b.addEventListener('click',()=>{
+ const id=b.dataset.swingPattern;if(![...E('pattern').options].some(o=>o.value===id))return;
+ E('pattern').value=id;configure();pic.scrollIntoView({behavior:env.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+}));
+configure();
+})(typeof window==='undefined'?globalThis:window);
