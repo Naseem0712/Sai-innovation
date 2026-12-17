@@ -123,6 +123,7 @@
       set('calc-design-preset',s.designPreset||'plain');
       this.refreshGlassOptions();
       set('calc-glass',s.glass); set('calc-color',s.finish); set('calc-number',s.qty); set('calc-stack-side',s.stackSide);
+      this.fabricPatternChoice=s.fabricPattern||'';
       this.priorFabricZone=Number.isInteger(s.fabricPanel)&&s.fabricZone?s.fabricPanel+'_'+s.fabricZone:'';
       this.refreshDecorativeOptions(s);
       set('calc-service-area',s.serviceArea==='outside_hyderabad'?'outside_telangana':s.serviceArea);
@@ -164,8 +165,53 @@
       }
       this.refreshFabricFields(prior);
     }
+    renderFabricSwatches(mode){
+      const extra=byId('wm-telescopic-decorative-options');
+      if(!extra)return;
+      let box=byId('wm-telescopic-fabric-swatches');
+      const patterns=(this.optionData?.fabricPatterns||[]).filter(v=>
+        /^[a-z0-9-]{1,40}$/.test(v?.id)&&typeof v.label==='string'&&v.label.length<100).slice(0,24);
+      if(!patterns.length){assign(box,'hidden',true);return;}
+      if(!box){
+        box=document.createElement('fieldset');
+        box.id='wm-telescopic-fabric-swatches';
+        const legend=document.createElement('legend');
+        legend.textContent='Fabric glass pattern';
+        const choices=document.createElement('div');
+        choices.className='wm-telescopic-fabric-choices';
+        const note=document.createElement('small');
+        note.textContent='Screen swatches are indicative; confirm the current physical sample before ordering.';
+        box.append(legend,choices,note);
+        extra.append(box);
+      }
+      const choices=box.querySelector('.wm-telescopic-fabric-choices');
+      const key=JSON.stringify(patterns);
+      if(this.fabricSwatchKey!==key){
+        const frag=document.createDocumentFragment();
+        for(const row of patterns){
+          const label=document.createElement('label');
+          const input=document.createElement('input');
+          input.type='radio'; input.name='wm-telescopic-fabric-pattern'; input.value=row.id;
+          const img=document.createElement('img');
+          img.src='/images/products/telescope-windows/fabric/'+row.id+'.webp';
+          img.alt='';img.width=60;img.height=60;img.loading='lazy';
+          const caption=document.createElement('span');
+          caption.textContent=row.label;
+          input.addEventListener('change',()=>{this.fabricPatternChoice=input.value;this.calculate();});
+          label.append(input,img,caption);frag.append(label);
+        }
+        choices.replaceChildren(frag);
+        this.fabricSwatchKey=key;
+      }
+      box.hidden=mode==='none';
+      if(!box.hidden){
+        if(!patterns.some(p=>p.id===this.fabricPatternChoice))this.fabricPatternChoice=patterns[0].id;
+        for(const item of choices.querySelectorAll('input'))item.checked=item.value===this.fabricPatternChoice;
+      }
+    }
     refreshFabricFields(prior={}){
       const mode=byId('calc-fabric-mode')?.value||'none', config=byId('calc-panel-config')?.value;
+      this.renderFabricSwatches(mode);
       const parts=config?.split('+').map(Number);
       const known=parts?.length===2&&parts.every(Number.isFinite)?parts[0]+parts[1]:this.lastPanelCount||6;
       const panels=Array.from({length:Math.min(6,known)},(_,i)=>({id:String(i+1),label:'Panel '+(i+1)}));
@@ -209,6 +255,8 @@
           selection.fabricMode=fabricMode;
           if(fabricMode==='one-panel')selection.fabricPanel=Number(v('calc-fabric-panel'))||1;
         }
+        const pattern=this.fabricPatternChoice;
+        if(selection.fabricMode&&this.optionData?.fabricPatterns?.some(x=>x.id===pattern))selection.fabricPattern=pattern;
       }
       return selection;
     }
@@ -290,6 +338,7 @@
             Math.abs(d.fittingPerSet*s.qty-d.fittingAmount)>.02)) throw new Error('Wrong breakdown');
         if(this.fabricEnabled&&(s.fabricMode||'none')!==(d.fabricMode||'none'))throw new Error('Wrong fabric selection');
         if(s.accentGlass&&d.accentGlass!==s.accentGlass)throw new Error('Wrong accent');
+        if(s.fabricPattern&&d.fabricPattern!==s.fabricPattern)throw new Error('Wrong fabric pattern');
         if(s.fabricPanel&&d.fabricPanel!==s.fabricPanel||s.fabricZone&&d.fabricZone!==s.fabricZone)throw new Error('Wrong fabric coverage');
         this.lastPanelCount=d.layoutDecision?.panelCount;
         this.fabricZones=Array.isArray(d.fabricZones)?d.fabricZones.slice(0,50):[];
@@ -510,7 +559,7 @@
         const label=zone?.label||(s.fabricMode==='one-panel'?'Panel '+s.fabricPanel:byId('calc-fabric-mode')?.selectedOptions[0]?.textContent)||'Selected glass';
         const area=Number.isFinite(d.fabricGlassAreaSqft)&&d.fabricGlassAreaSqft>0?decimals.format(d.fabricGlassAreaSqft)+' sq ft':'';
         const amount=Number.isFinite(d.fabricGlassAmount)&&d.fabricGlassAmount>0?currency.format(d.fabricGlassAmount)+' included':'';
-        entries.push({label:'Fabric glass',value:[label,area,amount].filter(Boolean).join(' · ')});
+        entries.push({label:'Fabric glass',value:[d.fabricPatternLabel,label,area,amount].filter(Boolean).join(' · ')});
       }
       return entries;
     }
