@@ -365,77 +365,108 @@
 
     if (cats && prev && next) {
       var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-      var settledTimer, queuedTarget, canPulse = false, movingUntil = 0, wrapMotion;
-      function scrollMax () { return Math.max(0, cats.scrollWidth - cats.clientWidth); }
-      function syncArrows () { prev.disabled = next.disabled = scrollMax() < 4; }
+      var originals = Array.prototype.slice.call(cats.querySelectorAll('.cat-item'));
+      var repeats = [], settledTimer, queuedTarget, pulse = false, intentUntil = 0;
+      var copiesOnLeft = [], copiesOnRight = [];
+      function makeCopy (item) {
+        var copy = item.cloneNode(true);
+        copy.setAttribute('aria-hidden', 'true');
+        copy.removeAttribute('aria-current');
+        copy.setAttribute('tabindex', '-1');
+        copy.setAttribute('data-ribbon-repeat', '');
+        repeats.push(copy);
+        return copy;
+      }
+      function center (item) {
+        var measure = item.getBoundingClientRect();
+        return measure.left - cats.getBoundingClientRect().left + cats.scrollLeft +
+          (measure.width - cats.clientWidth) / 2;
+      }
+      function rebase () {
+        if (!copiesOnRight.length || !cats.clientWidth) return;
+        var first = center(originals[0]), period = center(copiesOnRight[0]) - first;
+        if (!(period > 1)) return;
+        var pos = cats.scrollLeft - first;
+        if (pos >= period - .75 || pos < -.75) {
+          var offset = ((pos % period) + period) % period;
+          cats.scrollLeft = Math.round(first + (offset > period - .75 ? 0 : offset));
+        }
+      }
+      var touchedRibbon = false;
+      function alignOpening () {
+        if (touchedRibbon || !originals.length || !repeats.length || !cats.clientWidth) return;
+        var activeItem = originals.find(function (item) { return item.classList.contains('active'); });
+        cats.scrollLeft = Math.round(center(activeItem || originals[0]));
+      }
+      function prepare () {
+        if (!cats.clientWidth || !originals.length) return;
+        if (!repeats.length && cats.scrollWidth > cats.clientWidth + 4) {
+          var left = document.createDocumentFragment(), right = document.createDocumentFragment();
+          originals.forEach(function (item) {
+            var before = makeCopy(item), after = makeCopy(item);
+            copiesOnLeft.push(before); copiesOnRight.push(after);
+            left.appendChild(before); right.appendChild(after);
+          });
+          cats.insertBefore(left, cats.firstChild); cats.appendChild(right);
+          cats.setAttribute('data-ribbon-loop', '');
+          alignOpening();
+        }
+        prev.disabled = next.disabled = !repeats.length;
+      }
       function scheduleSettle () {
         clearTimeout(settledTimer);
         settledTimer = window.setTimeout(function () {
           queuedTarget = null;
-          if (canPulse && typeof navigator.vibrate === 'function') {
-            try { navigator.vibrate(9); } catch (_) { /* Hardware/permission may be unavailable. */ }
+          var giveFeedback = pulse;
+          pulse = false;
+          rebase(); // move by one identical cycle without a visible jump
+          if (giveFeedback && typeof navigator.vibrate === 'function') {
+            try { navigator.vibrate(9); } catch (_) { /* No usable vibration on this device. */ }
           }
-          canPulse = false;
-        }, Math.max(155, movingUntil - Date.now() + 30));
+        }, Math.max(160, intentUntil - Date.now()));
       }
       function step (dir) {
-        var max = scrollMax();
-        if (max < 4) return;
-        var pos = queuedTarget == null ? cats.scrollLeft : queuedTarget;
-        var wrap = dir > 0 ? pos >= max - 3 : pos <= 3;
-        var at = cats.getBoundingClientRect().left;
-        var chips = Array.prototype.map.call(cats.querySelectorAll('.cat-item'), function (item) {
-          return Math.min(max, Math.max(0, item.getBoundingClientRect().left - at + cats.scrollLeft - 4));
+        prepare();
+        touchedRibbon = true;
+        if (!repeats.length) return;
+        if (queuedTarget == null) rebase();
+        var position = queuedTarget == null ? cats.scrollLeft : queuedTarget;
+        var points = copiesOnLeft.concat(originals, copiesOnRight).map(center).filter(function (point) {
+          return point >= 0 && point <= cats.scrollWidth - cats.clientWidth;
         });
-        var target;
-        if (wrap) {
-          target = dir > 0 ? 0 : max;
-        } else if (dir > 0) {
-          target = chips.find(function (point) { return point > pos + 4; });
-          if (target == null) target = max;
-        } else {
-          target = chips.reverse().find(function (point) { return point < pos - 4; });
-          if (target == null) target = 0;
-        }
+        if (dir < 0) points.reverse();
+        var target = points.find(function (point) {
+          return dir > 0 ? point > position + 3 : point < position - 3;
+        });
+        if (target == null) return;
         queuedTarget = target;
-        canPulse = true;
-        if (wrapMotion) wrapMotion.cancel();
-        movingUntil = Date.now() + (reduceMotion.matches ? 0 : wrap ? 290 : 220);
-        cats.scrollTo({ left: target, behavior: wrap || reduceMotion.matches ? 'instant' : 'smooth' });
-        // The ends meet: roll the first/last label into view rather than reversing the ribbon.
-        if (wrap && !reduceMotion.matches && cats.animate) {
-          wrapMotion = cats.animate([
-            {transform: 'translateX(' + (dir > 0 ? '15px' : '-15px') + ')', opacity: .6},
-            {transform: 'translateX(0)', opacity: 1}
-          ], {duration: 280, easing: 'cubic-bezier(.23,.75,.25,1)'});
-        }
+        pulse = true;
+        intentUntil = Date.now() + (reduceMotion.matches ? 0 : 275);
+        cats.scrollTo({left: Math.round(target), behavior:reduceMotion.matches ? 'instant' : 'smooth'});
         scheduleSettle();
       }
-      function armNativeScroll () { canPulse = true; queuedTarget = null; scheduleSettle(); }
+      function armScroll () { touchedRibbon = true; pulse = true; queuedTarget = null; scheduleSettle(); }
       prev.addEventListener('click', function () { step(-1); });
       next.addEventListener('click', function () { step(1); });
       cats.addEventListener('keydown', function (event) {
         if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-          event.preventDefault();
-          step(event.key === 'ArrowRight' ? 1 : -1);
+          event.preventDefault(); step(event.key === 'ArrowRight' ? 1 : -1);
         }
       });
       cats.addEventListener('wheel', function (event) {
-        if (Math.abs(event.deltaX) > 1 || event.shiftKey) armNativeScroll();
+        if (Math.abs(event.deltaX) > 1 || event.shiftKey) armScroll();
       }, {passive:true});
-      cats.addEventListener('touchmove', armNativeScroll, {passive:true});
+      cats.addEventListener('touchmove', armScroll, {passive:true});
       cats.addEventListener('scroll', function () {
-        if (canPulse) scheduleSettle();
+        if (pulse) scheduleSettle();
       }, {passive:true});
-      window.addEventListener('resize', function () { queuedTarget = null; syncArrows(); });
-      syncArrows();
-      var activeItem = cats.querySelector('.cat-item.active');
-      if (activeItem) {
-        var center = activeItem.getBoundingClientRect().left - cats.getBoundingClientRect().left +
-          cats.scrollLeft - (cats.clientWidth - activeItem.clientWidth) / 2;
-        cats.scrollTo({left: Math.max(0, center), behavior:'instant'});
-      }
+      cats.addEventListener('pointerdown', function () { touchedRibbon = true; }, {passive:true});
+      cats.addEventListener('focusin', function () { touchedRibbon = true; });
+      window.addEventListener('resize', function () { queuedTarget = null; prepare(); if (touchedRibbon) rebase(); else alignOpening(); });
+      prepare();
+      window.requestAnimationFrame(function () { window.requestAnimationFrame(alignOpening); });
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(alignOpening);
     }
 
     function closeDrawer () { setDrawerOpen(false, root); }
