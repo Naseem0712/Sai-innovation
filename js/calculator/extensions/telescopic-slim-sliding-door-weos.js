@@ -47,7 +47,6 @@
         this.refreshGlassOptions();
         this.calculate();
       });
-      byId('wm-telescopic-print')?.addEventListener('click',()=>this.printDesign());
       byId('calc-number')?.addEventListener('input',() => this.calculate());
       byId('wm-telescopic-retry')?.addEventListener('click',() => this.optionsReady?this.calculate(true):this.loadOptions());
       byId('wm-telescopic-preview')?.querySelector('.wm-telescopic-drawing')?.addEventListener('click',()=>this.move(!this.slideOpen));
@@ -68,7 +67,7 @@
         this.optionData=d;
         formatOptions('calc-design-preset',d.designPresets,byId(this.containerId)?.dataset.defaultDesign||'plain');
         this.refreshGlassOptions();
-        formatOptions('calc-color',d.finishes,'brush_gold');
+        formatOptions('calc-color',d.finishes,byId(this.containerId)?.dataset.defaultFinish||'brush_gold');
         formatOptions('calc-service-area',d.serviceAreas,'hyderabad');
         this.optionsReady=true;
         const store=window.WoodenMaxQuoteStore;
@@ -98,7 +97,7 @@
       if(!d)return;
       const preset=d.designPresets.find(x=>x.id===byId('calc-design-preset')?.value);
       const glasses=d.glasses.filter(x=>preset?.allowedGlasses?.includes(x.id));
-      formatOptions('calc-glass',glasses,'fluted_8_clear');
+      formatOptions('calc-glass',glasses,byId(this.containerId)?.dataset.defaultGlass||'fluted_8_clear');
       // The mixed preset determines both pane types, rather than pretending
       // this selector can change the already specified alternating pattern.
       byId('calc-glass').disabled=preset?.id==='mixed-fluted';
@@ -119,6 +118,7 @@
     clearResult(){
       this.motionListener?.abort(); clearTimeout(this.settleTimer);
       this.current=null; this.lastCalculatedAmounts=null; this.slideOpen=false; this.slideSvg=null;
+      assign(byId(this.containerId),'telescopicEstimateStatus',null);
       text('wm-telescopic-auto-layout','');
       text('wm-telescopic-region-note','');
       text('calc-area-display','');
@@ -127,7 +127,6 @@
       assign(byId('wm-telescopic-motion'),'disabled',false);
       assign(byId('wm-telescopic-motion'),'hidden',true);
       this.setMotionControl(false);
-      assign(byId('wm-telescopic-print'),'hidden',true);
       assign(byId('wm-telescopic-site-notes'),'hidden',true);
       text('wm-telescopic-supply','—'); text('wm-telescopic-fitting','—');
       text('wm-telescopic-motion-status','');
@@ -228,10 +227,10 @@
           const image=f.querySelector('img');
           image.alt=d.configuration+' telescopic partition – '+s.width+' by '+s.height+' mm';
           f.classList.add('has-preview');
+          assign(byId(this.containerId),'telescopicEstimateStatus',d.status);
           const nodes=this.panelNodes(new DOMParser().parseFromString(svg,'image/svg+xml'));
           this.setMotionControl(false,nodes);
           assign(byId('wm-telescopic-motion'),'hidden',!nodes.length);
-          assign(byId('wm-telescopic-print'),'hidden',!d.fabrication);
           const drawingArea=f.querySelector('.wm-telescopic-drawing');
           if(drawingArea)drawingArea.style.cursor=nodes.length?'pointer':'';
           text('wm-telescopic-motion-status',nodes.length?'Tap the drawing to slide.':'');
@@ -389,78 +388,37 @@
     }
     savedEstimate(){
       const c=this.current;
-      if(!c||c.d.status!=='budget'||!this.slideSvg||JSON.stringify(this.getSelection())!==c.key)return null;
+      if(!c||!['budget','measured_quote'].includes(c.d.status)||!this.slideSvg||JSON.stringify(this.getSelection())!==c.key)return null;
       const {s,d}=c;
       const selection=this.getCalculatorSelections();
+      const measured=d.status==='measured_quote';
       const details=[
         {label:'Opening',value:s.width+' × '+s.height+' mm'},
         {label:'Quantity',value:String(s.qty)},
         {label:'Layout',value:d.configuration+' · '+selection.design},
-        {label:'Profile',value:'16 × 45 mm · '+selection.color},
+        {label:'System',value:'Imported 16 × 45 mm telescopic system'},
+        {label:'Finish',value:selection.color},
         {label:'Glass',value:d.glassLabel||selection.glass},
-        {label:'Track & fixing depth',value:d.trackCount+' tracks · '+d.fixingDepthMm+' mm'},
-        {label:'Supply',value:currency.format(d.supplyAmount)},
-        {label:'Fitting',value:d.fittingAmount>0?currency.format(d.fittingAmount):'Not included'},
-        {label:'Service',value:this.serviceNote(s.serviceArea)}
+        {label:'Track & fixing depth',value:d.trackCount+' tracks · '+d.fixingDepthMm+' mm'+(measured?' (indicative)':'')},
+        ...(measured?[{label:'Pricing',value:'Measured quote required. Track and fitting to be confirmed.'}]:[
+          {label:'Supply',value:currency.format(d.supplyAmount)},
+          {label:'Fitting',value:d.fittingAmount>0?currency.format(d.fittingAmount):'Not included'},
+          {label:'Service',value:this.serviceNote(s.serviceArea)}
+        ])
       ];
       const drawing=this.drawingData();
-      return {widthMm:s.width,heightMm:s.height,quantity:s.qty,amount:d.priceBeforeGst.lineTotal,
-        details,drawing,serviceScope:d.serviceScope,selection:s};
-    }
-    printDesign(){
-      const c=this.current;
-      if(!c||!c.d?.fabrication||!this.slideSvg||JSON.stringify(this.getSelection())!==c.key)return;
-      const {s,d}=c;
-      const designOnly=d.status==='measured_quote';
-      const view=window.open('','_blank');
-      if(!view){text('wm-telescopic-motion-status','Allow pop-ups to open the design PDF.');return;}
-      view.opener=null;
-      const doc=view.document;
-      const add=(tag,body,parent=doc.body)=>{
-        const el=doc.createElement(tag);if(body)el.textContent=body;parent.append(el);return el;
-      };
-      doc.title='WoodenMax · Telescopic partition design';
-      add('style','@page{size:A4;margin:12mm}body{font:11pt system-ui;color:#172033;max-width:185mm;margin:1rem auto;padding:0 8px}h1{font-size:20pt;margin:.2rem 0}h2{font-size:13pt;margin:.85rem 0 .25rem}p{margin:.35rem 0}img{display:block;width:100%;max-height:145mm;object-fit:contain}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #d8dee7;padding:.2rem .4rem;text-align:left}thead{display:table-header-group}tr{break-inside:avoid}button{padding:.5rem .8rem}@media print{button{display:none}body{margin:0;padding:0}}',doc.head);
-      const button=add('button','Print / Save PDF'); button.disabled=true;
-      button.addEventListener('click',()=>view.print());
-      add('p','WOODENMAX · 16 × 45 mm telescopic system');
-      add('h1',d.configuration+' telescopic partition · Design sheet');
-      add('p',s.width+' × '+s.height+' mm opening · '+s.qty+' set(s) · '+this.getCalculatorSelections().design);
-      if(designOnly)add('p','Planning drawing only. Track specification, fitting and price must be confirmed before fabrication.');
-      const img=add('img'); img.alt='Closed elevation and track plan';
-      img.addEventListener('load',()=>{button.disabled=false;},{once:true}); img.src=this.drawingData();
-      add('p',d.trackCount+' tracks · '+d.fixingDepthMm+' mm fixing depth · '+this.getCalculatorSelections().color);
-      if(designOnly)add('p','Required track span per lane: '+decimals.format(s.width)+' mm (not a stock or cut length).');
-      if(Number.isFinite(d.areaSqft))add('p','Opening area: '+decimals.format(d.areaSqft)+' sq ft per set.');
-      if(d.unitWeightKg>0)add('p','Installed weight estimate: '+decimals.format(d.unitWeightKg)+' kg/set');
-      add('h2','Panel and glass sizes · mm');
-      const table=add('table'), head=add('thead',null,table), titles=add('tr',null,head), tbody=add('tbody',null,table);
-      for(const name of ['Panel / sash size','Zone','Glass','Size','Qty'])add('th',name,titles);
-      for(const panel of (d.fabrication.panels||[]))for(const z of (panel.zones||[])){
-        const row=add('tr',null,tbody);
-        for(const val of [panel.label+' '+(panel.role==='fixed'?'fixed':'sliding')+' · '+panel.widthMm+' × '+panel.heightMm,z.label,z.glassLabel,
-          z.widthMm+' × '+z.heightMm,String(z.quantity||1)])add('td',String(val??''),row);
-      }
-      const profileCuts=(d.fabrication.profileCuts||[]).filter(c=>!designOnly||!/track|rail stock/i.test(String(c.label||'')));
-      if(profileCuts.length){
-        add('h2',designOnly?'Panel profiles · planning lengths':'Profile schedule · per opening');
-        const cutTable=add('table'),headers=add('tr',null,add('thead',null,cutTable)), body=add('tbody',null,cutTable);
-        for(const label of ['Profile','Panel','Length (mm)','Qty','Joint'])add('th',label,headers);
-        for(const cut of profileCuts){
-          const row=add('tr',null,body);
-          for(const value of [cut.label,cut.panel,cut.lengthMm,cut.quantity,cut.angle])add('td',String(value??''),row);
-        }
-      }
-      add('h2','Before fabrication');
-      add('p','Confirm the measured opening, substrate, fixing and glazing templates with the fabricator before cutting. This is not an approved workshop drawing.');
-      if(d.fixingNote)add('p',d.fixingNote);
-      add('p',designOnly?'Fitting suitability, supports and hardware must be checked on the measured quote.':this.serviceNote(s.serviceArea));
+      const container=byId(this.containerId);
+      const panelCount=d.fabrication?.panels?.length;
+      const productName=container?.dataset.defaultConfiguration===d.configuration?container.dataset.productName:
+        (Number.isInteger(panelCount)&&panelCount>0?panelCount+'-Panel Telescopic Glass Partition':'Telescopic Glass Partition');
+      return {productName,widthMm:s.width,heightMm:s.height,quantity:s.qty,amount:measured?null:d.priceBeforeGst.lineTotal,
+        status:d.status,details,drawing,serviceScope:d.serviceScope,selection:s};
     }
     getCalculatorSelections(){
       const current=this.current;
       if(!current)return {};
       const s=current.s, label=id=>byId(id)?.selectedOptions[0]?.textContent||'';
-      return {width:s.width,height:s.height,unit:'mm',numberOfWindows:s.qty,panelConfig:current.d.configuration,profile:'16 × 45 mm',glass:current.d.glassLabel||label('calc-glass'),design:label('calc-design-preset'),color:label('calc-color'),scope:this.serviceNote(s.serviceArea)};
+      return {width:s.width,height:s.height,unit:'mm',numberOfWindows:s.qty,panelConfig:current.d.configuration,profile:'Imported 16 × 45 mm telescopic system',glass:current.d.glassLabel||label('calc-glass'),design:label('calc-design-preset'),color:label('calc-color'),scope:this.serviceNote(s.serviceArea)};
     }
     submitUserDetails(userDetails){
       if(this.isSubmittingEmail||!this.current||this.current.d.status!=='budget'||JSON.stringify(this.getSelection())!==JSON.stringify(this.current.s))return;

@@ -62,7 +62,7 @@
       parseFloat(m[3].replace(/,/g,'')) * MM_PER_UNIT[m[4].toLowerCase()]];
   }
   function windowOpening (line) {
-    if (!/\bwin(?:dow|dows)\b/i.test(clean(line.category) + ' ' + clean(line.name))) return null;
+    if (!line.telescopic && !/\bwin(?:dow|dows)\b/i.test(clean(line.category) + ' ' + clean(line.name))) return null;
     var rows = line.details || [];
     var labelled = rows.find(function (row) {
       return /^(opening size|size|dimensions|window size|area \/ size)$/i.test(clean(row.label)) && openingDimensions(row.value);
@@ -381,7 +381,7 @@
         if (measured) {
           var qty = Number(line.qty) || 1;
           specLines.push(['Opening size', measured.size]);
-          specLines.push([qty > 1 ? 'Area per window' : 'Area', AREA.format(measured.area) + ' sq ft']);
+          specLines.push([qty > 1 ? (line.telescopic ? 'Area per opening' : 'Area per window') : 'Area', AREA.format(measured.area) + ' sq ft']);
           if (qty > 1) specLines.push(['Total area', AREA.format(measured.area * qty) + ' sq ft']);
         }
         (line.details || []).forEach(function (entry) {

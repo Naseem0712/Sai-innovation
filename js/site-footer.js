@@ -518,7 +518,7 @@
       if (needUx) {
         // quote-store owns the estimate state; the UX layer reads it on init.
         ensureQuoteStore(function () {
-          loadScript('/js/calculator-mobile-ux.js?v=20261213-estimate-loader1', function () {
+          loadScript('/js/calculator-mobile-ux.js?v=20261217-projectquote', function () {
             window.__wmQuoteCartAssetsLoading = false;
           });
         });

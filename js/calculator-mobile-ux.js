@@ -100,6 +100,7 @@
  }
 
  function itemExactAmount (it) {
+ if (it?.telescopicEstimate?.status === 'measured_quote') return 0;
  if (it && it.weosWindow && it.weosWindow.basis === 'pending') return 0;
  if (it && typeof it.exactAmount === 'number' && it.exactAmount > 0) return it.exactAmount;
  var r = (it && it.range) || parsePriceRange((it && it.amount) || '');
@@ -134,6 +135,10 @@
  }
  function windowEstimateMoney (amount) { return localWindowMoney(amount, 'INR'); }
  function itemAmountLabel (it) {
+ if (it?.telescopicEstimate) {
+   var budget = itemExactAmount(it);
+   return budget > 0 ? fmtINR(budget) + ' · Estimate' : 'Custom quotation after measurements';
+ }
  if (it && it.weosWindow && it.weosWindow.basis === 'pending') {
    var estimate = itemIndicativeAmount(it);
    return estimate > 0 ? windowEstimateMoney(estimate) + ' · Estimate' : 'Custom quotation';
@@ -1040,6 +1045,7 @@
  }
 
  function cartItemQtyLabel (it) {
+ if (Number.isInteger(it?.telescopicEstimate?.quantity) && it.telescopicEstimate.quantity > 0) return String(it.telescopicEstimate.quantity);
  if (it && it.weosWindow && Number(it.qty) > 0) return String(it.qty);
  if (it && isMirrorCartItem(it)) {
  if (it.mirrorMeta && it.mirrorMeta.qty > 0) return String(it.mirrorMeta.qty);
@@ -1298,7 +1304,7 @@
  var totalEl = document.getElementById('wmQuoteCartTotal');
  if (totalEl) {
  if (n > 0) {
- totalEl.textContent = fmtINR(grand);
+ totalEl.textContent = !grand && hasTelescopicEstimate(cart) ? 'By quote' : fmtINR(grand);
  totalEl.hidden = false;
  } else {
  totalEl.textContent = '';
@@ -1392,7 +1398,7 @@
  var n = cart.length;
  var grand = cartGrandTotal(cart).exact;
  if (n > 0) {
- metaEl.textContent = fmtINR(grand) + ' · ' + n + ' saved';
+ metaEl.textContent = (!grand && hasTelescopicEstimate(cart) ? 'By quote' : fmtINR(grand)) + ' · ' + n + ' saved';
  metaEl.classList.remove('is-placeholder');
  } else if (livePriceText) {
  metaEl.textContent = livePriceText + ' · this page';
@@ -1973,13 +1979,20 @@
  if (calc && typeof calc.telescopicEstimate === 'function') {
  var livePartition = calc.telescopicEstimate();
  if (!livePartition) return null;
+ var budgetAmount = livePartition.status !== 'measured_quote' && Number.isFinite(livePartition.amount) && livePartition.amount > 0 ? livePartition.amount : null;
+ var safePartition = {
+ widthMm: livePartition.widthMm, heightMm: livePartition.heightMm,
+ quantity: livePartition.quantity, amount: budgetAmount, details: livePartition.details,
+ drawing: livePartition.drawing, selection: livePartition.selection, serviceScope: livePartition.serviceScope,
+ status: budgetAmount === null ? 'measured_quote' : 'budget'
+ };
  return attachCartItemIdentity({
- productKey: meta.key, productName: calc.getAttribute('data-product-name') || productNameFromCalc(calc, meta),
+ productKey: meta.key, productName: livePartition.productName || calc.getAttribute('data-product-name') || productNameFromCalc(calc, meta),
  category: 'Telescopic partitions', details: livePartition.details,
  specs: livePartition.details.map(function (d) { return d.label + ': ' + d.value; }), area: readArea(),
- exactAmount: livePartition.amount, amount: fmtINR(livePartition.amount),
- range: {min: livePartition.amount, max: livePartition.amount},
- pageUrl: location.href, ts: Date.now(), telescopicEstimate: livePartition
+ exactAmount: budgetAmount, amount: budgetAmount === null ? 'Custom quotation after measurements' : fmtINR(budgetAmount),
+ range: {min: budgetAmount || 0, max: budgetAmount || 0},
+ pageUrl: location.href, ts: Date.now(), telescopicEstimate: safePartition
  }, meta, calc);
  }
  var exact = readExactInr($('#calc-result-total'));
@@ -2303,18 +2316,19 @@
  var buySticky = bar.querySelector('[data-action="buy-booking"]');
  var price = readPrice();
  var isGrill = isGrillCalcPage();
- var livePriceText = price ? (typeof price === 'string' ? price : fmtINR(price)) : '';
+ var measured = getCalcContainer()?.telescopicEstimateStatus === 'measured_quote';
+ var livePriceText = measured ? 'By quote' : price ? (typeof price === 'string' ? price : fmtINR(price)) : '';
 
  if (isGrill) configureGrillStickyBar(bar);
 
- if (price) {
+ if (price || measured) {
  if (addSticky) {
  addSticky.hidden = false;
  addSticky.classList.add('calc-sticky-add--cart');
  var addLabel = addSticky.querySelector('span');
  if (addLabel) addLabel.textContent = UI.saveSticky;
  }
- if (buySticky) buySticky.hidden = isGrill || getCalcKind() !== 'catalog';
+ if (buySticky) buySticky.hidden = measured || isGrill || getCalcKind() !== 'catalog';
  } else {
  if (addSticky) addSticky.hidden = true;
  if (buySticky) buySticky.hidden = true;
@@ -2327,7 +2341,7 @@
  function syncAddToCartRow () {
  var row = $('#calcActionRow');
  if (!row) return;
- row.hidden = readPrice() === null;
+ row.hidden = readPrice() === null && getCalcContainer()?.telescopicEstimateStatus !== 'measured_quote';
  }
 
  function syncGrillAddButton () {
@@ -2512,8 +2526,8 @@
  var html =
  '<div class="cart-actions-bar">' +
  '<div class="cart-actions-summary">' +
- '<span class="cart-actions-summary-label">' + (hasWeosPending(cart) ? 'Estimate subtotal' : 'Subtotal') + ' · ' + cart.length + ' item' + (cart.length === 1 ? '' : 's') + '</span>' +
- '<span class="cart-actions-summary-value">' + (quoteLocalSummary(cart) || fmtINR(subExact + cart.reduce(function (n, it) { return n + itemIndicativeAmount(it); }, 0))) + '</span>' +
+ '<span class="cart-actions-summary-label">' + (hasTelescopicEstimate(cart) ? 'Priced items subtotal' : hasWeosPending(cart) ? 'Estimate subtotal' : 'Subtotal') + ' · ' + cart.length + ' item' + (cart.length === 1 ? '' : 's') + '</span>' +
+ '<span class="cart-actions-summary-value">' + (quoteLocalSummary(cart) || (hasTelescopicEstimate(cart) && !(subExact + cart.reduce(function (n, it) { return n + itemIndicativeAmount(it); }, 0) > 0) ? 'Custom quotation' : fmtINR(subExact + cart.reduce(function (n, it) { return n + itemIndicativeAmount(it); }, 0)))) + '</span>' +
  '</div>' +
  (orderEstimate ? '<div class="cart-actions-tax"><span>GST (18%): ' + escapeHtml(windowEstimateMoney(orderEstimate.gstPaise / 100)) +
  '</span><strong>' + (orderEstimate.hasUnpriced ? 'Priced items incl. GST: ' : 'Estimated total incl. GST: ') + escapeHtml(windowEstimateMoney(orderEstimate.totalPaise / 100)) +
@@ -2605,7 +2619,7 @@
  '<div class="cart-item-title">' + escapeHtml(displayProductName(it)) + '</div>' +
  (it.category ? '<span class="cart-item-cat">' + escapeHtml(it.category) + '</span>' : '') +
  '</div>' +
- '<div class="cart-item-amount">' + escapeHtml(it.weosWindow ? itemAmountLabel(it) : it.amount) + '</div>' +
+ '<div class="cart-item-amount">' + escapeHtml((it.weosWindow || it.telescopicEstimate) ? itemAmountLabel(it) : it.amount) + '</div>' +
  (it.area ? '<div class="cart-item-area"><strong>' + (it.category === 'Glass Railing' ? 'Run length:' : 'Area / size:') + '</strong> ' + escapeHtml(it.area) + '</div>' : '') +
  (it.telescopicEstimate && it.telescopicEstimate.drawing?.length < 100000 &&
   /^data:image\/svg\+xml;base64,[A-Za-z0-9+/]+={0,2}$/.test(it.telescopicEstimate.drawing)
@@ -2628,7 +2642,7 @@
  '</div>';
  });
 
- if (!windowEstimateCart(cart)) {
+ if (!windowEstimateCart(cart) && !hasTelescopicEstimate(cart)) {
  var subExact = cartGrandTotal(cart).exact;
  var freeTransport = subExact >= 1500000;
  var gstMid = Math.round(subExact * 0.18);
@@ -3443,7 +3457,7 @@
  quotePdfAssets = Promise.all(['vendor/pdf-lib-1.17.1.min.js', 'allukraft-quote-pdf.js'].map(function (path) {
  return new Promise(function (resolve, reject) {
  var script = document.createElement('script');
- script.src = jsPathPrefix() + path + '?v=' + (path === 'allukraft-quote-pdf.js' ? '20261217-telescopic' : version);
+ script.src = jsPathPrefix() + path + '?v=' + (path === 'allukraft-quote-pdf.js' ? '20261217-telescopic-measured' : version);
  var timer = setTimeout(function () {
  script.remove();
  reject(new Error('PDF module load timeout'));
@@ -3559,18 +3573,19 @@
  lines: items.map(function (it) {
  var details = it.details && it.details.length ? customerQuoteDetails(it)
    : (it.specs || []).map(function (spec) { return {label:'',value:spec}; });
+ if (it.telescopicEstimate) details = details.filter(function (d) { return !/^(opening|quantity)$/i.test(d.label); });
  return {
  name: displayProductName(it), category: it.category, area: it.area,
  qty: cartItemQtyLabel(it), details: details,
  openingWidthMm: it.telescopicEstimate ? it.telescopicEstimate.widthMm : it.gateEstimate ? it.gateEstimate.widthMm : it.weosWindow && it.weosWindow.selection && it.weosWindow.selection.width,
  openingHeightMm: it.telescopicEstimate ? it.telescopicEstimate.heightMm : it.gateEstimate ? it.gateEstimate.heightMm : it.weosWindow && it.weosWindow.selection && it.weosWindow.selection.height,
  amount: itemExactAmount(it),
- estimateAmount: it.gateEstimate ? itemExactAmount(it) : itemIndicativeAmount(it),
+ estimateAmount: (it.gateEstimate || it.telescopicEstimate) ? itemExactAmount(it) : itemIndicativeAmount(it),
  serviceScope: it.weosWindow && it.weosWindow.serviceScope,
  telescopicDeliveryOnly: it.telescopicEstimate?.selection?.serviceArea === 'outside_telangana',
  telescopic: !!it.telescopicEstimate,
  localQuote: localWindowAmount(it),
- pending: !!(it.weosWindow && it.weosWindow.basis === 'pending'),
+ pending: !!it.telescopicEstimate || !!(it.weosWindow && it.weosWindow.basis === 'pending'),
  drawing: it.telescopicEstimate ? it.telescopicEstimate.drawing : it.gateEstimate ? it.gateEstimate.drawing : it.weosWindow && it.weosWindow.drawing,
  referencePhoto: it.gateEstimate && it.gateEstimate.photo,
  isGate: !!it.gateEstimate

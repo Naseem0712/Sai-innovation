@@ -64,6 +64,9 @@
 /js/calculator-mobile-ux.js
   ! Cache-Control
   Cache-Control: public, max-age=300, must-revalidate
+/js/allukraft-quote-pdf.js
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
 /js/domal-weos-preview.js
   ! Cache-Control
   Cache-Control: public, max-age=300, must-revalidate
