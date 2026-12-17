@@ -406,7 +406,8 @@ function verifyFileContent(html, abs) {
   const hasCss = /standard-size-packages\.css/i.test(html);
   const hasSsr = /data-ssr=["']1["']/.test(html);
   const quoteOnlyWindow = /^\/products\/aluminium-windows\//.test(new URL(pageUrlFromHtml(html, abs)).pathname);
-  const minButtons = job.packages.length * (quoteOnlyWindow ? 2 : 3);
+  const cleanQuoteCards = /^\/products\/(?:shower-partitions|mirror-profiles|telescope-windows|iron-gates|grills)(?:\/|\.html$|$)/.test(new URL(pageUrlFromHtml(html, abs)).pathname);
+  const minButtons = job.packages.length * (cleanQuoteCards ? 1 : quoteOnlyWindow ? 2 : 3);
   const ok = hasSection && cardCount >= job.packages.length && btnCount >= minButtons && hasCss && hasSsr;
   return {
     rel,

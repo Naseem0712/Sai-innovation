@@ -1098,12 +1098,20 @@
     return typeof location !== 'undefined' && /^\/products\/aluminium-windows\//.test(location.pathname);
   }
 
+  // These product families have quote cards until fixed-price SKU checkout is verified.
+  function standardQuoteCardsOnly(pageUrl) {
+    try {
+      var value = pageUrl || (typeof location !== 'undefined' ? location.href : '');
+      return /^\/products\/(?:shower-partitions|mirror-profiles|telescope-windows|iron-gates|grills)(?:\/|\.html$|$)/.test(new URL(value, 'https://woodenmax.in').pathname);
+    } catch (_) { return false; }
+  }
+
   function buildPackageJsonLd(product, packages, sectionId, pageUrl) {
     var BOOKING = 1000;
     var cap = (packages || []).slice(0, 24);
     var hash = '#' + (sectionId || 'wm-standard-packages');
     var itemList = cap.map(function (pkg, i) {
-      if (windowPackagePage(pageUrl)) return {
+      if (windowPackagePage(pageUrl) || standardQuoteCardsOnly(pageUrl)) return {
         '@type':'ListItem', position:i+1, item:{'@type':'Thing',name:pkg.title,url:(pageUrl || '')+hash}
       };
       var fab = Math.max(1, Math.round(pkg.amount));
@@ -1152,7 +1160,7 @@
     document.head.appendChild(script);
   }
 
-  function cardHtml(pkg, i, quoteOnly) {
+  function cardHtml(pkg, i, quoteOnly, compactQuoteCards) {
     return (
       '<article class="wm-std-pkg-card" data-pkg-index="' + i + '"' +
         (pkg.kind ? ' data-pkg-kind="' + escapeHtml(pkg.kind) + '"' : '') +
@@ -1171,12 +1179,12 @@
           '<span class="wm-std-pkg-price-label">Est. fabrication</span> ' + escapeHtml(fmtINR(pkg.amount)) +
         '</p>' +
         '<p class="wm-std-pkg-note">' + (quoteOnly
-          ? 'Whole-window fabrication estimate before GST · Freight shown separately'
+          ? (compactQuoteCards ? 'Fabrication estimate before GST · Delivery quoted separately' : 'Whole-window fabrication estimate before GST · Freight shown separately')
           : 'Booking deposit charged online · Fabrication estimate before GST · Balance after site assessment') + '</p>' +
         '<div class="wm-std-pkg-actions">' +
           '<button type="button" class="wm-std-pkg-btn wm-std-pkg-btn--quote" data-action="pkg-quote">Add to Quotations</button>' +
           (quoteOnly ? '' : '<button type="button" class="wm-std-pkg-btn wm-std-pkg-btn--buy" data-action="pkg-buy" data-booking-inr="1000">Book Now \u2014 \u20b91,000</button>') +
-          '<button type="button" class="wm-std-pkg-btn wm-std-pkg-btn--custom" data-action="pkg-custom">Try Custom Size</button>' +
+          (compactQuoteCards ? '' : '<button type="button" class="wm-std-pkg-btn wm-std-pkg-btn--custom" data-action="pkg-custom">Try Custom Size</button>') +
         '</div>' +
       '</article>'
     );
@@ -1191,8 +1199,9 @@
     var scrollCls = packages.length > 12 ? ' wm-std-pkg--scroll-grid' : '';
     var productAttr = product && product.id ? ' data-product-id="' + escapeHtml(product.id) + '"' : '';
     var revision = opts.pricingRevision ? ' data-pricing-revision="' + escapeHtml(opts.pricingRevision) + '"' : '';
-    var quoteOnly = windowPackagePage(opts.pageUrl);
-    var gridHtml = packages.map(function(pkg,i){ return cardHtml(pkg,i,quoteOnly); }).join('');
+    var compactQuoteCards = standardQuoteCardsOnly(opts.pageUrl);
+    var quoteOnly = windowPackagePage(opts.pageUrl) || compactQuoteCards;
+    var gridHtml = packages.map(function(pkg,i){ return cardHtml(pkg,i,quoteOnly,compactQuoteCards); }).join('');
     return (
       '<section id="' + escapeHtml(sectionId) + '" class="wm-std-pkg wm-std-pkg--premium' + scrollCls + '"' +
         productAttr +
@@ -1205,7 +1214,7 @@
               '<h2 class="wm-std-pkg-h2">' + escapeHtml(heading) + '</h2>' +
               '<p class="wm-std-pkg-sub">' + escapeHtml(sub) + '</p>' +
             '</div>' +
-            '<button type="button" class="wm-std-pkg-btn wm-std-pkg-btn--custom-top" data-action="pkg-custom-top">Try Custom Size</button>' +
+            (compactQuoteCards ? '' : '<button type="button" class="wm-std-pkg-btn wm-std-pkg-btn--custom-top" data-action="pkg-custom-top">Try Custom Size</button>') +
           '</header>' +
           '<div class="wm-std-pkg-grid">' + gridHtml + '</div>' +
         '</div>' +
@@ -1250,6 +1259,7 @@
       var state = sectionState[sectionId];
       if (!state) return;
       var action = btn.getAttribute('data-action');
+      if (standardQuoteCardsOnly() && action !== 'pkg-quote') return;
       if (action === 'pkg-custom-top') {
         goToCustomSize(state.anchorEl, state.product, null);
         return;
