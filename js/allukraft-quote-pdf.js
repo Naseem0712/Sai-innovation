@@ -148,6 +148,8 @@
     var lines = input.lines;
     var hasGates = lines.some(function (line) { return line.isGate; });
     var onlyGates = lines.every(function (line) { return line.isGate; });
+    var hasTelescopicDelivery = lines.some(function (line) { return line.telescopicDeliveryOnly; });
+    var onlyTelescopic = lines.every(function (line) { return line.telescopic; });
     var exported = lines.filter(function (r) { return r.serviceScope === 'supply_only'; });
     var allExport = exported.length === lines.length;
     var mixedScope = exported.length > 0 && !allExport;
@@ -307,6 +309,7 @@
     if (exported.length) await paragraph(allExport
       ? 'Export supply only. Installation outside India is not provided.'
       : 'This estimate contains domestic and export lines. Export lines are supply only.', {bold:true});
+    if (hasTelescopicDelivery) await paragraph('Outside Telangana: delivery only. Local fitting by the customer; fixing guide, video and phone support from WoodenMax.', {bold:true});
     y -= 12;
     await paragraph('About AlluKraft™', {bold:true,size:11});
     await paragraph(onlyGates
@@ -500,6 +503,11 @@
       if (allExport && TERMS[t][0] === 'Delivery & installation') clause = 'Export is supply only. We do not provide site installation outside India. The buyer arranges a local installer; dispatch timing is agreed against the final approved drawings and payment.';
       if (allExport && TERMS[t][0] === 'Civil work & site access') clause = 'Site measurements, ready openings, local fixing and all installation work are in the buyer’s scope.';
       if (allExport && TERMS[t][0] === 'Opening variations') clause = 'Confirm finished opening dimensions and local fitting allowances prior to releasing the order for fabrication.';
+      if (TERMS[t][0] === 'Delivery & installation' && onlyTelescopic) {
+        clause = 'On-site fitting in Telangana is included only as separately listed. For delivery-only lines, the customer arranges local fitting and WoodenMax provides a fixing guide and support by video and phone. Freight and site preparation are confirmed separately.';
+      } else if (TERMS[t][0] === 'Delivery & installation' && hasTelescopicDelivery) {
+        clause += ' Telescopic delivery-only items outside Telangana include a fixing guide and support by video and phone, not on-site fitting.';
+      }
       if (onlyGates && TERMS[t][0] === 'Delivery & installation') clause = 'Gate supply and installation follow the line items in this budget quotation. Installation is not included unless separately listed. Site measurements and readiness are confirmed before manufacture; the customer arranges all concrete and civil work.';
       else if (hasGates && TERMS[t][0] === 'Delivery & installation') clause += ' Gate installation is included only when separately listed; concrete and civil works are not included.';
       if (hasGates && TERMS[t][0] === 'Warranty & service') clause = 'Warranty for each configured product, including gates, hardware and finish, is stated in the confirmed quotation.';

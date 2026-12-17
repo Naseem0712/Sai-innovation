@@ -38,13 +38,14 @@
  var COMPANY_UPI_ID = 'finilexnaseem-3@okicici';
 
  /** User-facing copy — project estimate, not e-commerce cart. */
+ var compactTelescopic = document.body && document.body.classList.contains("wm-telescopic-live-page");
  var UI = {
  fabLabel: 'My Estimate',
  sheetTitle: 'My Project Estimate',
- viewEstimate: 'View My Project Estimate',
+ viewEstimate: compactTelescopic ? 'My Estimate' : 'View My Project Estimate',
  saveConfig: 'Save to My Project Estimate',
- saveSticky: 'Save to My Estimate',
- saveInline: 'Save to My Project Estimate',
+ saveSticky: compactTelescopic ? 'Save' : 'Save to My Estimate',
+ saveInline: compactTelescopic ? 'Save to Estimate' : 'Save to My Project Estimate',
  emptyTitle: 'No configurations saved yet',
  emptyBody: 'Configure sizes on any product page, then tap <strong>Save to My Project Estimate</strong>. Items stay saved as you browse — build one combined estimate for windows, shower, mirror, pergola &amp; more.',
  savedHeading: 'Saved configurations',
@@ -1969,6 +1970,18 @@
 
  var calc = getCalcContainer();
  var meta = readProductMeta();
+ if (calc && typeof calc.telescopicEstimate === 'function') {
+ var livePartition = calc.telescopicEstimate();
+ if (!livePartition) return null;
+ return attachCartItemIdentity({
+ productKey: meta.key, productName: calc.getAttribute('data-product-name') || productNameFromCalc(calc, meta),
+ category: 'Telescopic partitions', details: livePartition.details,
+ specs: livePartition.details.map(function (d) { return d.label + ': ' + d.value; }), area: readArea(),
+ exactAmount: livePartition.amount, amount: fmtINR(livePartition.amount),
+ range: {min: livePartition.amount, max: livePartition.amount},
+ pageUrl: location.href, ts: Date.now(), telescopicEstimate: livePartition
+ }, meta, calc);
+ }
  var exact = readExactInr($('#calc-result-total'));
  if (!exact && calc) {
  var rowAmt = calc.querySelector('.row-amount-text');
@@ -2344,6 +2357,7 @@
  showToast('info', 'Change the sizes / options below, then tap <strong>' + UI.saveSticky + '</strong> to update this line.');
  if (item.gateEstimate) { document.dispatchEvent(new CustomEvent('wm-edit-gate-estimate')); return; }
  if (item.weosWindow) document.dispatchEvent(new CustomEvent('wm-weos-edit-window'));
+ if (item.telescopicEstimate) document.dispatchEvent(new CustomEvent('wm-telescopic-edit', {detail:item.telescopicEstimate.selection}));
  var c = item.weosWindow ? document.querySelector('#domal-weos-preview, [data-estimate-only]') : getCalcContainer();
  if (c) setTimeout(function () { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250);
  return;
@@ -2437,14 +2451,16 @@
 
  function hasGateEstimate (cart) { return cart.some(function (it) { return !!it?.gateEstimate; }); }
 
+ function hasTelescopicEstimate (cart) { return (cart || []).some(function (it) { return !!it?.telescopicEstimate; }); }
+
  function windowEstimateCart (cart) {
  return hasGateEstimate(cart) || hasWeosWindow(cart) || cart.some(function (it) {
-   return it && /aluminium windows/i.test(String(it.category || ''));
+   return it && (it.telescopicEstimate || /aluminium windows/i.test(String(it.category || '')));
  });
  }
 
  function domesticOrderEstimate (cart) {
- if (!cart.length || !windowEstimateCart(cart) || cart.some(function (it) {
+ if (!cart.length || hasTelescopicEstimate(cart) || !windowEstimateCart(cart) || cart.some(function (it) {
    var w = it && it.weosWindow;
    return !it || !!localWindowAmount(it) || (w && (w.serviceScope === 'supply_only' ||
      (w.selection && w.selection.market && w.selection.market !== 'IN')));
@@ -2491,7 +2507,7 @@
  var orderEstimate = domesticOrderEstimate(cart);
  var estimateOnly = windowEstimateCart(cart);
  var orderButton = '<button type="button" class="cart-action-btn cart-action-btn--buy" data-cart-action="request-order" aria-describedby="cartOrderReviewNote">' +
- (hasGateEstimate(cart) ? 'Request on WhatsApp' : estimateOnly ? 'Site Visit on WhatsApp' : 'Request on WhatsApp') + '</button>';
+ ((hasGateEstimate(cart) || hasTelescopicEstimate(cart)) ? 'Request on WhatsApp' : estimateOnly ? 'Site Visit on WhatsApp' : 'Request on WhatsApp') + '</button>';
 
  var html =
  '<div class="cart-actions-bar">' +
@@ -2591,6 +2607,9 @@
  '</div>' +
  '<div class="cart-item-amount">' + escapeHtml(it.weosWindow ? itemAmountLabel(it) : it.amount) + '</div>' +
  (it.area ? '<div class="cart-item-area"><strong>' + (it.category === 'Glass Railing' ? 'Run length:' : 'Area / size:') + '</strong> ' + escapeHtml(it.area) + '</div>' : '') +
+ (it.telescopicEstimate && it.telescopicEstimate.drawing?.length < 100000 &&
+  /^data:image\/svg\+xml;base64,[A-Za-z0-9+/]+={0,2}$/.test(it.telescopicEstimate.drawing)
+  ? '<img class="cart-gate-drawing" width="216" height="122" alt="Saved partition elevation and plan" src="' + escapeHtml(it.telescopicEstimate.drawing) + '">' : '') +
  (it.gateEstimate && /^data:image\/svg\+xml;base64,[A-Za-z0-9+/]+={0,2}$/.test(it.gateEstimate.drawing || '') &&
    it.gateEstimate.drawing.length < 100000
    ? '<img class="cart-gate-drawing" width="216" height="122" alt="Saved gate design preview" src="' + escapeHtml(it.gateEstimate.drawing) + '">'
@@ -3424,7 +3443,7 @@
  quotePdfAssets = Promise.all(['vendor/pdf-lib-1.17.1.min.js', 'allukraft-quote-pdf.js'].map(function (path) {
  return new Promise(function (resolve, reject) {
  var script = document.createElement('script');
- script.src = jsPathPrefix() + path + '?v=' + (path === 'allukraft-quote-pdf.js' ? '20261217-address' : version);
+ script.src = jsPathPrefix() + path + '?v=' + (path === 'allukraft-quote-pdf.js' ? '20261217-telescopic' : version);
  var timer = setTimeout(function () {
  script.remove();
  reject(new Error('PDF module load timeout'));
@@ -3543,14 +3562,16 @@
  return {
  name: displayProductName(it), category: it.category, area: it.area,
  qty: cartItemQtyLabel(it), details: details,
- openingWidthMm: it.gateEstimate ? it.gateEstimate.widthMm : it.weosWindow && it.weosWindow.selection && it.weosWindow.selection.width,
- openingHeightMm: it.gateEstimate ? it.gateEstimate.heightMm : it.weosWindow && it.weosWindow.selection && it.weosWindow.selection.height,
+ openingWidthMm: it.telescopicEstimate ? it.telescopicEstimate.widthMm : it.gateEstimate ? it.gateEstimate.widthMm : it.weosWindow && it.weosWindow.selection && it.weosWindow.selection.width,
+ openingHeightMm: it.telescopicEstimate ? it.telescopicEstimate.heightMm : it.gateEstimate ? it.gateEstimate.heightMm : it.weosWindow && it.weosWindow.selection && it.weosWindow.selection.height,
  amount: itemExactAmount(it),
  estimateAmount: it.gateEstimate ? itemExactAmount(it) : itemIndicativeAmount(it),
  serviceScope: it.weosWindow && it.weosWindow.serviceScope,
+ telescopicDeliveryOnly: it.telescopicEstimate?.selection?.serviceArea === 'outside_telangana',
+ telescopic: !!it.telescopicEstimate,
  localQuote: localWindowAmount(it),
  pending: !!(it.weosWindow && it.weosWindow.basis === 'pending'),
- drawing: it.gateEstimate ? it.gateEstimate.drawing : it.weosWindow && it.weosWindow.drawing,
+ drawing: it.telescopicEstimate ? it.telescopicEstimate.drawing : it.gateEstimate ? it.gateEstimate.drawing : it.weosWindow && it.weosWindow.drawing,
  referencePhoto: it.gateEstimate && it.gateEstimate.photo,
  isGate: !!it.gateEstimate
  };
@@ -3577,7 +3598,7 @@
  }
  } catch (eTrack) { /* optional */ }
  }, request.estimateOnly);
- if (downloadOnly || hasGateEstimate(items)) return;
+ if (downloadOnly || hasGateEstimate(items) || hasTelescopicEstimate(items)) return;
  // Keep the historical lead notification independent of the customer's PDF.
  sendLeadEmail(lead, items, 'export-pdf', request.estimateOnly ? {estimateNumber:request.number} : undefined).then(function (result) {
  if (!result || (!result.ok && result.reason !== 'pending')) {
@@ -4008,9 +4029,9 @@
  var items = snapshotItems(intent);
 
  if (intent === 'book-order') {
- if (hasGateEstimate(items)) {
+ if (hasGateEstimate(items) || hasTelescopicEstimate(items)) {
  if (submit) submit.classList.remove('is-loading');
- showToast('warn', 'Gate estimates need final measurements and order confirmation before payment.');
+ showToast('warn', 'These estimates need final measurements and order confirmation before payment.');
  return;
  }
  if (!items.length) {
@@ -4441,7 +4462,7 @@
  }
  } catch (ePdfReq) { /* optional */ }
  var estimate = readCart();
- if (hasGateEstimate(estimate)) downloadProjectQuote({}, estimate, t, true);
+ if (hasGateEstimate(estimate) || hasTelescopicEstimate(estimate)) downloadProjectQuote({}, estimate, t, true);
  else openForm('export-pdf');
  } else if (action === 'book-order') {
  var cartItems = readCart();
