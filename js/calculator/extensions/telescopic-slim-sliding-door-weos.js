@@ -31,7 +31,7 @@
       const container=byId(this.containerId);
       for (const [id,key] of [['calc-width','defaultWidth'],['calc-height','defaultHeight']]) {
         const initial=container?.dataset[key];
-        if(initial&&/^\d{3,4}$/.test(initial)) assign(byId(id),'value',initial);
+        if(initial&&/^\d{3,4}(?:\.\d{1,2})?$/.test(initial)) assign(byId(id),'value',initial);
       }
       if (container) container.telescopicEstimate=()=>this.savedEstimate();
       document.addEventListener('wm-telescopic-edit',e=>this.restoreSelection(e.detail));
@@ -227,6 +227,11 @@
       assign(byId('wm-telescopic-retry'),'hidden',true);
       assign(byId('wm-telescopic-stack-group'),'hidden',byId('calc-panel-config')?.value==='2+2');
       if(!s){text('wm-telescopic-status','Enter the finished opening width, height and quantity.');return;}
+      const maxHeight=Number(this.optionData?.limits?.heightMaxMm);
+      if(maxHeight>0&&s.height>maxHeight){
+        text('wm-telescopic-status','Maximum opening height is '+decimals.format(maxHeight)+' mm'+(maxHeight===3048?' (10 ft).':'.'));
+        return;
+      }
       text('wm-telescopic-status','Checking layout and budget…');
       this.waiting=setTimeout(()=>this.preview(s,generation),260);
     }
