@@ -445,3 +445,21 @@ body.has-wm-navbar > header.page-header,
 body.has-wm-navbar > section[class*="hero"]:first-of-type {
   padding-top: 2.5rem;
 }
+
+/* Scrolling desktop category ribbon. Extra vertical room keeps the raised tab legible. */
+.wm-navbar .wm-category-ribbon{min-width:0}
+.wm-navbar .wm-category-ribbon .wm-cats{height:53px;scroll-snap-type:none;align-items:center;padding:7px 4px 2px;position:relative;
+  border:1px solid #c6b39b;border-radius:999px;
+  background:linear-gradient(180deg,#fcf9f4 0%,#f0e5d6 50%,#e9dac7 51%,#f7eee2 100%);
+  box-shadow:inset 0 1px 0 #fff,inset 0 -1px 2px #79563026}
+.wm-navbar .wm-category-ribbon .wm-cats .cat-item{
+  color:#594738;border:1px solid transparent;border-radius:999px;
+  padding:.42rem .7rem;min-height:32px;line-height:1.1;white-space:nowrap;text-decoration:none;
+}
+.wm-navbar .wm-category-ribbon .wm-cats .cat-item:not(.active):hover{background:#fff9ef;color:#493523}
+.wm-navbar .wm-category-ribbon .wm-cats .cat-item:focus-visible{outline:2px solid #533c29;outline-offset:-2px}
+.wm-navbar .wm-category-ribbon .wm-cats .cat-item.active{
+  background:#715034;border-color:#5e4029;color:#fffdf8;font-weight:750;
+  transform:translateY(-4px);box-shadow:0 4px 0 #c6aa8d,0 6px 8px #533a2833;z-index:1
+}
+.wm-navbar .wm-category-ribbon .wm-cat-arrow:not(:disabled):hover{color:#50361f;background:#eaddcd}

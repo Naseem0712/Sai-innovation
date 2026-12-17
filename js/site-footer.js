@@ -177,7 +177,8 @@
         { label: 'Elevation Cladding', href: '/products/elevation-cladding'  },
         { label: 'Glass Elevation',    href: '/products/glass-elevation'     },
         { label: 'Glass Railing',      href: '/products/glass-railing'       },
-        { label: 'Grills',             href: '/products/grills'              }
+        { label: 'Grills',             href: '/products/grills'              },
+        { label: 'Iron Works: Gates & Doors', href: '/products/iron-gates' }
       ]
     },
     {

@@ -89,6 +89,9 @@
 /js/scroll-stable.js
   ! Cache-Control
   Cache-Control: public, max-age=300, must-revalidate
+/css/site-nav.css
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
 /js/site-nav.js
   ! Cache-Control
   Cache-Control: public, max-age=300, must-revalidate

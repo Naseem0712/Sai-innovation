@@ -24,13 +24,13 @@
     { slug: 'folding-systems',    label: 'Folding',    href: '/products/folding-systems'   },
     { slug: 'pergola',            label: 'Pergola',    href: '/products/pergola' },
     { slug: 'metal-louvers',      label: 'Louvers',    href: '/products/metal-louvers'     },
-    { slug: 'iron-gates',         label: 'Iron Works', href: '/products/iron-gates'        },
     { slug: 'mirror-profiles',    label: 'Mirrors',    href: '/products/mirror-profiles/'   },
     { slug: 'shower-partitions',  label: 'Shower',     href: '/products/shower-partitions' },
     { slug: 'elevation-cladding', label: 'Elevation',  href: '/products/elevation-cladding'},
     { slug: 'glass-elevation',    label: 'Glass',      href: '/products/glass-elevation'   },
     { slug: 'glass-railing',      label: 'Railing',    href: '/products/glass-railing'     },
-    { slug: 'grills',             label: 'Grills',     href: '/products/grills'            }
+    { slug: 'grills',             label: 'Grills',     href: '/products/grills'            },
+    { slug: 'iron-gates',         label: 'Iron Works', href: '/products/iron-gates'        }
   ];
 
   var UTILITY = [
@@ -250,7 +250,8 @@
 
     var catItems = CATEGORIES.map(function (c) {
       var activeCls = (c.slug === activeSlug) ? ' active' : '';
-      return '<a href="' + url(c.href) + '" class="cat-item' + activeCls + '" data-slug="' + c.slug + '">' + c.label + '</a>';
+      return '<a href="' + url(c.href) + '" class="cat-item' + activeCls + '" data-slug="' + c.slug + '"' +
+        (activeCls ? ' aria-current="location"' : '') + '>' + c.label + '</a>';
     }).join('');
 
     var utilHtml = UTILITY.map(function (u) {
@@ -265,12 +266,12 @@
             '<span class="wm-logo-text">' + BRAND_NAME + '</span>' +
           '</a>' +
 
-          '<div class="wm-cats-wrap" aria-label="Product categories">' +
-            '<button type="button" class="wm-cat-arrow wm-cat-prev" id="wmCatPrev" aria-label="Previous categories">' +
+          '<div class="wm-cats-wrap wm-category-ribbon" role="group" aria-label="Product categories">' +
+            '<button type="button" class="wm-cat-arrow wm-cat-prev" id="wmCatPrev" aria-label="Previous category" aria-controls="wmCats">' +
               '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>' +
             '</button>' +
             '<div class="wm-cats" id="wmCats">' + catItems + '</div>' +
-            '<button type="button" class="wm-cat-arrow wm-cat-next" id="wmCatNext" aria-label="Next categories">' +
+            '<button type="button" class="wm-cat-arrow wm-cat-next" id="wmCatNext" aria-label="Next category" aria-controls="wmCats">' +
               '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>' +
             '</button>' +
           '</div>' +
@@ -363,22 +364,77 @@
     var closeBtn = root.querySelector('#wmDrawerClose');
 
     if (cats && prev && next) {
+      var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      var settledTimer, queuedTarget, canPulse = false, movingUntil = 0, wrapMotion;
+      function scrollMax () { return Math.max(0, cats.scrollWidth - cats.clientWidth); }
+      function syncArrows () { prev.disabled = next.disabled = scrollMax() < 4; }
+      function scheduleSettle () {
+        clearTimeout(settledTimer);
+        settledTimer = window.setTimeout(function () {
+          queuedTarget = null;
+          if (canPulse && typeof navigator.vibrate === 'function') {
+            try { navigator.vibrate(9); } catch (_) { /* Hardware/permission may be unavailable. */ }
+          }
+          canPulse = false;
+        }, Math.max(155, movingUntil - Date.now() + 30));
+      }
       function step (dir) {
-        cats.scrollBy({ left: dir * cats.clientWidth * 0.66, behavior: 'smooth' });
+        var max = scrollMax();
+        if (max < 4) return;
+        var pos = queuedTarget == null ? cats.scrollLeft : queuedTarget;
+        var wrap = dir > 0 ? pos >= max - 3 : pos <= 3;
+        var at = cats.getBoundingClientRect().left;
+        var chips = Array.prototype.map.call(cats.querySelectorAll('.cat-item'), function (item) {
+          return Math.min(max, Math.max(0, item.getBoundingClientRect().left - at + cats.scrollLeft - 4));
+        });
+        var target;
+        if (wrap) {
+          target = dir > 0 ? 0 : max;
+        } else if (dir > 0) {
+          target = chips.find(function (point) { return point > pos + 4; });
+          if (target == null) target = max;
+        } else {
+          target = chips.reverse().find(function (point) { return point < pos - 4; });
+          if (target == null) target = 0;
+        }
+        queuedTarget = target;
+        canPulse = true;
+        if (wrapMotion) wrapMotion.cancel();
+        movingUntil = Date.now() + (reduceMotion.matches ? 0 : wrap ? 290 : 220);
+        cats.scrollTo({ left: target, behavior: wrap || reduceMotion.matches ? 'instant' : 'smooth' });
+        // The ends meet: roll the first/last label into view rather than reversing the ribbon.
+        if (wrap && !reduceMotion.matches && cats.animate) {
+          wrapMotion = cats.animate([
+            {transform: 'translateX(' + (dir > 0 ? '15px' : '-15px') + ')', opacity: .6},
+            {transform: 'translateX(0)', opacity: 1}
+          ], {duration: 280, easing: 'cubic-bezier(.23,.75,.25,1)'});
+        }
+        scheduleSettle();
       }
+      function armNativeScroll () { canPulse = true; queuedTarget = null; scheduleSettle(); }
       prev.addEventListener('click', function () { step(-1); });
-      next.addEventListener('click', function () { step(1);  });
-      function updateArrowVisibility () {
-        prev.disabled = cats.scrollLeft <= 4;
-        next.disabled = cats.scrollLeft + cats.clientWidth >= cats.scrollWidth - 4;
-      }
-      cats.addEventListener('scroll', updateArrowVisibility, { passive: true });
-      window.addEventListener('resize', updateArrowVisibility);
-      updateArrowVisibility();
+      next.addEventListener('click', function () { step(1); });
+      cats.addEventListener('keydown', function (event) {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+          event.preventDefault();
+          step(event.key === 'ArrowRight' ? 1 : -1);
+        }
+      });
+      cats.addEventListener('wheel', function (event) {
+        if (Math.abs(event.deltaX) > 1 || event.shiftKey) armNativeScroll();
+      }, {passive:true});
+      cats.addEventListener('touchmove', armNativeScroll, {passive:true});
+      cats.addEventListener('scroll', function () {
+        if (canPulse) scheduleSettle();
+      }, {passive:true});
+      window.addEventListener('resize', function () { queuedTarget = null; syncArrows(); });
+      syncArrows();
       var activeItem = cats.querySelector('.cat-item.active');
       if (activeItem) {
-        cats.scrollLeft = Math.max(0, activeItem.offsetLeft - (cats.clientWidth / 2) + (activeItem.clientWidth / 2));
-        setTimeout(updateArrowVisibility, 50);
+        var center = activeItem.getBoundingClientRect().left - cats.getBoundingClientRect().left +
+          cats.scrollLeft - (cats.clientWidth - activeItem.clientWidth) / 2;
+        cats.scrollTo({left: Math.max(0, center), behavior:'instant'});
       }
     }
 
