@@ -150,7 +150,23 @@
           "href": "/products/telescope-windows/centre-opening-2-plus-2-glass-partition"
         },
         {
-          "label": "6-Panel Double Divider Partition",
+          "label": "4-Panel Fluted Telescopic Partition",
+          "href": "/products/telescope-windows/4-panel-fluted-telescopic-glass-partition"
+        },
+        {
+          "label": "1+1 Sliding Partition with Fluted Band",
+          "href": "/products/telescope-windows/1-plus-1-fluted-band-sliding-partition"
+        },
+        {
+          "label": "1+2 Clear Glass Shower Partition",
+          "href": "/products/telescope-windows/1-plus-2-clear-glass-telescopic-shower-partition"
+        },
+        {
+          "label": "1+1 NR Privacy Sliding Partition",
+          "href": "/products/telescope-windows/1-plus-1-nr-privacy-sliding-glass-partition"
+        },
+        {
+          "label": "6-Panel Fluted Glass Partition",
           "href": "/products/telescope-windows/6-panel-telescopic-glass-partition"
         },
         {
@@ -166,7 +182,7 @@
           "href": "/products/telescope-windows/arched-glass-partition"
         },
         {
-          "label": "Georgian-Bar Grid Partition",
+          "label": "Georgian-Bar Glass Partition",
           "href": "/products/telescope-windows/georgian-bar-glass-partition"
         }
       ]
