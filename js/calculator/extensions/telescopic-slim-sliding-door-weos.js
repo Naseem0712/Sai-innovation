@@ -41,12 +41,23 @@
       const container=byId(this.containerId);
       ['input','change'].forEach(event=>container?.addEventListener(event,e=>{if(e.isTrusted&&e.target.closest('input:not([id^=calc-user]),select:not([id^=calc-user])'))this.touched=true;},true));
       super.setupEventListeners();
-      for (const id of ['calc-panel-config','calc-glass','calc-color','calc-stack-side','calc-service-area'])
+      for (const id of ['calc-color','calc-stack-side','calc-service-area'])
         byId(id)?.addEventListener('change',() => this.calculate());
       byId('calc-design-preset')?.addEventListener('change',()=>{
+        this.fabricZones=[]; this.priorFabricZone='';
         this.refreshGlassOptions();
+        this.refreshDecorativeOptions();
         this.calculate();
       });
+      byId('calc-glass')?.addEventListener('change',()=>{this.refreshDecorativeOptions();this.calculate();});
+      byId('calc-panel-config')?.addEventListener('change',()=>{
+        this.fabricZones=[]; this.priorFabricZone='';
+        this.refreshDecorativeOptions();
+        this.calculate();
+      });
+      byId('calc-fabric-mode')?.addEventListener('change',()=>{this.refreshFabricFields();this.calculate();});
+      for(const id of ['calc-accent-glass','calc-fabric-panel','calc-fabric-zone'])
+        byId(id)?.addEventListener('change',()=>{this.priorFabricZone='';this.calculate();});
       byId('calc-number')?.addEventListener('input',() => this.calculate());
       byId('wm-telescopic-retry')?.addEventListener('click',() => this.optionsReady?this.calculate(true):this.loadOptions());
       byId('wm-telescopic-preview')?.querySelector('.wm-telescopic-drawing')?.addEventListener('click',()=>this.move(!this.slideOpen));
@@ -67,6 +78,7 @@
         this.optionData=d;
         formatOptions('calc-design-preset',d.designPresets,byId(this.containerId)?.dataset.defaultDesign||'plain');
         this.refreshGlassOptions();
+        this.refreshDecorativeOptions();
         formatOptions('calc-color',d.finishes,byId(this.containerId)?.dataset.defaultFinish||'brush_gold');
         formatOptions('calc-service-area',d.serviceAreas,'hyderabad');
         this.optionsReady=true;
@@ -89,6 +101,8 @@
       set('calc-design-preset',s.designPreset||'plain');
       this.refreshGlassOptions();
       set('calc-glass',s.glass); set('calc-color',s.finish); set('calc-number',s.qty); set('calc-stack-side',s.stackSide);
+      this.priorFabricZone=Number.isInteger(s.fabricPanel)&&s.fabricZone?s.fabricPanel+'_'+s.fabricZone:'';
+      this.refreshDecorativeOptions(s);
       set('calc-service-area',s.serviceArea==='outside_hyderabad'?'outside_telangana':s.serviceArea);
       this.calculate();
     }
@@ -102,6 +116,54 @@
       // this selector can change the already specified alternating pattern.
       byId('calc-glass').disabled=preset?.id==='mixed-fluted';
     }
+    refreshDecorativeOptions(prior={}){
+      const d=this.optionData;
+      const extra=byId('wm-telescopic-decorative-options');
+      this.fabricEnabled=Array.isArray(d?.fabricModes)&&d.fabricModes.length>0;
+      assign(extra,'hidden',!this.fabricEnabled);
+      if(!this.fabricEnabled)return;
+      const preset=d.designPresets.find(x=>x.id===byId('calc-design-preset')?.value);
+      const baseGlass=byId('calc-glass').value;
+      const allowedAccents=preset?.allowedAccentGlasses||[];
+      const accents=d.glasses.filter(x=>allowedAccents.includes(x.id)&&x.id!==baseGlass);
+      const accent=byId('calc-accent-glass');
+      const baseLabel=document.querySelector('label[for="calc-glass"]');
+      if(baseLabel)baseLabel.textContent=accents.length?'Base / outside glass':'Glass type';
+      assign(byId('wm-telescopic-accent-group'),'hidden',!accents.length);
+      if(accents.length){
+        formatOptions('calc-accent-glass',accents,prior.accentGlass||byId(this.containerId)?.dataset.defaultAccentGlass||(baseGlass==='fluted_8_brown'?'fluted_8_clear':'fluted_8_brown'));
+        if(prior.accentGlass&&accents.some(x=>x.id===prior.accentGlass))accent.value=prior.accentGlass;
+      } else if(accent){accent.value='';accent.disabled=true;}
+      const allowed=preset?.allowedFabricModes||['none'];
+      const modes=d.fabricModes.filter(x=>allowed.includes(x.id));
+      if(modes.length){
+        formatOptions('calc-fabric-mode',modes,'none');
+        if(prior.fabricMode&&modes.some(x=>x.id===prior.fabricMode))byId('calc-fabric-mode').value=prior.fabricMode;
+      }
+      this.refreshFabricFields(prior);
+    }
+    refreshFabricFields(prior={}){
+      const mode=byId('calc-fabric-mode')?.value||'none', config=byId('calc-panel-config')?.value;
+      const parts=config?.split('+').map(Number);
+      const known=parts?.length===2&&parts.every(Number.isFinite)?parts[0]+parts[1]:this.lastPanelCount||6;
+      const panels=Array.from({length:Math.min(6,known)},(_,i)=>({id:String(i+1),label:'Panel '+(i+1)}));
+      const panel=byId('calc-fabric-panel');
+      assign(byId('wm-telescopic-fabric-panel-group'),'hidden',mode!=='one-panel');
+      if(mode==='one-panel'&&panels.length){
+        formatOptions('calc-fabric-panel',panels,String(prior.fabricPanel||1));
+        if(prior.fabricPanel&&panels.some(x=>x.id===String(prior.fabricPanel)))panel.value=String(prior.fabricPanel);
+      }
+      const zones=(this.fabricZones||[]).filter(z=>Number.isInteger(z.panel)&&z.panel>=1&&z.panel<=6&&/^1[A-Z]{0,12}$/.test(z.zone)&&typeof z.label==='string').map(z=>({id:z.panel+'_'+z.zone,label:z.label.slice(0,95)}));
+      const zone=byId('calc-fabric-zone');
+      assign(byId('wm-telescopic-fabric-zone-group'),'hidden',mode!=='one-zone');
+      if(mode==='one-zone'&&zone){
+        const previous=zone.value;
+        zone.replaceChildren(new Option('Choose one glass zone',''),...zones.map(z=>new Option(z.label,z.id)));
+        const target=this.priorFabricZone||previous;
+        zone.value=zones.some(z=>z.id===target)?target:'';
+        zone.disabled=!zones.length;
+      }
+    }
     getSelection(){
       const v=id=>byId(id)?.value||'';
       const unit=v('calc-unit')||'ft';
@@ -113,6 +175,19 @@
       };
       const selection={width:length('calc-width'),height:length('calc-height'),configuration:v('calc-panel-config'),glass:v('calc-glass'),finish:v('calc-color'),qty:Number(v('calc-number')),stackSide:v('calc-panel-config')==='2+2'?'right':(v('calc-stack-side')||'right'),serviceArea:v('calc-service-area'),designPreset:v('calc-design-preset')};
       if(!(selection.width>0&&selection.height>0&&Number.isInteger(selection.qty)&&selection.qty>=1&&selection.qty<=20&&[selection.configuration,selection.glass,selection.finish,selection.serviceArea,selection.designPreset].every(v=>validId.test(v))))return null;
+      if(this.fabricEnabled){
+        const fabricMode=v('calc-fabric-mode')||'none';
+        const accent=byId('calc-accent-glass');
+        if(accent&&!accent.disabled&&v('calc-accent-glass'))selection.accentGlass=v('calc-accent-glass');
+        if(fabricMode==='one-zone'){
+          const zone=v('calc-fabric-zone')||this.priorFabricZone||'';
+          const m=/^([1-6])_(1[A-Z]{0,12})$/.exec(zone);
+          if(m){selection.fabricMode=fabricMode;selection.fabricPanel=Number(m[1]);selection.fabricZone=m[2];}
+        } else if(fabricMode!=='none'){
+          selection.fabricMode=fabricMode;
+          if(fabricMode==='one-panel')selection.fabricPanel=Number(v('calc-fabric-panel'))||1;
+        }
+      }
       return selection;
     }
     clearResult(){
@@ -121,6 +196,7 @@
       assign(byId(this.containerId),'telescopicEstimateStatus',null);
       text('wm-telescopic-auto-layout','');
       text('wm-telescopic-region-note','');
+      assign(byId('wm-telescopic-extras'),'hidden',true);
       text('calc-area-display','');
       assign(byId('wm-telescopic-unit-price'),'hidden',true);
       assign(byId('wm-telescopic-measured-quote'),'hidden',true);
@@ -180,15 +256,22 @@
         const amount=d.priceBeforeGst;
         const designOnly=d.status==='measured_quote';
         if((!designOnly&&d.status!=='budget')||d.designPreset!==s.designPreset||(s.configuration==='auto'?!/^1\+[1-5]$/.test(d.configuration):d.configuration!==s.configuration)||d.finish!==s.finish||d.glass!==s.glass||d.widthMm!==s.width||d.heightMm!==s.height||d.quantity!==s.qty||d.serviceArea!==s.serviceArea||(!designOnly&&d.serviceScope!==(s.serviceArea==='outside_telangana'?'supply_only':'supply_and_installation'))||d.stackSide!==s.stackSide) throw new Error('Wrong selection');
-        if (designOnly && (amount!=null||d.trackVerified!==false||d.requiredTrackSpanMm!==s.width||!d.fabrication?.panels?.length)) throw new Error('Wrong design preview');
+        if (designOnly && (amount!=null||d.trackVerified!==false||d.requiredTrackSpanMm!==s.width||!d.layoutDecision?.panelCount)) throw new Error('Wrong design preview');
         if (!designOnly&&(amount?.currency!=='INR'||!Number.isFinite(amount.unitPrice)||!Number.isFinite(amount.lineTotal)||amount.unitPrice<=0||Math.abs(amount.unitPrice*s.qty-amount.lineTotal)>0.01*s.qty+0.01)) throw new Error('Wrong amount');
         if (!designOnly&&(![d.supplyAmount,d.fittingAmount,d.fittingPerSet].every(Number.isFinite) ||
             Math.abs(d.supplyAmount+d.fittingAmount-amount.lineTotal)>.02 ||
             Math.abs(d.fittingPerSet*s.qty-d.fittingAmount)>.02)) throw new Error('Wrong breakdown');
+        if(this.fabricEnabled&&(s.fabricMode||'none')!==(d.fabricMode||'none'))throw new Error('Wrong fabric selection');
+        if(s.accentGlass&&d.accentGlass!==s.accentGlass)throw new Error('Wrong accent');
+        if(s.fabricPanel&&d.fabricPanel!==s.fabricPanel||s.fabricZone&&d.fabricZone!==s.fabricZone)throw new Error('Wrong fabric coverage');
+        this.lastPanelCount=d.layoutDecision?.panelCount;
+        this.fabricZones=Array.isArray(d.fabricZones)?d.fabricZones.slice(0,50):[];
+        if(this.fabricEnabled)this.refreshFabricFields();
+        this.priorFabricZone='';
         const resolved={...s,configuration:d.configuration};
         this.current={s,resolved,d,key:JSON.stringify(s)};
         const widths=(d.fabrication?.panels||[]).map(p=>p.widthMm).filter(x=>Number.isFinite(x)&&x>0);
-        const panelWidth=widths.length?Math.max(...widths):null;
+        const panelWidth=d.layoutDecision?.panelWidthMm|| (widths.length?Math.max(...widths):null);
         const prefix=s.configuration==='auto'?'Auto selected ':'Selected ';
         text('wm-telescopic-auto-layout',prefix+d.configuration+(panelWidth?' · '+decimals.format(panelWidth/304.8)+' ft ('+decimals.format(panelWidth)+' mm) per panel':'')+(d.configuration==='2+2'?' · centre opening':'')+(d.layoutDecision?.wideFallback?' · wide-panel layout':'')+'.');
         this.lastCalculatedAmounts=designOnly?null:{perWindowCost:amount.unitPrice,subtotal:amount.lineTotal};
@@ -198,15 +281,16 @@
           const totalArea=Number.isFinite(d.totalAreaSqft)?d.totalAreaSqft:d.areaSqft*s.qty;
           text('calc-area-display',decimals.format(d.areaSqft)+' sq ft per opening · '+decimals.format(totalArea)+' sq ft total');
         }
-        if(Number.isFinite(d.unitWeightKg)&&Number.isFinite(d.totalWeightKg)&&d.unitWeightKg>0&&d.totalWeightKg>0){
-          text('wm-telescopic-weight','Estimated weight: '+decimals.format(d.unitWeightKg)+' kg per opening · '+decimals.format(d.totalWeightKg)+' kg total');
-        }else{text('wm-telescopic-weight','Weight needs confirmation for this configuration.');}
+        text('wm-telescopic-weight','Estimated weight: '+this.weightLabel(d,s.qty));
         text('wm-telescopic-status',designOnly?'Design ready. Track and fitting need confirmation before pricing.':'');
         text('wm-telescopic-region-note',designOnly?'Planning drawing only. Confirm track specification and installation separately.':this.serviceNote(s.serviceArea));
         assign(byId('wm-telescopic-measured-quote'),'hidden',!designOnly);
         assign(byId('wm-telescopic-unit-price'),'hidden',designOnly||s.qty<2);
         text('wm-telescopic-supply',designOnly?'By quote':currency.format(d.supplyAmount));
         text('wm-telescopic-fitting',designOnly?'To confirm':d.fittingAmount>0?currency.format(d.fittingAmount)+' ('+currency.format(d.fittingPerSet)+'/set)':'Not included');
+        const extras=this.addOnDetails(d,s);
+        text('wm-telescopic-extras',extras.map(r=>r.label+': '+r.value).join(' · '));
+        assign(byId('wm-telescopic-extras'),'hidden',!extras.length);
         const spec=[];
         if(Number.isInteger(d.trackCount)&&d.trackCount>0)spec.push(d.trackCount+' tracks');
         if(Number.isFinite(d.fixingDepthMm)&&d.fixingDepthMm>0)spec.push(d.fixingDepthMm+' mm fixing depth');
@@ -379,6 +463,27 @@
         button.style.setProperty('--motion-x',Math.min(90,Math.max(10,target))+'%');
       }
     }
+    weightLabel(d,qty){
+      const present=n=>Number.isFinite(n)&&n>0;
+      const fmt=(a,b)=>decimals.format(a)+' kg per opening'+(qty>1&&present(b)?' · '+decimals.format(b)+' kg total':'');
+      if(present(d.unitWeightKg))return fmt(d.unitWeightKg,d.totalWeightKg);
+      if(present(d.knownUnitWeightKg))return 'Approx. '+fmt(d.knownUnitWeightKg,d.knownTotalWeightKg)+' (before fabric layer)';
+      return 'To confirm';
+    }
+    addOnDetails(d,s){
+      const entries=[];
+      if(d.accentGlassLabel)entries.push({label:'Accent glass',value:d.accentGlassLabel});
+      if(Number.isFinite(d.decorativeAmount)&&d.decorativeAmount>0)
+        entries.push({label:'Decorative design',value:currency.format(d.decorativeAmount)+' included'});
+      if(s.fabricMode&&s.fabricMode!=='none'){
+        const zone=(this.fabricZones||[]).find(z=>z.panel===s.fabricPanel&&z.zone===s.fabricZone);
+        const label=zone?.label||(s.fabricMode==='one-panel'?'Panel '+s.fabricPanel:byId('calc-fabric-mode')?.selectedOptions[0]?.textContent)||'Selected glass';
+        const area=Number.isFinite(d.fabricGlassAreaSqft)&&d.fabricGlassAreaSqft>0?decimals.format(d.fabricGlassAreaSqft)+' sq ft':'';
+        const amount=Number.isFinite(d.fabricGlassAmount)&&d.fabricGlassAmount>0?currency.format(d.fabricGlassAmount)+' included':'';
+        entries.push({label:'Fabric glass',value:[label,area,amount].filter(Boolean).join(' · ')});
+      }
+      return entries;
+    }
     drawingData(){
       if(!this.slideSvg)return '';
       const bytes=new TextEncoder().encode(this.slideSvg);
@@ -399,7 +504,10 @@
         {label:'System',value:'Imported 16 × 45 mm telescopic system'},
         {label:'Finish',value:selection.color},
         {label:'Glass',value:d.glassLabel||selection.glass},
+        ...this.addOnDetails(d,s),
         {label:'Track & fixing depth',value:d.trackCount+' tracks · '+d.fixingDepthMm+' mm'+(measured?' (indicative)':'')},
+        {label:'Hardware',value:d.hardwareSummary||'Top-roller sliding hardware kit'},
+        {label:'Estimated weight',value:this.weightLabel(d,s.qty)},
         ...(measured?[{label:'Pricing',value:'Measured quote required. Track and fitting to be confirmed.'}]:[
           {label:'Supply',value:currency.format(d.supplyAmount)},
           {label:'Fitting',value:d.fittingAmount>0?currency.format(d.fittingAmount):'Not included'},
@@ -408,7 +516,7 @@
       ];
       const drawing=this.drawingData();
       const container=byId(this.containerId);
-      const panelCount=d.fabrication?.panels?.length;
+      const panelCount=d.layoutDecision?.panelCount||d.fabrication?.panels?.length;
       const productName=container?.dataset.defaultConfiguration===d.configuration?container.dataset.productName:
         (Number.isInteger(panelCount)&&panelCount>0?panelCount+'-Panel Telescopic Glass Partition':'Telescopic Glass Partition');
       return {productName,widthMm:s.width,heightMm:s.height,quantity:s.qty,amount:measured?null:d.priceBeforeGst.lineTotal,

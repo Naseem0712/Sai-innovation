@@ -100,7 +100,27 @@ gtag('js', new Date());gtag('config','G-H3574PEDBK');
                 <div class="calc-group"><label for="calc-service-area">Project location</label><select class="calc-select" id="calc-service-area" disabled><option value="">Loading service coverage…</option></select></div>
                 <div hidden aria-hidden="true"><select id="calc-profile" class="calc-select" disabled><option value="16x45">16 × 45 mm</option></select></div>
               </div>
+              <div id="wm-telescopic-decorative-options" class="wm-telescopic-options-fields" style="margin-top:.45rem" hidden>
+                <div class="calc-group" id="wm-telescopic-accent-group" hidden>
+                  <label for="calc-accent-glass">Accent glass inside pattern</label>
+                  <select id="calc-accent-glass" class="calc-select" disabled></select>
+                </div>
+                <div class="calc-group">
+                  <label for="calc-fabric-mode">Fabric glass coverage</label>
+                  <select id="calc-fabric-mode" class="calc-select" disabled></select>
+                </div>
+                <div class="calc-group" id="wm-telescopic-fabric-panel-group" hidden>
+                  <label for="calc-fabric-panel">Panel with fabric glass</label>
+                  <select id="calc-fabric-panel" class="calc-select" disabled></select>
+                </div>
+                <div class="calc-group" id="wm-telescopic-fabric-zone-group" hidden>
+                  <label for="calc-fabric-zone">Glass zone with fabric</label>
+                  <select id="calc-fabric-zone" class="calc-select" disabled></select>
+                </div>
+                <p style="grid-column:1/-1;color:#334155;font-size:.78rem;margin:.2rem 0 0">Fabric glass is charged only for the panes you select.</p>
+              </div>
               <div class="wm-telescopic-breakout">
+                <p id="wm-telescopic-extras" hidden></p>
                 <p><strong>Supply:</strong> <span id="wm-telescopic-supply">—</span> · <strong>Fitting:</strong> <span id="wm-telescopic-fitting">—</span></p>
                 <p id="wm-telescopic-region-note"></p>
                 <p>Imported 16 × 45 mm system. Save to My Estimate to download your combined company quote.</p>
@@ -187,7 +207,7 @@ gtag('js', new Date());gtag('config','G-H3574PEDBK');
 <script src="/js/calculator/configs.js" defer></script>
 <script defer src="/js/pincode-lookup.js?v=20260620c"></script>
 <script src="/js/calculator/base.js?v=20260620c" defer></script>
-<script src="/js/calculator/extensions/telescopic-slim-sliding-door-weos.js?v=20261217-projectquote" defer></script>
+<script src="/js/calculator/extensions/telescopic-slim-sliding-door-weos.js?v=20261217-decor" defer></script>
 <script src="/js/calculator/loader.js" defer></script>
 <script src="/js/calculator/smooth-typing-indicator.js" defer></script>
 <script defer src="/js/quote-store.js?v=20260620a"></script>
