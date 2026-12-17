@@ -178,6 +178,10 @@
           "href": "/products/telescope-windows/alternating-capsule-partition"
         },
         {
+          "label": "Standalone Capsule Metal Divider",
+          "href": "/products/telescope-windows/capsule-metal-room-divider"
+        },
+        {
           "label": "Arched Glass Partition",
           "href": "/products/telescope-windows/arched-glass-partition"
         },
