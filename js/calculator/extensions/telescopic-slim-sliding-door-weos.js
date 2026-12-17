@@ -248,10 +248,10 @@
             const message=overPreview
               ? 'This calculator previews openings up to '+decimals.format(max)+' mm. Ask for a measured quote for wider openings.'
               : tooWide ? '1+1 is limited to 6 ft. Select Auto or another layout.'
-              : 'This opening or selection needs a measured quote. Try Auto or a different size.';
+              : 'This layout or glass option does not fit this opening. Try Auto layout or change the selection.';
             text('wm-telescopic-status',message);
             assign(byId('wm-telescopic-preview'),'hidden',true);
-            assign(byId('wm-telescopic-measured-quote'),'hidden',false);
+            assign(byId('wm-telescopic-measured-quote'),'hidden',!overPreview);
           }
           return;
         }
@@ -287,7 +287,9 @@
           text('calc-area-display',decimals.format(d.areaSqft)+' sq ft per opening · '+decimals.format(totalArea)+' sq ft total');
         }
         text('wm-telescopic-weight','Estimated weight: '+this.weightLabel(d,s.qty));
-        text('wm-telescopic-status',designOnly?'Design ready. Track and fitting need confirmation before pricing.':'');
+        const provisionalTrack=!designOnly&&d.trackVerified===false;
+        text('wm-telescopic-status',designOnly?'Design ready. Track and fitting need confirmation before pricing.':
+          provisionalTrack?'Budget includes track allowance. Final track and support need a site check.':'');
         text('wm-telescopic-region-note',designOnly?'Planning drawing only. Confirm track specification and installation separately.':this.serviceNote(s.serviceArea));
         assign(byId('wm-telescopic-measured-quote'),'hidden',!designOnly);
         assign(byId('wm-telescopic-unit-price'),'hidden',designOnly||s.qty<2);
@@ -300,6 +302,7 @@
         if(Number.isInteger(d.trackCount)&&d.trackCount>0)spec.push(d.trackCount+' tracks');
         if(Number.isFinite(d.fixingDepthMm)&&d.fixingDepthMm>0)spec.push(d.fixingDepthMm+' mm fixing depth');
         if(designOnly)spec.push(decimals.format(s.width)+' mm track span required. Confirm track and supports before fabrication');
+        if(provisionalTrack&&typeof d.quoteNote==='string')spec.push(d.quoteNote);
         if(typeof d.fixingNote==='string'&&d.fixingNote.length<=500)spec.push(d.fixingNote);
         text('wm-telescopic-spec',spec.join(' · '));
         assign(byId('wm-telescopic-site-notes'),'hidden',!spec.length);
@@ -512,6 +515,7 @@
         ...this.addOnDetails(d,s),
         {label:'Track & fixing depth',value:d.trackCount+' tracks · '+d.fixingDepthMm+' mm'+(measured?' (indicative)':'')},
         {label:'Hardware',value:d.hardwareSummary||'Top-roller sliding hardware kit'},
+        ...(!measured&&d.trackVerified===false&&d.quoteNote?[{label:'Track allowance',value:d.quoteNote}]:[]),
         {label:'Estimated weight',value:this.weightLabel(d,s.qty)},
         ...(measured?[{label:'Pricing',value:'Measured quote required. Track and fitting to be confirmed.'}]:[
           {label:'Supply',value:currency.format(d.supplyAmount)},
