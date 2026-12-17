@@ -940,10 +940,13 @@
    const sub = document.getElementById('contactFormSubtitle');
    const btn = document.getElementById('contactSubmitLabel');
    if (title) title.textContent = 'Request a supply-only quote';
-   if (sub) sub.textContent = 'Share your delivery PIN code for a GST-inclusive price, packing and actual freight.';
+   if (sub) sub.textContent = 'Share your delivery PIN code for a GST-inclusive price and packing. Standard mirror freight is free to serviceable PIN codes; other freight is quoted separately.';
    if (btn) btn.textContent = 'Request supply-only quote';
    if (msg && !msg.value && /^[a-zA-Z0-9+ &-]{3,90}$/.test(design) && /^\d{1,2}(?:\.\d{1,2})? × \d{1,2}(?:\.\d{1,2})? ft$/.test(size)) {
-     msg.value = design + ' — ' + size + ' (width × height). Supply only, no fitting.\nDelivery PIN code: ';
+     const transportModes = {shared: 'Shared surface transport', dedicated: 'Dedicated vehicle', compare: 'Compare shared transport and dedicated vehicle'};
+     const requestedMode = urlParams.get('delivery') || '';
+     const transport = productParam === 'mirror-quote' ? 'Standard mirror freight (free to serviceable PIN codes; packing as applicable)' : (Object.hasOwn(transportModes, requestedMode) ? transportModes[requestedMode] : '');
+     msg.value = design + ' — ' + size + ' (width × height). Supply only, no fitting.' + (transport ? '\nDelivery preference: ' + transport : '') + '\nDelivery PIN code: ';
    }
  }
  const isSiteVisit = intent === 'site-visit' || intent === 'site_visit' || /site-visit|site assessment/i.test(source);
