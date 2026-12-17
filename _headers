@@ -54,6 +54,10 @@
 /js/*
   Cache-Control: public, max-age=604800
 
+/js/nav-tree.js
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
+
 # Estimate UX + product finish controls — short cache so deploys show up
 /css/iron-gates.css
   ! Cache-Control

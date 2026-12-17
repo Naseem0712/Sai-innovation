@@ -41,6 +41,25 @@
       const container=byId(this.containerId);
       ['input','change'].forEach(event=>container?.addEventListener(event,e=>{if(e.isTrusted&&e.target.closest('input:not([id^=calc-user]),select:not([id^=calc-user])'))this.touched=true;},true));
       super.setupEventListeners();
+      document.querySelectorAll('[data-wm-tel-size]').forEach(link=>link.addEventListener('click',()=>{
+        const [width,height,layout]=link.dataset.wmTelSize.split(',');
+        if(!width||!height||!layout)return;
+        assign(byId('calc-unit'),'value','ft');
+        assign(byId('calc-width'),'value',width);
+        assign(byId('calc-height'),'value',height);
+        this.touched=true;
+        this.updateUnitHints();
+        this.updateAreaDisplay();
+        this.fabricZones=[]; this.priorFabricZone='';
+        if(this.optionsReady){
+          const field=byId('calc-panel-config');
+          if(field&&Array.from(field.options).some(option=>option.value===layout))field.value=layout;
+          this.refreshDecorativeOptions();
+          this.calculate();
+        }else{
+          this.pendingSampleLayout=layout;
+        }
+      }));
       for (const id of ['calc-color','calc-stack-side','calc-service-area'])
         byId(id)?.addEventListener('change',() => this.calculate());
       byId('calc-design-preset')?.addEventListener('change',()=>{
@@ -75,6 +94,8 @@
           ? [{id:'auto',label:'Auto by width'},...d.configurations.filter(x=>x.id!=='auto').map(x=>({...x,label:x.id==='2+2'?'2+2 · Centre opening':x.id+' · 1 fixed, '+x.id.split('+')[1]+' sliding'}))]
           : d.configurations;
         formatOptions('calc-panel-config',layoutOptions,byId(this.containerId)?.dataset.defaultConfiguration||(this.autoLayout?'auto':'1+2'));
+        if(this.pendingSampleLayout&&layoutOptions.some(x=>x.id===this.pendingSampleLayout))
+          assign(byId('calc-panel-config'),'value',this.pendingSampleLayout);
         this.optionData=d;
         formatOptions('calc-design-preset',d.designPresets,byId(this.containerId)?.dataset.defaultDesign||'plain');
         this.refreshGlassOptions();
@@ -84,8 +105,9 @@
         this.optionsReady=true;
         const store=window.WoodenMaxQuoteStore;
         const editing=store?.get?.(store?.getEditing?.());
-        if(editing?.telescopicEstimate && new URL(editing.pageUrl,location.href).pathname===location.pathname)
+        if(!this.pendingSampleLayout&&editing?.telescopicEstimate && new URL(editing.pageUrl,location.href).pathname===location.pathname)
           this.restoreSelection(editing.telescopicEstimate.selection);
+        this.pendingSampleLayout=null;
         this.calculate();
       } catch {
         assign(byId('wm-telescopic-preview'),'hidden',true);

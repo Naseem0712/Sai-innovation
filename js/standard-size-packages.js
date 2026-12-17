@@ -1395,7 +1395,7 @@
   }
 
   function mountOne(calcEl) {
-    if (!calcEl || calcEl.getAttribute('data-std-pkg-mounted') === '1') return;
+    if (!calcEl || calcEl.hasAttribute('data-wm-live-quote-only') || calcEl.getAttribute('data-std-pkg-mounted') === '1') return;
     var productId = resolveProductId(calcEl);
     if (!productId) return;
     calcEl.setAttribute('data-std-pkg-mounted', '1');

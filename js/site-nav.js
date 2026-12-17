@@ -159,11 +159,22 @@
   function buildMobileDrawerHtml (activeSlug) {
     var hubs = (NAV_TREE && NAV_TREE.hubs) ? NAV_TREE.hubs.slice() : CATEGORIES.map(function (c) {
       return { slug: c.slug, label: c.label, href: c.href, children: [{ label: c.label, href: c.href }] };
-    }).filter(function (h) { return h.slug !== IRON_WORKS_HUB.slug; });
-    if (!hubs.some(function (h) { return h.slug === IRON_WORKS_HUB.slug; })) {
-      var afterGrills = hubs.findIndex(function (h) { return h.slug === 'grills'; });
-      hubs.splice(afterGrills < 0 ? hubs.length : afterGrills + 1, 0, IRON_WORKS_HUB);
-    }
+    });
+    // Keep this entry near the top of the scrolling drawer, with all known products
+    // even when a visitor still has an older copy of the catalogue tree.
+    var listedIron = hubs.find(function (hub) { return hub.slug === IRON_WORKS_HUB.slug; });
+    var ironLinks = IRON_WORKS_HUB.children.slice();
+    ((listedIron && listedIron.children) || []).forEach(function (child) {
+      if (!ironLinks.some(function (link) { return normPath(link.href) === normPath(child.href); })) ironLinks.push(child);
+    });
+    hubs = hubs.filter(function (hub) { return hub.slug !== IRON_WORKS_HUB.slug; });
+    var telescope = hubs.findIndex(function (hub) { return hub.slug === 'telescope-windows'; });
+    hubs.splice(telescope < 0 ? 0 : telescope + 1, 0, {
+      slug: IRON_WORKS_HUB.slug,
+      label: IRON_WORKS_HUB.label,
+      href: IRON_WORKS_HUB.href,
+      children: ironLinks
+    });
     var cityLinks = (NAV_TREE && NAV_TREE.cities) ? NAV_TREE.cities : [];
     var blogLinks = (NAV_TREE && NAV_TREE.blog) ? NAV_TREE.blog : [{ label: 'All blog posts', href: '/blog' }];
     var siteLinks = (NAV_TREE && NAV_TREE.site) ? NAV_TREE.site : UTILITY.concat([

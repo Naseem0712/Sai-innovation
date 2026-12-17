@@ -138,8 +138,36 @@
           "kind": "hub"
         },
         {
-          "label": "Slim telescopic door",
+          "label": "Slim Sliding Door & Calculator",
           "href": "/products/telescope-windows/telescopic-slim-sliding-door"
+        },
+        {
+          "label": "3-Panel Kitchen Partition",
+          "href": "/products/telescope-windows/3-panel-telescopic-kitchen-partition"
+        },
+        {
+          "label": "Centre-Opening 2+2 Partition",
+          "href": "/products/telescope-windows/centre-opening-2-plus-2-glass-partition"
+        },
+        {
+          "label": "6-Panel Double Divider Partition",
+          "href": "/products/telescope-windows/6-panel-telescopic-glass-partition"
+        },
+        {
+          "label": "Capsule Glass Partition",
+          "href": "/products/telescope-windows/capsule-glass-partition"
+        },
+        {
+          "label": "Alternating Capsule Partition",
+          "href": "/products/telescope-windows/alternating-capsule-partition"
+        },
+        {
+          "label": "Arched Glass Partition",
+          "href": "/products/telescope-windows/arched-glass-partition"
+        },
+        {
+          "label": "Georgian-Bar Grid Partition",
+          "href": "/products/telescope-windows/georgian-bar-glass-partition"
         }
       ]
     },
