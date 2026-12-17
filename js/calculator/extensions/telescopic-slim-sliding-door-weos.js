@@ -62,7 +62,7 @@
         const d=await r.json();
         this.autoLayout=Boolean(d.layoutSizing);
         const layoutOptions=this.autoLayout
-          ? [{id:'auto',label:'Auto · choose by opening width'},...d.configurations.filter(x=>x.id!=='auto')]
+          ? [{id:'auto',label:'Auto by width'},...d.configurations.filter(x=>x.id!=='auto').map(x=>({...x,label:x.id==='2+2'?'2+2 · Centre opening':x.id+' · 1 fixed, '+x.id.split('+')[1]+' sliding'}))]
           : d.configurations;
         formatOptions('calc-panel-config',layoutOptions,byId(this.containerId)?.dataset.defaultConfiguration||(this.autoLayout?'auto':'1+2'));
         this.optionData=d;
@@ -339,7 +339,7 @@
         this.setMotionControl(open,panels);
         control.setAttribute('aria-pressed',String(open));
         text('wm-telescopic-motion-status',measure?
-          measure.side+' clear opening: '+decimals.format(Math.round(measure.mm))+' mm ('+measure.percent.toFixed(1)+'% of opening width).':
+          measure.side+' clear: '+decimals.format(Math.round(measure.mm))+' mm · '+measure.percent.toFixed(1)+'%':
           open?'Open position: sliding leaves stack beside the fixed panels.':'Closed position: the glass spans the opening.');
         if(document.visibilityState==='visible'&&window.matchMedia('(pointer: coarse)').matches&&typeof navigator.vibrate==='function'){
           try{navigator.vibrate(12);}catch{}

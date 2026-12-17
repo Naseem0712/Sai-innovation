@@ -93,9 +93,6 @@ button.wm-telescopic-motion:focus-visible, .wm-telescopic-small-action:focus-vis
 .wm-telescopic-live-page .wm-product-pilot-identity .wm-calculator-finder { display:none !important; }
 @media (max-width:600px) {
   .wm-telescopic-live-page .wm-telescopic-breadcrumb { padding:.35rem 0 .25rem !important; }
-  .wm-telescopic-live-page #wm-telescopic-preview.has-preview {
-    width:min(100%, calc(var(--wm-svg-ratio, 1.25) * 205px));
-  }
   .wm-telescopic-live-page .wm-product-pilot-context .section-label { display:none !important; }
 }
 .wm-telescopic-live-page .wm-telescopic-breadcrumb { padding:1rem 0 .35rem; background:#f3f4f6; }
@@ -104,7 +101,6 @@ button.wm-telescopic-motion:focus-visible, .wm-telescopic-small-action:focus-vis
 .wm-telescopic-mini-actions:not(:has(:not([hidden]))) { display:none; }
 @media (max-width:600px) {
   .wm-telescopic-live-page .wm-telescopic-breadcrumb { display:none; }
-  .wm-telescopic-live-page #wm-telescopic-preview.has-preview { width:min(100%, calc(var(--wm-svg-ratio, 1.25) * 210px)); }
 }
 @media (min-width:780px) {
   .wm-telescopic-live-page #price-calculator-telescopic-slim-sliding-door {
@@ -122,3 +118,17 @@ button.wm-telescopic-motion:focus-visible, .wm-telescopic-small-action:focus-vis
   .wm-telescopic-live-page .wm-telescopic-price .calc-price-row > span { width:auto !important; margin:0 !important; }
 }
 .wm-telescopic-live-page #wm-telescopic-measured-quote:not([hidden]) { display:inline-flex !important; align-items:center; }
+
+/* Full-width mobile drawing; preserve the CAD aspect ratio and all dimensions. */
+@media (max-width: 779px) {
+  .wm-telescopic-live-page #wm-telescopic-preview.has-preview { width:100%; max-width:100%; }
+  .wm-telescopic-live-page #wm-telescopic-preview .wm-telescopic-drawing { width:100%; min-width:0; }
+  .wm-telescopic-live-page #wm-telescopic-preview .wm-telescopic-drawing > img {
+    width:100%; max-width:100%; height:auto; max-height:none;
+  }
+  .wm-telescopic-live-page #wm-telescopic-motion-status {
+    font-size:.8rem; line-height:1.28; min-height:1.12rem;
+    overflow-wrap:anywhere; margin:.25rem 0;
+  }
+  .wm-telescopic-live-page #calc-panel-config { white-space:nowrap; text-overflow:ellipsis; }
+}
