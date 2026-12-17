@@ -50,7 +50,7 @@
       byId('wm-telescopic-print')?.addEventListener('click',()=>this.printDesign());
       byId('calc-number')?.addEventListener('input',() => this.calculate());
       byId('wm-telescopic-retry')?.addEventListener('click',() => this.optionsReady?this.calculate(true):this.loadOptions());
-      byId('wm-telescopic-motion')?.addEventListener('click',()=>this.move(!this.slideOpen));
+      byId('wm-telescopic-preview')?.querySelector('.wm-telescopic-drawing')?.addEventListener('click',()=>this.move(!this.slideOpen));
     }
     async loadOptions(){
       if(this.loadingOptions) return;
@@ -163,10 +163,10 @@
         if(r.status===422){
           if(this.generation===generation){
             const max=Number(this.optionData?.limits?.widthMaxMm);
-            const overStock=max>0&&s.width>max;
+            const overPreview=max>0&&s.width>max;
             const tooWide=s.configuration==='1+1'&&s.width>1828.8;
-            const message=overStock
-              ? 'This opening is wider than our online stock-track limit ('+decimals.format(max/304.8)+' ft). Ask for a measured quote.'
+            const message=overPreview
+              ? 'This calculator previews openings up to '+decimals.format(max)+' mm. Ask for a measured quote for wider openings.'
               : tooWide ? '1+1 is limited to 6 ft. Select Auto or another layout.'
               : 'This opening or selection needs a measured quote. Try Auto or a different size.';
             text('wm-telescopic-status',message);
@@ -179,18 +179,22 @@
         const d=await r.json();
         if(this.generation!==generation)return;
         const amount=d.priceBeforeGst;
-        if(d.status!=='budget'||d.designPreset!==s.designPreset||(s.configuration==='auto'?!/^1\+[1-5]$/.test(d.configuration):d.configuration!==s.configuration)||d.finish!==s.finish||d.glass!==s.glass||d.widthMm!==s.width||d.heightMm!==s.height||d.quantity!==s.qty||d.serviceArea!==s.serviceArea||d.serviceScope!==(s.serviceArea==='outside_telangana'?'supply_only':'supply_and_installation')||amount?.currency!=='INR'||!Number.isFinite(amount.unitPrice)||!Number.isFinite(amount.lineTotal)||amount.unitPrice<=0||Math.abs(amount.unitPrice*s.qty-amount.lineTotal)>0.01*s.qty+0.01) throw new Error('Wrong selection');
-        if (![d.supplyAmount,d.fittingAmount,d.fittingPerSet].every(Number.isFinite) ||
+        const designOnly=d.status==='measured_quote';
+        if((!designOnly&&d.status!=='budget')||d.designPreset!==s.designPreset||(s.configuration==='auto'?!/^1\+[1-5]$/.test(d.configuration):d.configuration!==s.configuration)||d.finish!==s.finish||d.glass!==s.glass||d.widthMm!==s.width||d.heightMm!==s.height||d.quantity!==s.qty||d.serviceArea!==s.serviceArea||(!designOnly&&d.serviceScope!==(s.serviceArea==='outside_telangana'?'supply_only':'supply_and_installation'))||d.stackSide!==s.stackSide) throw new Error('Wrong selection');
+        if (designOnly && (amount!=null||d.trackVerified!==false||d.requiredTrackSpanMm!==s.width||!d.fabrication?.panels?.length)) throw new Error('Wrong design preview');
+        if (!designOnly&&(amount?.currency!=='INR'||!Number.isFinite(amount.unitPrice)||!Number.isFinite(amount.lineTotal)||amount.unitPrice<=0||Math.abs(amount.unitPrice*s.qty-amount.lineTotal)>0.01*s.qty+0.01)) throw new Error('Wrong amount');
+        if (!designOnly&&(![d.supplyAmount,d.fittingAmount,d.fittingPerSet].every(Number.isFinite) ||
             Math.abs(d.supplyAmount+d.fittingAmount-amount.lineTotal)>.02 ||
-            Math.abs(d.fittingPerSet*s.qty-d.fittingAmount)>.02) throw new Error('Wrong breakdown');
+            Math.abs(d.fittingPerSet*s.qty-d.fittingAmount)>.02)) throw new Error('Wrong breakdown');
         const resolved={...s,configuration:d.configuration};
         this.current={s,resolved,d,key:JSON.stringify(s)};
         const widths=(d.fabrication?.panels||[]).map(p=>p.widthMm).filter(x=>Number.isFinite(x)&&x>0);
         const panelWidth=widths.length?Math.max(...widths):null;
         const prefix=s.configuration==='auto'?'Auto selected ':'Selected ';
-        text('wm-telescopic-auto-layout',prefix+d.configuration+(panelWidth?' · '+decimals.format(panelWidth/304.8)+' ft ('+decimals.format(panelWidth)+' mm) per panel':'')+(d.configuration==='2+2'?' · centre opening':'')+'.'); this.lastCalculatedAmounts={perWindowCost:amount.unitPrice,subtotal:amount.lineTotal};
-        text('calc-result-per-window',currency.format(amount.unitPrice));
-        text('calc-result-total',currency.format(amount.lineTotal));
+        text('wm-telescopic-auto-layout',prefix+d.configuration+(panelWidth?' · '+decimals.format(panelWidth/304.8)+' ft ('+decimals.format(panelWidth)+' mm) per panel':'')+(d.configuration==='2+2'?' · centre opening':'')+(d.layoutDecision?.wideFallback?' · wide-panel layout':'')+'.');
+        this.lastCalculatedAmounts=designOnly?null:{perWindowCost:amount.unitPrice,subtotal:amount.lineTotal};
+        text('calc-result-per-window',designOnly?'By quote':currency.format(amount.unitPrice));
+        text('calc-result-total',designOnly?'By quote':currency.format(amount.lineTotal));
         if(Number.isFinite(d.areaSqft)&&d.areaSqft>0){
           const totalArea=Number.isFinite(d.totalAreaSqft)?d.totalAreaSqft:d.areaSqft*s.qty;
           text('calc-area-display',decimals.format(d.areaSqft)+' sq ft per opening · '+decimals.format(totalArea)+' sq ft total');
@@ -198,18 +202,20 @@
         if(Number.isFinite(d.unitWeightKg)&&Number.isFinite(d.totalWeightKg)&&d.unitWeightKg>0&&d.totalWeightKg>0){
           text('wm-telescopic-weight','Estimated weight: '+decimals.format(d.unitWeightKg)+' kg per opening · '+decimals.format(d.totalWeightKg)+' kg total');
         }else{text('wm-telescopic-weight','Weight needs confirmation for this configuration.');}
-        text('wm-telescopic-status','');
-        text('wm-telescopic-region-note',this.serviceNote(s.serviceArea));
-        assign(byId('wm-telescopic-unit-price'),'hidden',s.qty<2);
-        text('wm-telescopic-supply',currency.format(d.supplyAmount));
-        text('wm-telescopic-fitting',d.fittingAmount>0?currency.format(d.fittingAmount)+' ('+currency.format(d.fittingPerSet)+'/set)':'Not included');
+        text('wm-telescopic-status',designOnly?'Design ready. Track and fitting need confirmation before pricing.':'');
+        text('wm-telescopic-region-note',designOnly?'Planning drawing only. Confirm track specification and installation separately.':this.serviceNote(s.serviceArea));
+        assign(byId('wm-telescopic-measured-quote'),'hidden',!designOnly);
+        assign(byId('wm-telescopic-unit-price'),'hidden',designOnly||s.qty<2);
+        text('wm-telescopic-supply',designOnly?'By quote':currency.format(d.supplyAmount));
+        text('wm-telescopic-fitting',designOnly?'To confirm':d.fittingAmount>0?currency.format(d.fittingAmount)+' ('+currency.format(d.fittingPerSet)+'/set)':'Not included');
         const spec=[];
         if(Number.isInteger(d.trackCount)&&d.trackCount>0)spec.push(d.trackCount+' tracks');
         if(Number.isFinite(d.fixingDepthMm)&&d.fixingDepthMm>0)spec.push(d.fixingDepthMm+' mm fixing depth');
+        if(designOnly)spec.push(decimals.format(s.width)+' mm track span required. Confirm track and supports before fabrication');
         if(typeof d.fixingNote==='string'&&d.fixingNote.length<=500)spec.push(d.fixingNote);
         text('wm-telescopic-spec',spec.join(' · '));
         assign(byId('wm-telescopic-site-notes'),'hidden',!spec.length);
-        assign(byId('calc-user-form')?.querySelector('[type=submit]'),'disabled',false);
+        assign(byId('calc-user-form')?.querySelector('[type=submit]'),'disabled',designOnly);
         const f=byId('wm-telescopic-preview');
         const svg=d.svg;
         if(f&&typeof svg==='string'&&svg.length<=200000&&/^\s*<svg[\s>]/.test(svg)&&!/<(?:script|foreignObject|iframe|image|use)\b|\son[a-z]+\s*=|\b(?:href|xlink:href)\s*=/i.test(svg)){
@@ -226,9 +232,11 @@
           this.setMotionControl(false,nodes);
           assign(byId('wm-telescopic-motion'),'hidden',!nodes.length);
           assign(byId('wm-telescopic-print'),'hidden',!d.fabrication);
-          text('wm-telescopic-motion-status','Tap the arrow to slide.');
+          const drawingArea=f.querySelector('.wm-telescopic-drawing');
+          if(drawingArea)drawingArea.style.cursor=nodes.length?'pointer':'';
+          text('wm-telescopic-motion-status',nodes.length?'Tap the drawing to slide.':'');
         }
-        if(this.touched&&typeof trackCalculatorCalculation==='function')trackCalculatorCalculation(amount.lineTotal,Number(d.areaSqft)||0,{layout:d.configuration,glass:s.glass,finish:s.finish},this.productId,JSON.stringify(s));
+        if(!designOnly&&this.touched&&typeof trackCalculatorCalculation==='function')trackCalculatorCalculation(amount.lineTotal,Number(d.areaSqft)||0,{layout:d.configuration,glass:s.glass,finish:s.finish},this.productId,JSON.stringify(s));
       }catch{
         if(this.generation!==generation)return;
         assign(byId('wm-telescopic-preview'),'hidden',true);
@@ -372,9 +380,16 @@
         button.style.setProperty('--motion-x',Math.min(90,Math.max(10,target))+'%');
       }
     }
+    drawingData(){
+      if(!this.slideSvg)return '';
+      const bytes=new TextEncoder().encode(this.slideSvg);
+      let binary='';
+      for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+      return 'data:image/svg+xml;base64,'+btoa(binary);
+    }
     savedEstimate(){
       const c=this.current;
-      if(!c||!this.slideSvg||JSON.stringify(this.getSelection())!==c.key)return null;
+      if(!c||c.d.status!=='budget'||!this.slideSvg||JSON.stringify(this.getSelection())!==c.key)return null;
       const {s,d}=c;
       const selection=this.getCalculatorSelections();
       const details=[
@@ -388,16 +403,15 @@
         {label:'Fitting',value:d.fittingAmount>0?currency.format(d.fittingAmount):'Not included'},
         {label:'Service',value:this.serviceNote(s.serviceArea)}
       ];
-      const bytes=new TextEncoder().encode(this.slideSvg);
-      let binary='';
-      for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
-      const drawing='data:image/svg+xml;base64,'+btoa(binary);
+      const drawing=this.drawingData();
       return {widthMm:s.width,heightMm:s.height,quantity:s.qty,amount:d.priceBeforeGst.lineTotal,
         details,drawing,serviceScope:d.serviceScope,selection:s};
     }
     printDesign(){
-      const item=this.savedEstimate(), d=this.current?.d;
-      if(!item||!d?.fabrication)return;
+      const c=this.current;
+      if(!c||!c.d?.fabrication||!this.slideSvg||JSON.stringify(this.getSelection())!==c.key)return;
+      const {s,d}=c;
+      const designOnly=d.status==='measured_quote';
       const view=window.open('','_blank');
       if(!view){text('wm-telescopic-motion-status','Allow pop-ups to open the design PDF.');return;}
       view.opener=null;
@@ -411,24 +425,28 @@
       button.addEventListener('click',()=>view.print());
       add('p','WOODENMAX · 16 × 45 mm telescopic system');
       add('h1',d.configuration+' telescopic partition · Design sheet');
-      add('p',item.widthMm+' × '+item.heightMm+' mm opening · '+item.quantity+' set(s) · '+this.getCalculatorSelections().design);
+      add('p',s.width+' × '+s.height+' mm opening · '+s.qty+' set(s) · '+this.getCalculatorSelections().design);
+      if(designOnly)add('p','Planning drawing only. Track specification, fitting and price must be confirmed before fabrication.');
       const img=add('img'); img.alt='Closed elevation and track plan';
-      img.addEventListener('load',()=>{button.disabled=false;},{once:true}); img.src=item.drawing;
+      img.addEventListener('load',()=>{button.disabled=false;},{once:true}); img.src=this.drawingData();
       add('p',d.trackCount+' tracks · '+d.fixingDepthMm+' mm fixing depth · '+this.getCalculatorSelections().color);
+      if(designOnly)add('p','Required track span per lane: '+decimals.format(s.width)+' mm (not a stock or cut length).');
+      if(Number.isFinite(d.areaSqft))add('p','Opening area: '+decimals.format(d.areaSqft)+' sq ft per set.');
       if(d.unitWeightKg>0)add('p','Installed weight estimate: '+decimals.format(d.unitWeightKg)+' kg/set');
       add('h2','Panel and glass sizes · mm');
       const table=add('table'), head=add('thead',null,table), titles=add('tr',null,head), tbody=add('tbody',null,table);
       for(const name of ['Panel / sash size','Zone','Glass','Size','Qty'])add('th',name,titles);
       for(const panel of (d.fabrication.panels||[]))for(const z of (panel.zones||[])){
         const row=add('tr',null,tbody);
-        for(const val of [panel.label+' · '+panel.widthMm+' × '+panel.heightMm,z.label,z.glassLabel,
+        for(const val of [panel.label+' '+(panel.role==='fixed'?'fixed':'sliding')+' · '+panel.widthMm+' × '+panel.heightMm,z.label,z.glassLabel,
           z.widthMm+' × '+z.heightMm,String(z.quantity||1)])add('td',String(val??''),row);
       }
-      if(d.fabrication.profileCuts?.length){
-        add('h2','Profile schedule · per opening');
+      const profileCuts=(d.fabrication.profileCuts||[]).filter(c=>!designOnly||!/track|rail stock/i.test(String(c.label||'')));
+      if(profileCuts.length){
+        add('h2',designOnly?'Panel profiles · planning lengths':'Profile schedule · per opening');
         const cutTable=add('table'),headers=add('tr',null,add('thead',null,cutTable)), body=add('tbody',null,cutTable);
         for(const label of ['Profile','Panel','Length (mm)','Qty','Joint'])add('th',label,headers);
-        for(const cut of d.fabrication.profileCuts){
+        for(const cut of profileCuts){
           const row=add('tr',null,body);
           for(const value of [cut.label,cut.panel,cut.lengthMm,cut.quantity,cut.angle])add('td',String(value??''),row);
         }
@@ -436,7 +454,7 @@
       add('h2','Before fabrication');
       add('p','Confirm the measured opening, substrate, fixing and glazing templates with the fabricator before cutting. This is not an approved workshop drawing.');
       if(d.fixingNote)add('p',d.fixingNote);
-      add('p',this.serviceNote(item.selection.serviceArea));
+      add('p',designOnly?'Fitting suitability, supports and hardware must be checked on the measured quote.':this.serviceNote(s.serviceArea));
     }
     getCalculatorSelections(){
       const current=this.current;
@@ -445,7 +463,7 @@
       return {width:s.width,height:s.height,unit:'mm',numberOfWindows:s.qty,panelConfig:current.d.configuration,profile:'16 × 45 mm',glass:current.d.glassLabel||label('calc-glass'),design:label('calc-design-preset'),color:label('calc-color'),scope:this.serviceNote(s.serviceArea)};
     }
     submitUserDetails(userDetails){
-      if(this.isSubmittingEmail||!this.current||JSON.stringify(this.getSelection())!==JSON.stringify(this.current.s))return;
+      if(this.isSubmittingEmail||!this.current||this.current.d.status!=='budget'||JSON.stringify(this.getSelection())!==JSON.stringify(this.current.s))return;
       const d=this.current.d, s=this.getCalculatorSelections(), p=d.priceBeforeGst;
       this.isSubmittingEmail=true;
       const lines=['Telescopic partition quote request',...Object.entries(s).map(([k,v])=>k+': '+v),'Estimate (before GST): '+currency.format(p.lineTotal)];
