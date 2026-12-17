@@ -7,6 +7,7 @@
   const text = (id, value) => { const el=byId(id); if(el) el.textContent=value; };
   const decimals = new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
   const currency = new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0});
+  const motionMs = 820;
   const validId = /^[a-zA-Z0-9_+-]{1,48}$/;
   const formatOptions = (id, values, preferred) => {
     const field=byId(id);
@@ -72,7 +73,9 @@
       return selection;
     }
     clearResult(){
+      this.motionListener?.abort(); clearTimeout(this.settleTimer);
       this.current=null; this.lastCalculatedAmounts=null; this.slideOpen=false; this.slideSvg=null;
+      assign(byId('wm-telescopic-motion'),'disabled',false);
       assign(byId('wm-telescopic-motion'),'hidden',true);
       text('wm-telescopic-motion','Open panels');
       text('wm-telescopic-motion-status','');
@@ -199,7 +202,7 @@
       const g=add('g',{'data-clear-opening':'1'},doc.documentElement);
       if(animate){
         g.setAttribute('visibility','hidden');
-        add('set',{attributeName:'visibility',to:'visible',begin:'0.7s',fill:'freeze'},g);
+        add('set',{attributeName:'visibility',to:'visible',begin:motionMs+'ms',fill:'freeze'},g);
       }
       add('line',{x1:a,y1:y,x2:b,y2:y,stroke:colour,'stroke-width':1.15},g);
       for(const x of [a,b])add('line',{x1:x,y1:y-tick,x2:x,y2:y+tick,stroke:colour,'stroke-width':1.15},g);
@@ -207,7 +210,8 @@
       label.textContent=Math.round(mm)+' mm · '+percent.toFixed(1)+'% clear';
     }
     move(open){
-      if(!this.slideSvg||!this.current)return;
+      const control=byId('wm-telescopic-motion');
+      if(!this.slideSvg||!this.current||control?.disabled)return;
       const doc=new DOMParser().parseFromString(this.slideSvg,'image/svg+xml'), panels=this.panelNodes(doc);
       if(!panels.length)return;
       const rollers=[...doc.querySelectorAll('g[data-top-hardware]')];
@@ -221,7 +225,11 @@
           return;
         }
         const a=doc.createElementNS('http://www.w3.org/2000/svg','animateTransform');
-        for(const [name,value] of Object.entries({attributeName:'transform',type:'translate',from:(open?0:delta).toFixed(3)+' 0',to:(open?delta:0).toFixed(3)+' 0',dur:'0.7s',begin:'0s',fill:'freeze',calcMode:'spline',keyTimes:'0;1',keySplines:'.22 .68 .26 1'}))a.setAttribute(name,value);
+        const start=open?0:delta, end=open?delta:0;
+        // Travel promptly, then slow down for the last part of the stroke.
+        const soft=start+(end-start)*.88;
+        const values=[start,soft,end].map(x=>x.toFixed(3)+' 0').join(';');
+        for(const [name,value] of Object.entries({attributeName:'transform',type:'translate',values,dur:motionMs+'ms',begin:'0s',fill:'freeze',calcMode:'spline',keyTimes:'0;.66;1',keySplines:'.25 .05 .68 .79; .24 .46 .62 1'}))a.setAttribute(name,value);
         el.append(a);
       };
       for(const x of panels){
@@ -232,13 +240,30 @@
       }
       const measure=open?this.clearOpening(doc,panels,this.current.s):null;
       if(measure)this.addClearDimension(doc,measure,!reduce);
+      const image=byId('wm-telescopic-preview')?.querySelector('img');
+      if(!image||!control)return;
+      this.motionListener?.abort();
+      clearTimeout(this.settleTimer);
+      const motion=new AbortController();
+      this.motionListener=motion;
+      control.disabled=true;
+      text('wm-telescopic-motion-status',open?'Opening panels…':'Closing panels…');
+      const done=()=>{
+        if(motion.signal.aborted)return;
+        this.slideOpen=open;
+        control.disabled=false;
+        text('wm-telescopic-motion',open?'Close panels':'Open panels');
+        control.setAttribute('aria-pressed',String(open));
+        text('wm-telescopic-motion-status',measure?
+          measure.side+' clear opening: '+decimals.format(Math.round(measure.mm))+' mm ('+measure.percent.toFixed(1)+'% of opening width).':
+          open?'Open position: sliding leaves stack beside the fixed panels.':'Closed position: the glass spans the opening.');
+        if(document.visibilityState==='visible'&&window.matchMedia('(pointer: coarse)').matches&&typeof navigator.vibrate==='function'){
+          try{navigator.vibrate(12);}catch{}
+        }
+      };
+      image.addEventListener('load',()=>{this.settleTimer=setTimeout(done,reduce?0:motionMs);},{once:true,signal:motion.signal});
+      image.addEventListener('error',()=>{control.disabled=false;text('wm-telescopic-motion-status','Movement preview could not load. Try again.');},{once:true,signal:motion.signal});
       this.showDrawing(new XMLSerializer().serializeToString(doc.documentElement));
-      this.slideOpen=open;
-      text('wm-telescopic-motion',open?'Close panels':'Open panels');
-      byId('wm-telescopic-motion')?.setAttribute('aria-pressed',String(open));
-      text('wm-telescopic-motion-status',measure?
-        measure.side+' clear opening: '+decimals.format(Math.round(measure.mm))+' mm ('+measure.percent.toFixed(1)+'% of opening width).':
-        open?'Open position: sliding leaves stack beside the fixed panels.':'Closed position: the glass spans the opening.');
     }
     getCalculatorSelections(){
       const current=this.current;
