@@ -2413,4 +2413,16 @@
       <image:loc>https://woodenmax.in/images/products/telescope-windows/gold-double-capsule-metal-room-divider-frames.webp</image:loc>
     </image:image>
   </url>
+  <url>
+    <loc>https://woodenmax.in/products/telescope-windows/capsule-glass-partition</loc>
+    <image:image>
+      <image:loc>https://woodenmax.in/images/products/telescope-windows/capsule-glass-partition-frame-connected-drawing.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://woodenmax.in/products/telescope-windows/alternating-capsule-partition</loc>
+    <image:image>
+      <image:loc>https://woodenmax.in/images/products/telescope-windows/alternating-capsule-partition-frame-connected-drawing.webp</image:loc>
+    </image:image>
+  </url>
 </urlset>
