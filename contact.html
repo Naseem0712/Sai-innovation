@@ -894,7 +894,8 @@
  'pergola': 'Terrace Pergola',
  'aluminium-pergola': 'Terrace Pergola',
  'grills': 'Grills',
- 'mirror-quote': 'Mirror Profiles'
+ 'mirror-quote': 'Mirror Profiles',
+     'iron-gates-standard': 'Iron Gates & Privacy Screens'
  };
 
  const productSelect = document.getElementById('product');
@@ -931,6 +932,20 @@
  cityInput.value = cityNames[cityParam.toLowerCase()] || cityParam.replace(/-/g, ' ');
  }
 
+ if (intent === 'standard-supply' && source === 'standard-products') {
+   const msg = document.getElementById('message');
+   const design = (urlParams.get('design') || '').trim();
+   const size = (urlParams.get('size') || '').trim();
+   const title = document.getElementById('contactFormTitle');
+   const sub = document.getElementById('contactFormSubtitle');
+   const btn = document.getElementById('contactSubmitLabel');
+   if (title) title.textContent = 'Request a supply-only quote';
+   if (sub) sub.textContent = 'Share your delivery PIN code for a GST-inclusive price, packing and actual freight.';
+   if (btn) btn.textContent = 'Request supply-only quote';
+   if (msg && !msg.value && /^[a-zA-Z0-9+ &-]{3,90}$/.test(design) && /^\d{1,2}(?:\.\d{1,2})? × \d{1,2}(?:\.\d{1,2})? ft$/.test(size)) {
+     msg.value = design + ' — ' + size + ' (width × height). Supply only, no fitting.\nDelivery PIN code: ';
+   }
+ }
  const isSiteVisit = intent === 'site-visit' || intent === 'site_visit' || /site-visit|site assessment/i.test(source);
  if (isSiteVisit) {
  const title = document.getElementById('contactFormTitle');
