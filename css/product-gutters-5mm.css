@@ -1,0 +1,25 @@
+/* Mobile-only gutters for opted-in product pages. Keep existing grids and desktop styles. */
+@media (max-width: 768px) {
+  html body .product-detail-hero > .container,
+  html body .cluster-hero > .cluster-hero-grid,
+  html body .page-header > .page-header-content,
+  html body .seo-shower-calculator-section > .container,
+  html body .seo-content-section > .container,
+  html body .seo-faq-section > .container,
+  html body .cluster-section > .container,
+  html body .catalog-calc-section > .container {
+    box-sizing: border-box;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-inline: auto !important;
+    padding-inline: 5mm !important;
+  }
+  html body .product-detail-hero .product-detail-grid > *,
+  html body .cluster-hero-grid > *,
+  html body .price-calculator-container .calc-size-input-grid > * {
+    min-width: 0;
+  }
+  html body :is(.product-detail-hero,.cluster-hero,.page-header,.seo-shower-calculator-section) :is(h1,h2,h3,.seo-hero-prose,.cluster-hero-sub,.calc-price-label,.calc-price-value) {
+    overflow-wrap: anywhere;
+  }
+}
