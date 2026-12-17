@@ -129,3 +129,7 @@
   X-Robots-Tag: noindex, nofollow
 /calculator-design-preview.html
   X-Robots-Tag: noindex, nofollow
+
+/js/standard-size-packages.js
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate

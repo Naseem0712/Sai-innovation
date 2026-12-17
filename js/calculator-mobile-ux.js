@@ -4986,7 +4986,7 @@
  };
 
  /** Bump with standard-size-packages.js when package loader contract changes. */
- var STD_PKG_SCRIPT_V = '20260921c2';
+ var STD_PKG_SCRIPT_V = '20261217-standard-quote';
 
  /** Live standard-size package cards (windows + showers) — rates from products.json */
  function loadStandardSizePackages (onReady) {

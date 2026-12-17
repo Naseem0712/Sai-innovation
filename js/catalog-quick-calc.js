@@ -532,7 +532,7 @@
     if (btn) btn.addEventListener('click', function () { submitInquiry(root); });
   }
 
-  var STD_PKG_SCRIPT_V = '20260921c2';
+  var STD_PKG_SCRIPT_V = '20261217-standard-quote';
 
   function loadStandardSizePackages(onReady) {
     function mount() {
