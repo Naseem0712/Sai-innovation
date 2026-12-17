@@ -605,7 +605,10 @@
   </url>
   <url>
     <loc>https://woodenmax.in/products/grills</loc>
-    <lastmod>2026-10-31</lastmod>
+    <lastmod>2026-12-17</lastmod>
+    <image:image><image:loc>https://woodenmax.in/images/products/aluminium-iron-grills-design/vertical-aluminium-window-grill-design-2.webp</image:loc></image:image>
+    <image:image><image:loc>https://woodenmax.in/images/products/aluminium-iron-grills-design/solid-iron-grill-design-2.webp</image:loc></image:image>
+    <image:image><image:loc>https://woodenmax.in/images/products/aluminium-iron-grills-design/curved-iron-window-grill-design-1.webp</image:loc></image:image>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
