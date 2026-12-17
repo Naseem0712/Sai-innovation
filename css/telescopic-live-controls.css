@@ -45,3 +45,80 @@ button.wm-telescopic-motion:focus-visible, .wm-telescopic-small-action:focus-vis
   .wm-telescopic-live-page #calcActionRow .calc-add-cart-btn { min-height: 44px; padding: .35rem .65rem !important; box-shadow: none; width: auto; font-size: .84rem; }
   .wm-telescopic-live-page #calcActionRow .calc-action-note { display: none; }
 }
+
+/* Make the drawing the first thing in the calculator. */
+.wm-telescopic-live-page #price-calculator-telescopic-slim-sliding-door { padding:clamp(.65rem,2vw,1rem) !important; }
+.wm-telescopic-live-page .wm-telescopic-header { display:flex; align-items:center; justify-content:space-between; gap:.4rem; padding:.15rem .05rem .35rem !important; margin:0 !important; border:0; }
+.wm-telescopic-header h2 { color:#14263e; font:700 clamp(.98rem,2.4vw,1.25rem)/1.25 system-ui; margin:0; }
+.wm-telescopic-header span { color:#5f6b7b; font-size:.78rem; white-space:nowrap; }
+.wm-telescopic-live-page #wm-telescopic-preview { margin:0 auto .3rem; }
+.wm-telescopic-live-page #wm-telescopic-preview:not(.has-preview) .wm-telescopic-drawing { min-height:clamp(110px,28vw,180px); border-radius:8px; background:#f7f8fa; }
+.wm-telescopic-live-page #wm-telescopic-preview:not(.has-preview) img,
+.wm-telescopic-live-page #wm-telescopic-preview:not(.has-preview) figcaption,
+.wm-telescopic-live-page #wm-telescopic-status:empty, .wm-telescopic-live-page #wm-telescopic-auto-layout:empty { display:none; }
+.wm-telescopic-live-page #wm-telescopic-preview img { width:100%; height:auto; object-fit:contain; }
+.wm-telescopic-main-fields, .wm-telescopic-options-fields { display:grid; gap:.35rem; min-width:0; }
+.wm-telescopic-main-fields { grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.82fr) minmax(0,.56fr); }
+.wm-telescopic-options-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.wm-telescopic-main-fields .calc-group, .wm-telescopic-options-fields .calc-group { min-width:0; padding:0 !important; margin:0 !important; }
+.wm-telescopic-main-fields .calc-group label, .wm-telescopic-options-fields .calc-group label { display:block; color:#334155; margin:0 0 .18rem !important; padding:0 !important; font-size:.74rem !important; line-height:1.2; }
+.wm-telescopic-live-page .wm-telescopic-main-fields :is(.calc-input,.calc-select), .wm-telescopic-live-page .wm-telescopic-options-fields .calc-select { display:block; height:44px; min-height:44px; width:100%; margin:0 !important; padding:.24rem .35rem !important; font-size:16px !important; }
+.wm-telescopic-layout-field { grid-column:1/-1; }
+#wm-telescopic-auto-layout { color:#334155; font-size:.78rem; margin:.25rem 0; }
+.wm-telescopic-live-page .wm-telescopic-price { margin:.35rem 0 !important; padding:.35rem .5rem !important; min-height:0 !important; }
+.wm-telescopic-live-page .wm-telescopic-price .calc-price-row { display:flex; flex-wrap:wrap; align-items:center; gap:.18rem .4rem; padding:.1rem 0 !important; margin:0 !important; border:0 !important; }
+.wm-telescopic-live-page .wm-telescopic-price .calc-price-label { font-size:.8rem !important; }
+.wm-telescopic-live-page .wm-telescopic-price .calc-price-value { font-size:1.07rem !important; }
+.wm-telescopic-live-page .wm-telescopic-options { border:1px solid #d3dce7 !important; padding:0 .5rem !important; margin:.35rem 0 0 !important; border-radius:.55rem; color:#273647; }
+.wm-telescopic-live-page .wm-telescopic-options summary { cursor:pointer; min-height:44px; padding:.65rem 0; font-size:.84rem; font-weight:650; }
+.wm-telescopic-breakout { margin:.45rem 0; color:#334155; font-size:.84rem; line-height:1.4; }
+.wm-telescopic-breakout p { margin:.15rem 0 !important; font-size:inherit !important; color:inherit !important; }
+.wm-telescopic-options .wm-telescopic-small-action { margin:0 0 .35rem; }
+.wm-telescopic-contact #calc-user-form { margin:.2rem 0 .4rem !important; }
+@media (max-width:600px) {
+  .wm-telescopic-live-page .wm-product-pilot-intro { margin-bottom:.45rem !important; }
+  .wm-telescopic-live-page .wm-product-pilot-identity h1,
+  .wm-telescopic-live-page .wm-tel-presets h1 { font-size:clamp(1.45rem,6vw,1.8rem) !important; line-height:1.16 !important; }
+  .wm-telescopic-live-page .wm-product-pilot-identity > p,
+  .wm-telescopic-live-page .wm-tel-presets .intro { font-size:.84rem !important; line-height:1.32 !important; margin-bottom:.42rem !important; }
+  .wm-telescopic-live-page .wm-product-pilot-context .seo-hub-back { margin-bottom:.28rem !important; }
+}
+.wm-telescopic-live-page #wm-telescopic-unit-price[hidden] { display:none !important; }
+.wm-telescopic-live-page .wm-telescopic-price.calc-price-display { display:block !important; }
+.wm-telescopic-live-page #wm-telescopic-preview.has-preview {
+  width:min(100%, 720px, calc(var(--wm-svg-ratio, 1.25) * 350px));
+}
+.wm-telescopic-live-page [data-product-page-layout="calculator-first"] .wm-product-pilot-flow { order:1 !important; }
+.wm-telescopic-live-page [data-product-page-layout="calculator-first"] #wm-standard-packages { order:8 !important; }
+.wm-telescopic-live-page .wm-product-pilot-identity .wm-calculator-finder { display:none !important; }
+@media (max-width:600px) {
+  .wm-telescopic-live-page .wm-telescopic-breadcrumb { padding:.35rem 0 .25rem !important; }
+  .wm-telescopic-live-page #wm-telescopic-preview.has-preview {
+    width:min(100%, calc(var(--wm-svg-ratio, 1.25) * 205px));
+  }
+  .wm-telescopic-live-page .wm-product-pilot-context .section-label { display:none !important; }
+}
+.wm-telescopic-live-page .wm-telescopic-breadcrumb { padding:1rem 0 .35rem; background:#f3f4f6; }
+.wm-telescopic-live-page [data-product-page-layout="calculator-first"] > .container { row-gap:.35rem !important; }
+.wm-telescopic-live-page [data-product-page-layout="calculator-first"] .wm-product-pilot-flow { margin-top:0 !important; }
+.wm-telescopic-mini-actions:not(:has(:not([hidden]))) { display:none; }
+@media (max-width:600px) {
+  .wm-telescopic-live-page .wm-telescopic-breadcrumb { display:none; }
+  .wm-telescopic-live-page #wm-telescopic-preview.has-preview { width:min(100%, calc(var(--wm-svg-ratio, 1.25) * 210px)); }
+}
+@media (min-width:780px) {
+  .wm-telescopic-live-page #price-calculator-telescopic-slim-sliding-door {
+    display:grid !important; grid-template-columns:minmax(0,1fr) minmax(290px,1fr);
+    column-gap:1.2rem; align-items:start; align-content:start;
+  }
+  .wm-telescopic-live-page .wm-telescopic-header { grid-column:1/-1; }
+  .wm-telescopic-live-page #wm-telescopic-preview { grid-column:1; grid-row:2/span 11; }
+  .wm-telescopic-live-page #price-calculator-telescopic-slim-sliding-door > :not(.wm-telescopic-header):not(#wm-telescopic-preview) { grid-column:2; }
+}
+@media (max-width:600px) {
+  .wm-telescopic-live-page .wm-telescopic-layout-field { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:.45rem; }
+  .wm-telescopic-live-page .wm-telescopic-layout-field label { margin:0 !important; }
+  .wm-telescopic-live-page .wm-telescopic-price .calc-price-row { display:grid; grid-template-columns:minmax(0,1fr) auto; }
+  .wm-telescopic-live-page .wm-telescopic-price .calc-price-row > span { width:auto !important; margin:0 !important; }
+}
+.wm-telescopic-live-page #wm-telescopic-measured-quote:not([hidden]) { display:inline-flex !important; align-items:center; }

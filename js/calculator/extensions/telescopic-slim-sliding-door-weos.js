@@ -60,7 +60,11 @@
         const r=await fetch(base+'telescopic-options',{credentials:'omit',headers:{Accept:'application/json'},signal:AbortSignal.timeout(10000)});
         if(!r.ok) throw new Error('Options offline');
         const d=await r.json();
-        formatOptions('calc-panel-config',d.configurations,byId(this.containerId)?.dataset.defaultConfiguration||'1+2');
+        this.autoLayout=Boolean(d.layoutSizing);
+        const layoutOptions=this.autoLayout
+          ? [{id:'auto',label:'Auto · choose by opening width'},...d.configurations.filter(x=>x.id!=='auto')]
+          : d.configurations;
+        formatOptions('calc-panel-config',layoutOptions,byId(this.containerId)?.dataset.defaultConfiguration||(this.autoLayout?'auto':'1+2'));
         this.optionData=d;
         formatOptions('calc-design-preset',d.designPresets,byId(this.containerId)?.dataset.defaultDesign||'plain');
         this.refreshGlassOptions();
@@ -73,6 +77,7 @@
           this.restoreSelection(editing.telescopicEstimate.selection);
         this.calculate();
       } catch {
+        assign(byId('wm-telescopic-preview'),'hidden',true);
         text('wm-telescopic-status','Calculator options are temporarily unavailable. Try again or ask for a measured quote.');
         assign(byId('wm-telescopic-retry'),'hidden',false);
       } finally {this.loadingOptions=false;}
@@ -114,6 +119,11 @@
     clearResult(){
       this.motionListener?.abort(); clearTimeout(this.settleTimer);
       this.current=null; this.lastCalculatedAmounts=null; this.slideOpen=false; this.slideSvg=null;
+      text('wm-telescopic-auto-layout','');
+      text('wm-telescopic-region-note','');
+      text('calc-area-display','');
+      assign(byId('wm-telescopic-unit-price'),'hidden',true);
+      assign(byId('wm-telescopic-measured-quote'),'hidden',true);
       assign(byId('wm-telescopic-motion'),'disabled',false);
       assign(byId('wm-telescopic-motion'),'hidden',true);
       this.setMotionControl(false);
@@ -127,7 +137,7 @@
       const priceForm=byId('calc-user-form');
       assign(priceForm?.querySelector('[type=submit]'),'disabled',true);
       const fig=byId('wm-telescopic-preview');
-      if(fig){fig.hidden=true; fig.querySelector('img')?.removeAttribute('src');}
+      if(fig){fig.hidden=false; fig.classList.remove('has-preview'); fig.querySelector('img')?.removeAttribute('src');}
       if(this.drawing){URL.revokeObjectURL(this.drawing); this.drawing=null;}
     }
     calculate(force=false){
@@ -151,18 +161,34 @@
       try{
         const r=await fetch(base+'telescopic-preview',{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(s),signal:ctl.signal});
         if(r.status===422){
-          if(this.generation===generation)text('wm-telescopic-status','This opening or selection needs a measured quote. Try another stock layout or size.');
+          if(this.generation===generation){
+            const max=Number(this.optionData?.limits?.widthMaxMm);
+            const overStock=max>0&&s.width>max;
+            const tooWide=s.configuration==='1+1'&&s.width>1828.8;
+            const message=overStock
+              ? 'This opening is wider than our online stock-track limit ('+decimals.format(max/304.8)+' ft). Ask for a measured quote.'
+              : tooWide ? '1+1 is limited to 6 ft. Select Auto or another layout.'
+              : 'This opening or selection needs a measured quote. Try Auto or a different size.';
+            text('wm-telescopic-status',message);
+            assign(byId('wm-telescopic-preview'),'hidden',true);
+            assign(byId('wm-telescopic-measured-quote'),'hidden',false);
+          }
           return;
         }
         if(!r.ok) throw new Error('No preview');
         const d=await r.json();
         if(this.generation!==generation)return;
         const amount=d.priceBeforeGst;
-        if(d.status!=='budget'||d.designPreset!==s.designPreset||d.configuration!==s.configuration||d.finish!==s.finish||d.glass!==s.glass||d.widthMm!==s.width||d.heightMm!==s.height||d.quantity!==s.qty||d.serviceArea!==s.serviceArea||d.serviceScope!==(s.serviceArea==='outside_telangana'?'supply_only':'supply_and_installation')||amount?.currency!=='INR'||!Number.isFinite(amount.unitPrice)||!Number.isFinite(amount.lineTotal)||amount.unitPrice<=0||Math.abs(amount.unitPrice*s.qty-amount.lineTotal)>0.01*s.qty+0.01) throw new Error('Wrong selection');
+        if(d.status!=='budget'||d.designPreset!==s.designPreset||(s.configuration==='auto'?!/^1\+[1-5]$/.test(d.configuration):d.configuration!==s.configuration)||d.finish!==s.finish||d.glass!==s.glass||d.widthMm!==s.width||d.heightMm!==s.height||d.quantity!==s.qty||d.serviceArea!==s.serviceArea||d.serviceScope!==(s.serviceArea==='outside_telangana'?'supply_only':'supply_and_installation')||amount?.currency!=='INR'||!Number.isFinite(amount.unitPrice)||!Number.isFinite(amount.lineTotal)||amount.unitPrice<=0||Math.abs(amount.unitPrice*s.qty-amount.lineTotal)>0.01*s.qty+0.01) throw new Error('Wrong selection');
         if (![d.supplyAmount,d.fittingAmount,d.fittingPerSet].every(Number.isFinite) ||
             Math.abs(d.supplyAmount+d.fittingAmount-amount.lineTotal)>.02 ||
             Math.abs(d.fittingPerSet*s.qty-d.fittingAmount)>.02) throw new Error('Wrong breakdown');
-        this.current={s,d,key:JSON.stringify(s)}; this.lastCalculatedAmounts={perWindowCost:amount.unitPrice,subtotal:amount.lineTotal};
+        const resolved={...s,configuration:d.configuration};
+        this.current={s,resolved,d,key:JSON.stringify(s)};
+        const widths=(d.fabrication?.panels||[]).map(p=>p.widthMm).filter(x=>Number.isFinite(x)&&x>0);
+        const panelWidth=widths.length?Math.max(...widths):null;
+        const prefix=s.configuration==='auto'?'Auto selected ':'Selected ';
+        text('wm-telescopic-auto-layout',prefix+d.configuration+(panelWidth?' · '+decimals.format(panelWidth/304.8)+' ft ('+decimals.format(panelWidth)+' mm) per panel':'')+(d.configuration==='2+2'?' · centre opening':'')+'.'); this.lastCalculatedAmounts={perWindowCost:amount.unitPrice,subtotal:amount.lineTotal};
         text('calc-result-per-window',currency.format(amount.unitPrice));
         text('calc-result-total',currency.format(amount.lineTotal));
         if(Number.isFinite(d.areaSqft)&&d.areaSqft>0){
@@ -172,7 +198,9 @@
         if(Number.isFinite(d.unitWeightKg)&&Number.isFinite(d.totalWeightKg)&&d.unitWeightKg>0&&d.totalWeightKg>0){
           text('wm-telescopic-weight','Estimated weight: '+decimals.format(d.unitWeightKg)+' kg per opening · '+decimals.format(d.totalWeightKg)+' kg total');
         }else{text('wm-telescopic-weight','Weight needs confirmation for this configuration.');}
-        text('wm-telescopic-status',this.serviceNote(s.serviceArea));
+        text('wm-telescopic-status','');
+        text('wm-telescopic-region-note',this.serviceNote(s.serviceArea));
+        assign(byId('wm-telescopic-unit-price'),'hidden',s.qty<2);
         text('wm-telescopic-supply',currency.format(d.supplyAmount));
         text('wm-telescopic-fitting',d.fittingAmount>0?currency.format(d.fittingAmount)+' ('+currency.format(d.fittingPerSet)+'/set)':'Not included');
         const spec=[];
@@ -186,19 +214,24 @@
         const svg=d.svg;
         if(f&&typeof svg==='string'&&svg.length<=200000&&/^\s*<svg[\s>]/.test(svg)&&!/<(?:script|foreignObject|iframe|image|use)\b|\son[a-z]+\s*=|\b(?:href|xlink:href)\s*=/i.test(svg)){
           this.slideSvg=this.tint(svg,s.finish);
+          const viewBox=new DOMParser().parseFromString(this.slideSvg,'image/svg+xml').documentElement
+            .getAttribute('viewBox')?.trim().split(/[,\s]+/).map(Number);
+          if(viewBox?.[2]>0&&viewBox?.[3]>0)f.style.setProperty('--wm-svg-ratio',String(viewBox[2]/viewBox[3]));
+
           this.showDrawing(this.slideSvg);
           const image=f.querySelector('img');
-          image.alt=s.configuration+' telescopic partition – '+s.width+' by '+s.height+' mm';
-          f.hidden=false;
+          image.alt=d.configuration+' telescopic partition – '+s.width+' by '+s.height+' mm';
+          f.classList.add('has-preview');
           const nodes=this.panelNodes(new DOMParser().parseFromString(svg,'image/svg+xml'));
           this.setMotionControl(false,nodes);
           assign(byId('wm-telescopic-motion'),'hidden',!nodes.length);
           assign(byId('wm-telescopic-print'),'hidden',!d.fabrication);
-          text('wm-telescopic-motion-status','Tap the arrow on the doors to open.');
+          text('wm-telescopic-motion-status','Tap the arrow to slide.');
         }
-        if(this.touched&&typeof trackCalculatorCalculation==='function')trackCalculatorCalculation(amount.lineTotal,Number(d.areaSqft)||0,{layout:s.configuration,glass:s.glass,finish:s.finish},this.productId,JSON.stringify(s));
+        if(this.touched&&typeof trackCalculatorCalculation==='function')trackCalculatorCalculation(amount.lineTotal,Number(d.areaSqft)||0,{layout:d.configuration,glass:s.glass,finish:s.finish},this.productId,JSON.stringify(s));
       }catch{
         if(this.generation!==generation)return;
+        assign(byId('wm-telescopic-preview'),'hidden',true);
         text('wm-telescopic-status','The live estimate could not load. Try again or request a measured quote.');
         assign(byId('wm-telescopic-retry'),'hidden',false);
       }finally{clearTimeout(timer);if(this.generation===generation)this.pendingKey=null;}
@@ -289,7 +322,7 @@
         shift(rollers[rollerIndex++],x.delta);
         shift(plan[x.ordinal-1],x.delta);
       }
-      const measure=open?this.clearOpening(doc,panels,this.current.s):null;
+      const measure=open?this.clearOpening(doc,panels,this.current.resolved):null;
       if(measure)this.addClearDimension(doc,measure,!reduce);
       const image=byId('wm-telescopic-preview')?.querySelector('img');
       if(!image||!control)return;
@@ -324,7 +357,7 @@
     setMotionControl(open,panels){
       const button=byId('wm-telescopic-motion');
       if(!button)return;
-      const s=this.current?.s;
+      const s=this.current?.resolved;
       const centre=s?.configuration==='2+2';
       const right=s?.stackSide!=='left';
       button.setAttribute('aria-label',open?'Close panels':'Open panels');
@@ -347,7 +380,7 @@
       const details=[
         {label:'Opening',value:s.width+' × '+s.height+' mm'},
         {label:'Quantity',value:String(s.qty)},
-        {label:'Layout',value:s.configuration+' · '+selection.design},
+        {label:'Layout',value:d.configuration+' · '+selection.design},
         {label:'Profile',value:'16 × 45 mm · '+selection.color},
         {label:'Glass',value:d.glassLabel||selection.glass},
         {label:'Track & fixing depth',value:d.trackCount+' tracks · '+d.fixingDepthMm+' mm'},
@@ -377,7 +410,7 @@
       const button=add('button','Print / Save PDF'); button.disabled=true;
       button.addEventListener('click',()=>view.print());
       add('p','WOODENMAX · 16 × 45 mm telescopic system');
-      add('h1',item.selection.configuration+' telescopic partition · Design sheet');
+      add('h1',d.configuration+' telescopic partition · Design sheet');
       add('p',item.widthMm+' × '+item.heightMm+' mm opening · '+item.quantity+' set(s) · '+this.getCalculatorSelections().design);
       const img=add('img'); img.alt='Closed elevation and track plan';
       img.addEventListener('load',()=>{button.disabled=false;},{once:true}); img.src=item.drawing;
@@ -409,7 +442,7 @@
       const current=this.current;
       if(!current)return {};
       const s=current.s, label=id=>byId(id)?.selectedOptions[0]?.textContent||'';
-      return {width:s.width,height:s.height,unit:'mm',numberOfWindows:s.qty,panelConfig:s.configuration,profile:'16 × 45 mm',glass:current.d.glassLabel||label('calc-glass'),design:label('calc-design-preset'),color:label('calc-color'),scope:this.serviceNote(s.serviceArea)};
+      return {width:s.width,height:s.height,unit:'mm',numberOfWindows:s.qty,panelConfig:current.d.configuration,profile:'16 × 45 mm',glass:current.d.glassLabel||label('calc-glass'),design:label('calc-design-preset'),color:label('calc-color'),scope:this.serviceNote(s.serviceArea)};
     }
     submitUserDetails(userDetails){
       if(this.isSubmittingEmail||!this.current||JSON.stringify(this.getSelection())!==JSON.stringify(this.current.s))return;
