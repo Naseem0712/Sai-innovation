@@ -3,7 +3,7 @@
   const FT=304.8, SHEET_SQFT=32, SHEET_KG=28, SHEET_RATE=450;
   // Billing and nominal surface mass are separate: the workshop's 32 sq ft
   // billing unit is not the same as its 8 ft × 3 ft 4 in physical stock reference.
-  const STOCK_L=8*FT, STOCK_W=(3+4/12)*FT, KERF=3;
+  const STOCK_L=8*FT, STOCK_W=(3+4/12)*FT, KERF=3, PANEL_GAP=5, RIVET_INSET=25;
   const PANEL_WIDTHS=[9,12,15,16,18,24];
   const STOCK_PHYSICAL_SQFT=STOCK_L*STOCK_W/FT**2;
   // Guillotine cuts preserve grain. Keep both residual rectangles so another
@@ -37,11 +37,20 @@
     });
     const vertical=p.orientation==='vertical';
     let best=null;
-    const used=regions.reduce((sum,r)=>sum+r.w*r.h,0)/FT**2;
-    if(!regions.length)return {count:0,regions:[],pieces:0,used,offcut:0,stockJoins:false};
+    if(!regions.length)return {count:0,regions:[],pieces:0,used:0,offcut:0,stockJoins:false};
     const selected=Number(p.panelWidth);
     const options=PANEL_WIDTHS.includes(selected)?[selected]:PANEL_WIDTHS;
-    const split=(size,step)=>Array.from({length:units(size,step)},(_,i)=>Math.min(step,size-i*step));
+    const split=(size,step)=>{
+      // Each additional piece needs a 5 mm joint, not fictitious material.
+      const n=units(size+PANEL_GAP,step+PANEL_GAP);
+      const cuts=Array.from({length:n},(_,i)=>Math.min(step,size-i*(step+PANEL_GAP)));
+      if(cuts.length>1&&cuts[cuts.length-1]<2*RIVET_INSET+1){
+        const correction=(2*RIVET_INSET+1)-cuts[cuts.length-1];
+        cuts[cuts.length-2]-=correction;
+        cuts[cuts.length-1]+=correction;
+      }
+      return cuts;
+    };
     for(const inches of options){
       const pieces=[],layout=[];
       let stockJoins=false;
@@ -50,8 +59,10 @@
         const runs=split(main,Math.floor(STOCK_L)),courses=split(across,inches*25.4);
         if(runs.length>1)stockJoins=true;
         for(const l of runs)for(const w of courses)pieces.push({length:Math.ceil(l),span:Math.ceil(w)});
-        layout.push({...r,runs,courses,main,across});
+        const area=runs.reduce((a,b)=>a+b,0)*courses.reduce((a,b)=>a+b,0)/FT**2;
+        layout.push({...r,runs,courses,main,across,area});
       }
+      const used=layout.reduce((sum,r)=>sum+r.area,0);
       const count=Math.min(...[c=>c.length*c.span,c=>c.length,c=>c.span].flatMap(by=>[0,1].map(axis=>packCuts(pieces,by,axis))));
       if(!best||count<best.count||(count===best.count&&pieces.length<best.pieces)){
         best={count,regions:layout,pieces:pieces.length,used,offcut:Math.max(0,count*STOCK_PHYSICAL_SQFT-used),stockJoins,inches};
@@ -89,7 +100,7 @@
       // Nominal hollow sections plus existing 3 ft both-face handle allowance.
       const steel=hasWalls?(2*(width+h)*tubeKgM(100,50,ot)+bars*length*tubeKgM(25,25,it))/1000+7.5:null;
       if(steel!==null)totalSteel+=steel;
-      if(mode==='combo'&&i===1&&steel!==null)estimatedSlideKg=steel+stock.regions.filter(r=>r.i===i).reduce((sum,r)=>sum+r.w*r.h,0)/FT**2*SHEET_KG/STOCK_PHYSICAL_SQFT;
+      if(mode==='combo'&&i===1&&steel!==null)estimatedSlideKg=steel+stock.regions.filter(r=>r.i===i).reduce((sum,r)=>sum+r.area,0)*SHEET_KG/STOCK_PHYSICAL_SQFT;
     }
     const purchasedKg=count*SHEET_KG, installedKg=coveredSqft*SHEET_KG/STOCK_PHYSICAL_SQFT;
     const projectedSlideWeight=mode==='combo'&&hasWalls?estimatedSlideKg:null;
@@ -136,19 +147,19 @@
       const panels=q.stock.regions.filter(r=>r.i===i);
       const trim=(x,y,w,h,layout)=>{
         if(!(w>0&&h>0&&layout))return '';
-        let body=rect(x,y,w,h,fill);
-        const v=p.orientation==='vertical';
-        let at=0;
-        for(const course of layout.courses.slice(0,-1)){
-          at+=course;
-          const f=at/layout.across;
-          body+=v?line(x+w*f,y,x+w*f,y+h,'#573020',1.1):line(x,y+h*f,x+w,y+h*f,'#573020',1.1);
-        }
-        at=0;
-        for(const run of layout.runs.slice(0,-1)){
-          at+=run;
-          const f=at/layout.main;
-          body+=!v?line(x+w*f,y,x+w*f,y+h,'#573020',1.1):line(x,y+h*f,x+w,y+h*f,'#573020',1.1);
+        let body='';
+        const vertical=p.orientation==='vertical';
+        let acrossAt=0;
+        for(const course of layout.courses){
+          let runAt=0;
+          for(const run of layout.runs){
+            const a=runAt/layout.main,b=acrossAt/layout.across;
+            const runFrac=run/layout.main,courseFrac=course/layout.across;
+            body+=vertical?rect(x+b*w,y+a*h,w*courseFrac,h*runFrac,fill,'none')
+              :rect(x+a*w,y+b*h,w*runFrac,h*courseFrac,fill,'none');
+            runAt+=run+PANEL_GAP;
+          }
+          acrossAt+=course+PANEL_GAP;
         }
         return body;
       };
@@ -227,7 +238,9 @@
       ['Stock size used for cut planning','8 ft × 3 ft 4 in'],['Full HPL sheets',q.count+' × '+SHEET_SQFT+' sq ft billed @ ₹'+SHEET_RATE+'/sq ft'],
       ['HPL sheet cost',money(q.sheetPrice)],
       ...(q.alternate<q.count?[['Lower-waste option',q.opposite+' grain needs '+q.alternate+' full '+(q.alternate===1?'sheet':'sheets')+' if the other direction suits your design.']]:[]),
-      ['Chosen nominal panel width',q.stock.inches+' in · last panel trimmed to fit'],['Planned HPL pieces',q.stock.pieces+' pcs · '+measure(q.stock.offcut)+' sq ft remaining stock'],
+      ['Chosen nominal panel width',q.stock.inches+' in · end cuts trimmed to fit'],
+      ['Joints and fixings','5 mm clear gap between HPL pieces. Matching-colour rivets 25 mm in from the edges, only where MS backing is present.'],
+      ['25 × 25 mm support direction',p.orientation==='vertical'?'Horizontal, across vertical HPL':'Vertical, behind horizontal HPL'],['Planned HPL pieces',q.stock.pieces+' pcs · '+measure(q.stock.offcut)+' sq ft remaining stock'],
       ...(q.stock.stockJoins?[['Long panels','Additional sheet joints shown. Confirm support and seam positions before manufacture.']]:[]),
       ['Purchased HPL weight, including offcuts',measure(q.purchasedKg)+' kg'],
       ['Estimated installed HPL weight',measure(q.installedKg)+' kg'],

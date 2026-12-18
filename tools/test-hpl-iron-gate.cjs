@@ -35,8 +35,10 @@ for(const panelWidth of PANEL_WIDTHS){
   assert.equal(x.stock.inches,panelWidth);
   assert(s.count<=x.count);
   for(const layout of x.stock.regions){
-    layout.courses.slice(0,-1).forEach(w=>assert.equal(w,panelWidth*25.4));
-    assert(layout.courses.at(-1)<=panelWidth*25.4);
+    layout.courses.slice(0,-2).forEach(w=>assert.equal(w,panelWidth*25.4));
+    assert(layout.courses.every(w=>w<=panelWidth*25.4));
+    assert(Math.abs(layout.courses.reduce((a,b)=>a+b,0)+5*(layout.courses.length-1)-layout.across)<1e-6);
+    assert(Math.abs(layout.runs.reduce((a,b)=>a+b,0)+5*(layout.runs.length-1)-layout.main)<1e-6);
   }
 }
 assert(estimate({...base,w:3000,h:1800}).alternate<=estimate({...base,w:3000,h:1800,panelWidth:24}).count);
