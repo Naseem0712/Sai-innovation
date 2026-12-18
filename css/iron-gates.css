@@ -148,3 +148,41 @@
 .wm-iron .ig-card h4 a{color:inherit;text-decoration:none}
 .wm-iron .ig-card h4 a:hover{text-decoration:underline}
 .wm-iron .ig-card .ig-card-link{font-size:.88rem;font-weight:700}
+
+/* Compact Iron Works first screen; preserve headings, price answers and tap targets. */
+.wm-iron .ig-hero{padding:clamp(.9rem,2.8vw,1.65rem) 0 clamp(.7rem,2vw,1.2rem)}
+.wm-iron .ig-hero h1{font-size:clamp(1.55rem,3.8vw,2.8rem);line-height:1.12;margin:0 0 .42rem}
+.wm-iron .ig-hero .ig-crumb{gap:.26rem;font-size:.75rem;margin:0 0 .42rem}
+.wm-iron .ig-hero .ig-kicker{font-size:.68rem;letter-spacing:.075em;margin:.32rem 0 .26rem}
+.wm-iron .ig-hero :is(.ig-lead,.ig-budget){max-width:49rem;font-size:.92rem!important;line-height:1.42!important;margin:0 0 .42rem}
+.wm-iron .ig-hero .ig-actions{gap:.35rem;margin:.35rem 0 0}
+.wm-iron .ig-hero .ig-pills{margin:.46rem 0}
+.wm-iron .ig-hero .ig-action,.wm-iron #gate-configurator .ig-presets button{
+  min-height:38px;border-radius:5px 5px 2px 2px;padding:.23rem .55rem;gap:.25rem;font-size:.82rem;
+}
+.wm-iron .ig-hero .ig-action.ig-primary{background:#26333c}
+.wm-iron #gate-configurator{padding:clamp(.75rem,2.8vw,1.4rem) 0}
+.wm-iron #gate-configurator > .ig-wrap > h2{font-size:clamp(1.17rem,2.3vw,1.52rem);margin:0 0 .48rem}
+.wm-iron #gate-configurator .ig-panel > h3{font-size:1.1rem;margin:0 0 .44rem}
+.wm-iron #gate-configurator .ig-grid{gap:.65rem}
+.wm-iron .wm-opening-drawing{overflow:hidden;contain:paint}
+.wm-iron .wm-opening-drawing>svg{overflow:hidden}
+.wm-iron .wm-opening .wm-opening-bar{
+  justify-content:flex-start;align-items:center;gap:.38rem;margin:0;padding:.12rem .5rem;
+}
+.wm-iron .wm-opening .wm-opening-button {
+  position:relative;min-height:31px;padding:.14rem .61rem;
+  border-radius:5px 5px 2px 2px;border:1px solid #859c9b;border-bottom:2px solid #526f6d;
+  background:#f5faf9;font-size:.79rem;color:#254444;line-height:1.18;
+}
+.wm-iron .wm-opening .wm-opening-button::after{content:"";position:absolute;inset:-6.5px -5px}
+.wm-iron .wm-opening .wm-opening-button[aria-pressed=true]{background:#dfece8}
+.wm-iron .wm-opening .wm-opening-status{font-size:.75rem;line-height:1.2}
+.wm-iron .ig-drawing > figcaption{font-size:.77rem;line-height:1.35;margin:.38rem 0 0}
+@media(max-width:750px){
+  .wm-iron .ig-hero .ig-pills{display:none}
+  .wm-iron .ig-hero .ig-action,.wm-iron #gate-configurator .ig-presets button{min-height:36px}
+  .wm-iron #gate-configurator .ig-panel:not(.ig-drawing){padding:.6rem}
+  .wm-iron #gate-configurator .ig-forms{gap:.45rem .55rem}
+  .wm-iron #gate-configurator .ig-forms > label{font-size:.81rem}
+}

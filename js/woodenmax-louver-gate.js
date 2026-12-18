@@ -86,10 +86,12 @@ function elevation(p,g,colour,mobile=false,specified,motionEnabled=false){
  let shapes='',rollX=0; const pivots=[], folds=[], slides=[];
  for(let i=0;i<g.leaves.length;i++){
   const l=g.leaves[i],x=left+l.xMm*k,w=l.widthMm*k,face=g.outerFaceMm*k,h=l.heightMm*k, y=base-h;
+  const clipped=motionEnabled&&l.kind==='sliding';
+  if(clipped)shapes+='<g clip-path="url(#wm-runoff)">';
   shapes+='<g data-motion-part="g'+i+'">';
   if(l.kind==='folding')folds.push(['g'+i,l.xMm,l.xMm+l.widthMm,i<p.foldingLeft?'L':'R'].join(' '));
   if(l.kind==='swing')pivots.push(['g'+i,x,x+w,y,base,i?'R':'L'].join(' '));
-  slides.push(['g'+i,l.xMm,l.xMm+l.widthMm,l.kind==='sliding'?Math.min(l.widthMm,90/k):0,i].join(' '));
+  slides.push(['g'+i,l.xMm,l.xMm+l.widthMm,l.kind==='sliding'?l.widthMm:0,i].join(' '));
   shapes+=rect(x+.7,y,w-1.4,h,ink)+rect(x+face,y+face,l.innerWidthMm*k,l.innerHeightMm*k,'#f9f6ee');
   if(l.kind==='sliding')rollX=x;
   for(const b of l.bars){
@@ -105,8 +107,16 @@ function elevation(p,g,colour,mobile=false,specified,motionEnabled=false){
    for(const f of [.21,.79])shapes+=rect(hX-2,y+h*f,4,9,'#a9abad');
    if(overhead)shapes+=rect(hX> x+w/2?hX-face*.55:hX+face*.27,base-face-457.2*k,Math.max(2,face*.23),457.2*k,'#abb0b5','#717876',.65);
   }
-  shapes+='</g>';
+  shapes+=clipped?'</g></g>':'</g>';
  }
+
+ const jamb=(at,side,head,foot)=>{
+  const pw=12,px=at+(side<0?-pw:0);
+  const r=(xx,yy,w,h,fill)=>'<rect x="'+n(xx)+'" y="'+n(yy)+'" width="'+n(w)+'" height="'+n(h)+'" fill="'+fill+'"/>';
+  let marks='';
+  for(let yy=head+12;yy<foot;yy+=12)marks+=r(px,yy,pw,.5,'#a8a69f');
+  return '<g data-wm-jamb="'+(side<0?'left':'right')+'" pointer-events="none">'+r(px,head,pw,foot-head,'#d2cfca')+r(px+(side<0?pw-2:0),head,2,foot-head,'#aaa8a0')+marks+'</g>';
+ };
  const x1=left+p.widthMm*k;
  let topRail='';
  if(overhead){
@@ -119,7 +129,7 @@ function elevation(p,g,colour,mobile=false,specified,motionEnabled=false){
  }
  const rail=track?line(rollX,321,Math.min(672,x1+97),321,'#6e7780',2.6):'';
  const viewWidth=x1-left+(track?118:20),pad=Math.max(0,185-viewWidth)/2;
- const bounds=mobile?[left-10-pad,top-(overhead?24:9),viewWidth+2*pad,382-top+(overhead?24:9)]:[0,0,720,405];
+ const bounds=mobile?[left-(motionEnabled?18:10)-pad,top-(overhead?24:9),viewWidth+(motionEnabled?16:0)+2*pad,382-top+(overhead?24:9)]:[0,0,720,405];
  if(motionEnabled&&(pivots.length||folds.length)){
   const raised=.18*Math.max(...g.leaves.map(l=>l.widthMm*k));
   const old=bounds[1];bounds[1]=Math.min(old,top-raised-9);bounds[3]+=old-bounds[1]+18;
@@ -127,8 +137,8 @@ function elevation(p,g,colour,mobile=false,specified,motionEnabled=false){
  const movement=(folds.length?' data-sliding-demo="fold '+left+' '+k+' 0 '+p.widthMm+' '+(base+28)+'" data-fold-plan-y="'+(base+87)+'" data-fold-layout="'+folds.join('|')+'"':'')+
   (track?' data-sliding-demo="gate '+left+' '+k+' 0 '+p.widthMm+' '+(base+24)+'" data-motion-layout="'+slides.join('|')+'"':'')+
   (pivots.length?' data-pivot-scale="'+k+' '+k+'" data-pivot-plan-y="'+(base+87)+'" data-pivot-layout="'+pivots.join('|')+'"':'');
- return '<svg'+(motionEnabled?movement:'')+' xmlns="http://www.w3.org/2000/svg" width="'+n(bounds[2])+'" height="'+n(bounds[3])+'" viewBox="'+bounds.map(n).join(' ')+'"><rect width="720" height="405" rx="12" fill="#faf7ef"/>'+
-  shapes+rail+topRail+line(48,324,672,324,'#d7c9b7',1)+line(left,350,x1,350,'#947752',1)+
+ return '<svg'+(motionEnabled?movement:'')+' xmlns="http://www.w3.org/2000/svg" width="'+n(bounds[2])+'" height="'+n(bounds[3])+'" viewBox="'+bounds.map(n).join(' ')+'">'+(motionEnabled&&track?'<defs>'+'<clipPath id="wm-runoff"><rect x="'+n(left)+'" y="'+n(top-2)+'" width="'+n(x1-left)+'" height="'+n(base-top+15)+'"/></clipPath>'+'</defs>':'')+'<rect width="720" height="405" rx="12" fill="#faf7ef"/>'+
+  shapes+rail+topRail+ (motionEnabled?jamb(left,-1,top-4,base+2)+jamb(x1,1,top-4,base+2):'')+line(48,324,672,324,'#d7c9b7',1)+line(left,350,x1,350,'#947752',1)+
   line(left,345,left,355,'#947752',1)+line(x1,345,x1,355,'#947752',1)+
   label((left+x1)/2,375,fmt(p.widthMm)+' × '+fmt(p.heightMm)+' mm')+'</svg>';
 }

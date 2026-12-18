@@ -137,9 +137,12 @@ function elevation(p,style,finish,mobile=false,motionEnabled=false){
   const from=offset/fac;
   offset+=sections[i];
   const hingedLeaf=!track||(combo&&i===0);
+  const clipped=motionEnabled&&!hingedLeaf;
+  const endLeaf=clipped?'</g></g>':'</g>';
+  if(clipped)shapes+='<g clip-path="url(#wm-runoff)">';
   shapes+='<g data-motion-part="g'+i+'">';
   if(hingedLeaf)pivots.push(['g'+i,l,l+leafW,y,y+b,i?'R':'L'].join(' '));
-  slides.push(['g'+i,from,offset/fac,hingedLeaf?0:Math.min(sections[i]/fac,91/fac),i].join(' '));
+  slides.push(['g'+i,from,offset/fac,hingedLeaf?0:sections[i]/fac,i].join(' '));
   if(style==='open-vertical-louvers'){
    const outer=75*fac,face=25*fac,pitch=88*fac;
    const clear=leafW-2*outer, left=l+outer, top=y+outer, height=b-2*outer;
@@ -153,7 +156,7 @@ function elevation(p,style,finish,mobile=false,motionEnabled=false){
    if(hinged)for(const at of [.18,.8])shapes+=rect((i===1?l+leafW:l)-3,y+b*at,6,12,'#9da1a2');
    shapes+=pull(i===1?l+8:l+leafW-8);
    if(!hinged)for(const at of [.21,.79])shapes+='<circle cx="'+n(l+leafW*at)+'" cy="325" r="6" fill="#393e43" stroke="#92969b"/>';
-   shapes+='</g>';continue;
+   shapes+=endLeaf;continue;
   }
   if(isFloral){
    const isHinged=!track||(combo&&i===0);
@@ -163,7 +166,7 @@ function elevation(p,style,finish,mobile=false,motionEnabled=false){
    shapes+=pull(handleX);
    if(isHinged)for(const at of [.18,.8])shapes+=rect((i===1?l+leafW:l)-3,y+b*at,6,12,'#9da1a2');
    if(!isHinged)for(const at of [.21,.79])shapes+='<circle cx="'+n(l+leafW*at)+'" cy="325" r="6" fill="#393e43" stroke="#92969b"/>';
-   shapes+='</g>';continue;
+   shapes+=endLeaf;continue;
   }
   shapes+=rect(l,y,leafW,b,colour)+rect(ix,iy,iw,ih,closed?'#d9d7ce':'#f5f1e8');
   const frame=style==='privacy-board'||style==='vertical-bands'?Math.min(21,ih*.13):0;
@@ -190,18 +193,26 @@ function elevation(p,style,finish,mobile=false,motionEnabled=false){
   if(hinged){for(const f of [.19,.78])shapes+=rect((i===1?l+leafW:l)-3,y+b*f,6,12,'#9da1a2');}
   shapes+=pull(hx);
   if(track&&i===sections.length-1)for(const f of [.22,.78])shapes+='<circle cx="'+n(l+leafW*f)+'" cy="325" r="6" fill="#393e43" stroke="#92969b"/>';
-  shapes+='</g>';
+  shapes+=endLeaf;
  }
+
+ const jamb=(at,side,head,foot)=>{
+  const pw=12,px=at+(side<0?-pw:0);
+  const r=(xx,yy,w,h,fill)=>'<rect x="'+n(xx)+'" y="'+n(yy)+'" width="'+n(w)+'" height="'+n(h)+'" fill="'+fill+'"/>';
+  let marks='';
+  for(let yy=head+12;yy<foot;yy+=12)marks+=r(px,yy,pw,.5,'#a8a69f');
+  return '<g data-wm-jamb="'+(side<0?'left':'right')+'" pointer-events="none">'+r(px,head,pw,foot-head,'#d2cfca')+r(px+(side<0?pw-2:0),head,2,foot-head,'#aaa8a0')+marks+'</g>';
+ };
  const floor=line(45,334,675,334,'#d5c8b4');
  const rail=track?line(combo?x+a-sw:x,332,x+a+100,332,'#5d6772',3):'';
  const viewWidth=a+(track?118:20),pad=Math.max(0,185-viewWidth)/2;
- const box=mobile?[x-10-pad,y-8,viewWidth+2*pad,393-y+8]:[0,0,720,405];
+ const box=mobile?[x-(motionEnabled?18:10)-pad,y-8,viewWidth+(motionEnabled?16:0)+2*pad,393-y+8]:[0,0,720,405];
  if(motionEnabled&&pivots.length){
   const old=box[1];box[1]=Math.min(old,y-.18*Math.max(...sections)-9);box[3]+=old-box[1]+34;
  }
  const motion=(track?' data-sliding-demo="gate '+x+' '+fac+' 0 '+w+' 341" data-motion-layout="'+slides.join('|')+'"':'')+
   (pivots.length?' data-pivot-scale="'+fac+' '+fac+'" data-pivot-plan-y="405" data-pivot-layout="'+pivots.join('|')+'"':'');
- return '<svg'+(motionEnabled?motion:'')+' xmlns="http://www.w3.org/2000/svg" width="'+n(box[2])+'" height="'+n(box[3])+'" viewBox="'+box.map(n).join(' ')+'"><defs><pattern id="mesh" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 6L6 0 12 6 6 12Z" fill="#f1ede3" stroke="'+colour+'" stroke-width="1.5"/></pattern><pattern id="floral-lattice" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#eee8dc"/><path d="M-5 5L5 -5M0 10L10 0M5 15L15 5M-5 5L5 15M0 0L10 10M5 -5L15 5" fill="none" stroke="'+colour+'" stroke-width="1"/></pattern></defs><rect width="720" height="405" rx="12" fill="#f8f5ed"/>'+floor+rail+shapes+line(x,355,x+a,355,'#856749')+line(x,350,x,360,'#856749')+line(x+a,350,x+a,360,'#856749')+'<text x="'+n(x+a/2)+'" y="379" text-anchor="middle" fill="#51483c" font-family="system-ui" font-size="15">'+w+' × '+h+' mm clear opening</text></svg>';
+ return '<svg'+(motionEnabled?motion:'')+' xmlns="http://www.w3.org/2000/svg" width="'+n(box[2])+'" height="'+n(box[3])+'" viewBox="'+box.map(n).join(' ')+'"><defs>'+(motionEnabled&&track?'<clipPath id="wm-runoff"><rect x="'+n(x)+'" y="'+n(y-2)+'" width="'+n(a)+'" height="'+n(b+17)+'"/></clipPath>':'')+'<pattern id="mesh" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 6L6 0 12 6 6 12Z" fill="#f1ede3" stroke="'+colour+'" stroke-width="1.5"/></pattern><pattern id="floral-lattice" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#eee8dc"/><path d="M-5 5L5 -5M0 10L10 0M5 15L15 5M-5 5L5 15M0 0L10 10M5 -5L15 5" fill="none" stroke="'+colour+'" stroke-width="1"/></pattern></defs><rect width="720" height="405" rx="12" fill="#f8f5ed"/>'+floor+rail+shapes+ (motionEnabled?jamb(x,-1,y-4,y+b+2)+jamb(x+a,1,y-4,y+b+2):'')+line(x,355,x+a,355,'#856749')+line(x,350,x,360,'#856749')+line(x+a,350,x+a,360,'#856749')+'<text x="'+n(x+a/2)+'" y="379" text-anchor="middle" fill="#51483c" font-family="system-ui" font-size="15">'+w+' × '+h+' mm clear opening</text></svg>';
 }
 if(typeof module!=='undefined')module.exports={config,elevation,quoteItem,pricingPattern,sectionRows,weightRows,wheelsRows};
 const D=env.document,R=D?.querySelector('[data-mixed-gate]');if(!R)return;

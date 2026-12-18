@@ -64,12 +64,20 @@ function drawing(w,h,p,f,handleType='standard',mobile=false,motionEnabled=false)
     '<g data-motion-part="g'+i+'"><g clip-path="url(#'+clip+')">'+accents+'</g></g>';
   }
  }
- const dY=y+b+20, dX=x-11;
+
+ const jamb=(at,side,head,foot)=>{
+  const pw=12,px=at+(side<0?-pw:0);
+  const r=(xx,yy,w,h,fill)=>'<rect x="'+n(xx)+'" y="'+n(yy)+'" width="'+n(w)+'" height="'+n(h)+'" fill="'+fill+'"/>';
+  let marks='';
+  for(let yy=head+12;yy<foot;yy+=12)marks+=r(px,yy,pw,.5,'#a8a69f');
+  return '<g data-wm-jamb="'+(side<0?'left':'right')+'" pointer-events="none">'+r(px,head,pw,foot-head,'#d2cfca')+r(px+(side<0?pw-2:0),head,2,foot-head,'#aaa8a0')+marks+'</g>';
+ };
+ const dY=y+b+20, dX=x-(motionEnabled?17:11);
  const pad=Math.max(0,185-a-34)/2;
- const box=mobile?[x-22-pad,y-8,a+34+2*pad,dY-y+43]:[0,0,720,450];
+ const box=mobile?[x-(motionEnabled?28:22)-pad,y-8,a+(motionEnabled?52:34)+2*pad,dY-y+43]:[0,0,720,450];
  if(motionEnabled){const old=box[1];box[1]=Math.min(old,y-.18*leaf-9);box[3]+=old-box[1]+20;}
  const motion=motionEnabled?' data-pivot-scale="'+scale+' '+scale+'" data-pivot-plan-y="'+(dY+41)+'" data-pivot-layout="'+pivots.join('|')+'"':'';
- return '<svg'+motion+' xmlns="http://www.w3.org/2000/svg" width="'+n(box[2])+'" height="'+n(box[3])+'" viewBox="'+box.map(n).join(' ')+'"><defs><pattern id="mesh" width="13" height="13" patternUnits="userSpaceOnUse"><path d="M0 6.5L6.5 0 13 6.5 6.5 13Z" fill="#ebe8df" stroke="'+c+'" stroke-width="1.5"/></pattern></defs><rect width="720" height="450" rx="12" fill="#f8f6ef"/>'+shapes+bar(x,dY,x+a,dY,1,'#74573b')+bar(x,dY-4,x,dY+4,1,'#74573b')+bar(x+a,dY-4,x+a,dY+4,1,'#74573b')+bar(dX,y,dX,y+b,1,'#74573b')+'<g font-family="system-ui" font-size="14" fill="#43382e" text-anchor="middle"><text x="360" y="'+n(dY+20)+'">'+fmt.format(w)+' × '+fmt.format(h)+' mm</text></g></svg>';
+ return '<svg'+motion+' xmlns="http://www.w3.org/2000/svg" width="'+n(box[2])+'" height="'+n(box[3])+'" viewBox="'+box.map(n).join(' ')+'"><defs><pattern id="mesh" width="13" height="13" patternUnits="userSpaceOnUse"><path d="M0 6.5L6.5 0 13 6.5 6.5 13Z" fill="#ebe8df" stroke="'+c+'" stroke-width="1.5"/></pattern></defs><rect width="720" height="450" rx="12" fill="#f8f6ef"/>'+shapes+ (motionEnabled?jamb(x,-1,y-4,y+b+2)+jamb(x+a,1,y-4,y+b+2):'')+bar(x,dY,x+a,dY,1,'#74573b')+bar(x,dY-4,x,dY+4,1,'#74573b')+bar(x+a,dY-4,x+a,dY+4,1,'#74573b')+bar(dX,y,dX,y+b,1,'#74573b')+'<g font-family="system-ui" font-size="14" fill="#43382e" text-anchor="middle"><text x="360" y="'+n(dY+20)+'">'+fmt.format(w)+' × '+fmt.format(h)+' mm</text></g></svg>';
 }
 function sectionRows(pattern){
  return pattern==='double-geometric'?[['Outer frame','75 × 75 × 2 mm MS hollow section'],['Vertical louvers','25 × 59 × 1.6 mm MS hollow sections'],['Louver face / clear gap','25 mm face / 63 mm clear gap']]:[['Outer frame','75 × 38 × 2.5 mm MS hollow section'],['Inner profiles','25 × 75 × 1.6 mm MS hollow sections, without gaps'],['Sheet','2 mm MS sheet'],['Top X lattice','10 × 10 mm regular MS solid bars, crossed at 4 in spacing']];

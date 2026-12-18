@@ -134,7 +134,7 @@
       // Open decorative grille work, fitting, coatings, and GST excluded.
       subtotal:steelAmount===null||hardware.some(([,v])=>v===null)?null:sheetPrice+steelAmount+hardware.reduce((s,[,v])=>s+v,0)};
   }
-  function drawing(p,q) {
+  function drawing(p,q,motionEnabled=false) {
     const k=Math.min((p.mode==='combo'?470:570)/p.w,210/p.h), x=64,y=60, xEnd=x+p.w*k, bottom=y+p.h*k;
     const n=v=>+v.toFixed(3), rect=(a,b,c,d,fill,stroke='#242725',sw=1)=>'<rect x="'+n(a)+'" y="'+n(b)+'" width="'+n(Math.max(0,c))+'" height="'+n(Math.max(0,d))+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'"/>';
     const line=(a,b,c,d,color,sw=1)=>'<path d="M'+n(a)+' '+n(b)+'L'+n(c)+' '+n(d)+'" fill="none" stroke="'+color+'" stroke-width="'+sw+'"/>';
@@ -180,19 +180,29 @@
           s+=trim(ax,fy,band,fh,panels[0]);
         }
         if(p.mode==='swing'||i===0)pivot.push([sid,n(a),n(a+b),n(y),n(bottom),i?'R':'L'].join(' '));
-        if(p.mode==='combo')sliders.push([sid,left,left+width,i?Math.min(width,96/k):0,0].join(' '));
+        if(p.mode==='combo')sliders.push([sid,left,left+width,i?width:0,0].join(' '));
       }
       const hx=i===0?a+b-j*2:a+j*2;
       s+=line(hx,y+h*.42,hx,y+h*.65,'#c2c8c1',2.8);
-      shapes+='<g data-motion-part="'+sid+'">'+s+'</g>';left+=width;
+      const leaf='<g data-motion-part="'+sid+'">'+s+'</g>';
+      shapes+=motionEnabled&&p.mode==='combo'&&i?'<g clip-path="url(#wm-runoff)">'+leaf+'</g>':leaf;
+      left+=width;
     });
+
+ const jamb=(at,side,head,foot)=>{
+  const pw=12,px=at+(side<0?-pw:0);
+  const r=(xx,yy,w,h,fill)=>'<rect x="'+n(xx)+'" y="'+n(yy)+'" width="'+n(w)+'" height="'+n(h)+'" fill="'+fill+'"/>';
+  let marks='';
+  for(let yy=head+12;yy<foot;yy+=12)marks+=r(px,yy,pw,.5,'#a8a69f');
+  return '<g data-wm-jamb="'+(side<0?'left':'right')+'" pointer-events="none">'+r(px,head,pw,foot-head,'#d2cfca')+r(px+(side<0?pw-2:0),head,2,foot-head,'#aaa8a0')+marks+'</g>';
+ };
     const base=p.mode==='fold'?'fold':p.mode==='combo'?'gate':null;
     const meta=(base?' data-sliding-demo="'+[base,x,k,0,p.w,bottom].join(' ')+'"':'')+
       (folds.length?' data-fold-layout="'+folds.join('|')+'" data-fold-plan-y="'+(bottom+38)+'"':'')+
       (sliders.length?' data-motion-layout="'+sliders.join('|')+'"':'')+
       (pivot.length?' data-pivot-layout="'+pivot.join('|')+'" data-pivot-scale="'+k+' '+k+'" data-pivot-plan-y="'+(bottom+34)+'"':'');
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 '+n(bottom+69)+'"'+meta+'><defs><pattern id="hplwood" width="62" height="42" patternUnits="userSpaceOnUse"><rect width="62" height="42" fill="#aa734a"/><path d="M0 4Q19 0 37 5T62 7 M0 18Q22 23 43 17T62 19 M0 30Q21 27 40 33T62 35" stroke="#6e432f" opacity=".4" fill="none"/></pattern></defs>'+
-      rect(0,0,720,bottom+69,'#f9f6ed','none')+shapes+line(x,bottom+8,xEnd+(p.mode==='combo'?100:0),bottom+8,'#686d67',p.mode==='combo'?3:1)+
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 '+n(bottom+69)+'"'+meta+'><defs>'+(motionEnabled&&p.mode==='combo'?'<clipPath id="wm-runoff"><rect x="'+n(x)+'" y="'+n(y-4)+'" width="'+n(xEnd-x)+'" height="'+n(bottom-y+17)+'"/></clipPath>':'')+'<pattern id="hplwood" width="62" height="42" patternUnits="userSpaceOnUse"><rect width="62" height="42" fill="#aa734a"/><path d="M0 4Q19 0 37 5T62 7 M0 18Q22 23 43 17T62 19 M0 30Q21 27 40 33T62 35" stroke="#6e432f" opacity=".4" fill="none"/></pattern></defs>'+
+      rect(0,0,720,bottom+69,'#f9f6ed','none')+shapes+ (motionEnabled?jamb(x,-1,y-4,bottom+2)+jamb(xEnd,1,y-4,bottom+2):'')+line(x,bottom+8,xEnd+(p.mode==='combo'?100:0),bottom+8,'#686d67',p.mode==='combo'?3:1)+
       '<text x="'+n((x+xEnd)/2)+'" y="'+n(bottom+61)+'" text-anchor="middle" font-size="15" fill="#41382f">'+p.w+' × '+p.h+' mm opening · illustrative</text></svg>';
   }
   if(typeof module!=='undefined')module.exports={estimate,drawing,stockPanels,packCuts,SHEET_SQFT,PANEL_WIDTHS};
@@ -231,7 +241,7 @@
     p.w=+p.w;p.h=+p.h;if(mode==='swing')p.covered=100;
     const q=form.checkValidity()?estimate(p):null;
     if(!q||!q.stock.count){list.replaceChildren();img.hidden=true;env.WoodenMaxOpening?.mount(img,null);status.textContent='Check your dimensions, leaf widths and HPL coverage.';return;}
-    const svg=drawing(p,q);img.hidden=false;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+    const svg=drawing(p,q,true);img.hidden=false;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
     env.WoodenMaxOpening?.mount(img,svg);
     status.textContent=q.subtotal===null?'HPL and available hardware below. Confirm the missing inputs to show a partial budget.':'Partial budget below, before GST and exclusions.';
     const rows=[['Gate opening area',measure(q.a)+' sq ft'],['HPL covered area · one face',measure(q.coveredSqft)+' sq ft'],
