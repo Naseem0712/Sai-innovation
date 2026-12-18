@@ -1,0 +1,19 @@
+/* Opening buying facts wrap with the product's existing hero typography. */
+.wm-buying-summary{box-sizing:border-box;inline-size:100%;min-inline-size:0;margin:.45rem 0 .65rem;overflow-wrap:anywhere}
+.wm-buying-summary .wm-buying-summary__line{margin:.18rem 0;font-size:.94rem;line-height:1.48}
+.wm-buying-summary a,.wm-buying-more summary{cursor:pointer;text-underline-offset:.15em}
+.wm-buying-summary__preview{display:inline-flex;align-items:center;gap:.6rem;max-inline-size:100%;margin:.35rem 0 .12rem}
+.wm-buying-summary__preview img{inline-size:62px;block-size:46px;object-fit:contain;border-radius:4px;flex:none}
+.wm-buying-more{box-sizing:border-box;min-inline-size:0;max-inline-size:100%;margin:.4rem 0 .65rem}
+.wm-buying-more>summary{min-block-size:36px;line-height:1.4;font-weight:600}
+.wm-buying-more>div{overflow-x:auto}
+#wmCatalogCalc[data-wm-range-calc] .catalog-calc-field[hidden]{display:none}
+
+@media(max-width:767px){body.silo-glass-elevation .glass-hero-grid,body.silo-glass-elevation .glass-hub-gallery{min-width:0;max-width:100%;width:100%}body.silo-glass-elevation .glass-hero-grid > .glass-hub-gallery{order:1}body.silo-glass-elevation .glass-hero-grid > #glass-calculator{order:2}}
+.grills-hero .grills-hero-grid{align-items:start}
+@media(max-width:767px){
+  .alum-compact .alum-hero-grid .alum-hero-content:has(.wm-buying-summary){display:contents}
+  .alum-compact .alum-hero-content .alum-hero-title{grid-column:1;grid-row:1;margin-block-end:0}
+  .alum-compact .alum-hero-content .alum-hero-desc{grid-column:1;grid-row:2}
+  .alum-compact .alum-hero-content .wm-buying-summary{grid-column:1/-1;grid-row:3}
+}

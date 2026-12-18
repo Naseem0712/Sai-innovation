@@ -253,7 +253,7 @@ if (typeof PriceCalculatorBase !== 'undefined') {
       };
       
       // Display results
-      this.displayResults(perWindowCost, perWindowPlus20, perWindowMinus20, subtotal, totalPlus20, totalMinus20, areaSqft);
+      this.displayResults(costPerWindow, perWindowPlus20, perWindowMinus20, subtotal, totalPlus20, totalMinus20, areaSqft);
     }
     
     
