@@ -69,12 +69,13 @@
   };
   const fingerprint = (x) => JSON.stringify(x);
   const setPrice = (m) => {status.textContent = m;};
-  let lastSaved;
+  const savedSelections = new Map();
   function savedCurrent(x, store = window.WoodenMaxQuoteStore) {
-    if (!x || lastSaved?.key !== fingerprint(x)) return null;
-    const row = store?.get(lastSaved.id);
+    if (!x) return null;
+    const key = fingerprint(x);
+    const row = store?.get(savedSelections.get(key));
     return row?.productId === 'minimul' && row.weosWindow?.page === sourcePage &&
-      fingerprint(row.weosWindow.selection) === lastSaved.key ? row : null;
+      fingerprint(row.weosWindow.selection) === key ? row : null;
   }
   function syncSave(x) {
     const store = window.WoodenMaxQuoteStore;
@@ -142,7 +143,9 @@
           return r.json();
         });
         if (generation !== serial) return;
-        if (d.widthMm !== x.width || d.heightMm !== x.height || d.quantity !== x.qty ||
+        // The API echoes dimensions rounded to 0.01 mm; inputs allow 0.001 mm.
+        const matchesMm = (returned, selected) => typeof returned === 'number' && Math.abs(returned - selected) <= 0.005001;
+        if (!matchesMm(d.widthMm,x.width) || !matchesMm(d.heightMm,x.height) || d.quantity !== x.qty ||
             d.glassShutters !== x.glassShutters || d.market !== x.market ||
             typeof d.svg !== 'string' || d.svg.length > 65000 || !/^\s*<svg[\s>]/.test(d.svg)) {
           throw Error('Mismatched MINIMUL preview');
@@ -254,7 +257,7 @@
       note.textContent = 'Could not save this configuration. Try again or send your size for a quote.';
       return;
     }
-    lastSaved = {id:saved.itemId,key:fingerprint(x)};
+    savedSelections.set(fingerprint(x),saved.itemId);
     syncSave(x);
     note.textContent = drawing
       ? (edit ? 'Detailed configuration updated in My Estimate.' : 'Added to My Estimate with the detailed drawing.')
