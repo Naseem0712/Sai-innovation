@@ -207,7 +207,31 @@
       rect(0,0,720,bottom+69,'#f9f6ed','none')+shapes+ (motionEnabled?jamb(x,-1,y-4,bottom+2)+jamb(xEnd,1,y-4,bottom+2):'')+line(x,bottom+8,xEnd+(p.mode==='combo'?100:0),bottom+8,'#686d67',p.mode==='combo'?3:1)+
       '<text x="'+n((x+xEnd)/2)+'" y="'+n(bottom+61)+'" text-anchor="middle" font-size="15" fill="#41382f">'+p.w+' × '+p.h+' mm opening · illustrative</text></svg>';
   }
-  if(typeof module!=='undefined')module.exports={estimate,drawing,stockPanels,packCuts,SHEET_SQFT,PANEL_WIDTHS};
+  function quoteItem(p,q,encode) {
+    if(!q||!q.stock.count)return null;
+    const mode=p.mode==='combo'?'Swing + sliding':p.mode==='fold'
+      ?(p.foldMode==='overhead'?'Top-track folding-sliding':'Hinged bifold')+' · '+p.split.replace(':',' + '):'Double swing';
+    const dims=n=>Number(n.toFixed(2)).toLocaleString('en-IN');
+    const wall=n=>Number(n)>0?' × '+Number(n)+' mm wall':' · wall thickness to confirm';
+    const rows=[
+      ['Opening size',p.w+' × '+p.h+' mm'],['Opening type',mode],
+      ['Leaf layout',q.widths.map(n=>dims(n)+' mm').join(' + ')],
+      ['Frame material','Mild steel hollow sections'],
+      ['Outer frame','100 × 50 mm'+wall(p.outer)],['Internal supports','25 × 25 mm'+wall(p.inner)],
+      ['Cladding','Wood-finish HPL · '+p.orientation+' direction · '+q.stock.inches+' in nominal panel width · thickness to confirm'],
+      ['HPL covered area (one face)',dims(q.coveredSqft)+' sq ft'],
+      ['Estimated installed HPL weight',dims(q.installedKg)+' kg'],
+      ['Estimated steel and handle weight',q.totalSteel===null?'Confirm wall thickness':dims(q.totalSteel)+' kg'],
+      ...(p.mode==='combo'?[['Sliding leaf operating weight',q.wheelLoad===null?'Confirm steel and decorative grille weight':dims(q.wheelLoad)+' kg']]:[]),
+      ['Price status','Price pending · final measured quote required']
+    ];
+    const path='/products/iron-gates/hpl-iron-gate';
+    return {productKey:'hpl-iron-gate',productName:'HPL Iron Gate',category:'Iron Gates',pageUrl:path+'#gate-configurator',
+      area:p.w+' × '+p.h+' mm',qty:1,exactAmount:0,amount:'Price pending',pricePending:true,
+      details:rows.map(([label,value])=>({label,value})),
+      gateEstimate:{drawing:encode(drawing(p,q,false)),photo:'',widthMm:p.w,heightMm:p.h,selection:{...p},pricePending:true}};
+  }
+  if(typeof module!=='undefined')module.exports={estimate,drawing,stockPanels,packCuts,quoteItem,SHEET_SQFT,PANEL_WIDTHS};
   const doc=env.document, root=doc?.querySelector('[data-wm-hpl-gate]');
   if(!root)return;
   root.innerHTML='<form class="hpl-gate-fields" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:.7rem">'+
@@ -226,12 +250,14 @@
     '<label>Extra sliding grille weight (kg)<input name="grilleKg" type="number" min="0" max="2000" step="0.01" placeholder="Confirm gate weight"></label></form>'+
     '<img alt="HPL iron gate operation preview" style="width:100%;height:auto;max-height:440px;object-fit:contain"><p role="status"></p><dl aria-label="Gate budget breakdown"></dl>'+
     '<p>Budget only. On-site hardware and fit must be confirmed. Decorative grille, coating, site fitting, freight, GST and civil work are excluded; Each started stock sheet is billed in full. The planner tries cuts with the same grain direction and reuses offcuts within this gate. Final cutting and fixing must be verified.</p>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:.7rem;margin-block:1rem"><button type="button" data-hpl-add disabled style="min-height:44px">Add to Estimate</button><button type="button" data-hpl-view style="min-height:44px">View Estimate &amp; PDF</button></div><p role="status" data-hpl-quote-status aria-live="polite"></p>'+
     '<a href="/contact?product=hpl-iron-gate" data-hpl-enquiry>Request a measured gate quotation</a>';
   const form=root.querySelector('form'), img=root.querySelector('img'), list=root.querySelector('dl'), status=root.querySelector('[role="status"]');
   for(const el of form.elements)el.style.cssText='display:block;width:100%;max-width:100%;min-width:0;min-height:44px;box-sizing:border-box;font-size:16px';
   const money=n=>n===null?'Confirm on quote':new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n);
   const measure=n=>n===null?'Confirm on quote':Number(n.toFixed(2)).toLocaleString('en-IN');
-  let previous='swing';
+  const add=root.querySelector('[data-hpl-add]'), view=root.querySelector('[data-hpl-view]'), quoteStatus=root.querySelector('[data-hpl-quote-status]');
+  let previous='swing', current=null;
   function render() {
     const f=form.elements, mode=f.mode.value;
     if(mode!==previous){f.w.value=mode==='combo'?3600:3000;previous=mode;}
@@ -242,6 +268,8 @@
     const p=Object.fromEntries(new FormData(form));
     p.w=+p.w;p.h=+p.h;if(mode==='swing')p.covered=100;
     const q=form.checkValidity()?estimate(p):null;
+    current=q&&q.stock.count?{p,q}:null;
+    add.disabled=!current;
     if(!q||!q.stock.count){list.replaceChildren();img.hidden=true;env.WoodenMaxOpening?.mount(img,null);status.textContent='Check your dimensions, leaf widths and HPL coverage.';return;}
     const svg=drawing(p,q,true);img.hidden=false;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
     env.WoodenMaxOpening?.mount(img,svg);
@@ -267,6 +295,23 @@
     form.elements.mode.value=link.dataset.hplMode;
     render();
   }));
+  add.addEventListener('click',()=>{
+    if(!current)return;
+    const store=env.WoodenMaxQuoteStore;
+    if(!store?.add){quoteStatus.textContent='Estimate is unavailable. Reload and try again.';return;}
+    try {
+      const item=quoteItem(current.p,current.q,svg=>'data:image/svg+xml;base64,'+env.btoa(unescape(encodeURIComponent(svg))));
+      store.add(item);
+      quoteStatus.textContent='HPL gate added. Price is pending. Open View Estimate & PDF to download.';
+      add.disabled=true;
+    } catch (_) {
+      quoteStatus.textContent='Could not save the gate. Your configuration is unchanged.';
+    }
+  });
+  view.addEventListener('click',()=>{
+    if(env.WoodenMaxQuote?.openCart)env.WoodenMaxQuote.openCart();
+    else quoteStatus.textContent='Estimate viewer is unavailable. Reload and try again.';
+  });
   form.addEventListener('input',render);form.addEventListener('submit',e=>e.preventDefault());
   render();
 })(typeof window==='object'?window:globalThis);

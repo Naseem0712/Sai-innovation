@@ -1,5 +1,5 @@
 // Lightweight layout only. Production dimensions, details and price remain
-// the responsibility of the server, and this image never goes into a quote.
+// the responsibility of the server; saved unpriced layouts must be labelled as indicative.
 (() => {
   window.woodenMaxQuickWindowLayout = ({width,height,glassCount,meshCount,opening,stackSide,shade}) => {
     if (![width,height].every(v=>Number.isFinite(v) && v>0)) return '';

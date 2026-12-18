@@ -13,7 +13,7 @@ class El {
   setAttribute(k,v) { this[k] = v; }
   append(...els) { this.children.push(...els); }
 }
-function fixture(isGuide = false, fourTrackBudget = false, useShade = false) {
+function fixture(isGuide = false, fourTrackBudget = false, useShade = false, failPreview = false) {
   const fields = {
     width: new El('1524'), height: new El('1219.2'), qty: new El('2'), market: new El('IN'),
     glass: new El('6mm_toughened'), finish: new El('black'), stack_side: new El('right')
@@ -44,6 +44,7 @@ function fixture(isGuide = false, fourTrackBudget = false, useShade = false) {
     localStorage:{getItem:k=>data[k],setItem:(k,v)=>data[k]=v},
     URL:Object.assign(URL,{createObjectURL:()=>'blob:fixture',revokeObjectURL(){}}),
     fetch:async (url,o)=>{
+      if (failPreview) throw new Error('fixture unavailable');
       const x=JSON.parse(o.body); requests.push(x);
       if (fourTrackBudget) return {ok:true,json:async()=>({
         product:'4track_budget',system:'sliding',widthMm:x.width,heightMm:x.height,quantity:x.qty,
@@ -65,6 +66,7 @@ function fixture(isGuide = false, fourTrackBudget = false, useShade = false) {
       return {get: () => shade, set: () => { shade = null; }};
     };
   }
+  if (failPreview) vm.runInNewContext(fs.readFileSync('js/window-layout-fast.js','utf8'),sandbox);
   vm.runInNewContext(script,sandbox);
   return { fields,selectors,form,requests,cart:quoteStore, setShade: x => { shade = x; callback(); } };
 }
@@ -136,7 +138,7 @@ test('4-track budget and glass upgrade carry the independent four-shutter drawin
   assert.match(a.cart.list()[2].weosWindow.drawing,/^data:image\/svg/);
 });
 
-test('unsupported heavier four-track glass keeps a layout but never adds a priced or unpriced cart item', async () => {
+test('heavier four-track glass saves the requested selection and layout with price pending', async () => {
   const a=fixture(false,true);
   await tick();
   for (const mm of [10,12]) {
@@ -145,10 +147,13 @@ test('unsupported heavier four-track glass keeps a layout but never adds a price
     a.form.handlers.input({target:a.fields.glass});
     await tick();
     assert.equal(a.requests.at(-1).glass,'8mm_toughened');
-    assert.equal(a.selectors['[data-add-estimate]'].disabled,true);
-    const count=a.cart.list().length;
+    assert.equal(a.selectors['[data-add-estimate]'].disabled,false);
     a.selectors['[data-add-estimate]'].handlers.click();
-    assert.equal(a.cart.list().length,count);
+    const item=a.cart.list().at(-1);
+    assert.equal(item.weosWindow.selection.glass,mm+'mm_toughened');
+    assert.equal(item.weosWindow.basis,'pending');
+    assert.equal(item.amount,'Price pending');
+    assert.match(item.weosWindow.drawing,/^data:image\/svg/);
     assert.ok(new URL(a.selectors['[data-window-quote]'].href).searchParams.get('text').includes(mm+' mm clear toughened'));
   }
 });
@@ -175,4 +180,20 @@ test('catalogue finish is visible and saved but does not replace verified WEOS p
   a.setShade(null);
   await tick();
   assert.match(a.selectors['[data-package-amount]'].textContent,/2,500\.26/);
+});
+
+test('fallback saves a newly generated drawing after the preview endpoint fails', async () => {
+  const a=fixture(false,true,false,true);
+  await tick();
+  a.fields.width.value='1890';
+  a.form.handlers.input({target:a.fields.width});
+  await tick();
+  assert.equal(a.selectors['[data-add-estimate]'].disabled,false);
+  a.selectors['[data-add-estimate]'].handlers.click();
+  const item=a.cart.list().at(-1);
+  const svg=Buffer.from(item.weosWindow.drawing.split(',')[1],'base64').toString();
+  assert.equal(item.weosWindow.selection.width,1890);
+  assert.match(svg,/viewBox="-3 -3 286 186\.62"/);
+  assert.equal(item.amount,'Price pending');
+  assert.match(JSON.stringify(item.details),/Drawing note/);
 });

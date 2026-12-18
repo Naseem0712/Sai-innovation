@@ -85,10 +85,14 @@ function sectionRows(pattern){
  return pattern==='double-geometric'?[['Outer frame','75 × 75 × 2 mm MS hollow section'],['Vertical louvers','25 × 59 × 1.6 mm MS hollow sections'],['Louver face / clear gap','25 mm face / 63 mm clear gap']]:[['Outer frame','75 × 38 × 2.5 mm MS hollow section'],['Inner profiles','25 × 75 × 1.6 mm MS hollow sections, without gaps'],['Sheet','2 mm MS sheet'],['Top X lattice','10 × 10 mm regular MS solid bars, crossed at 4 in spacing']];
 }
 const cents=x=>Number.isFinite(x)&&x>=0?Math.round(x*100):null;
+function matchingResult(p,v){
+ return v&&v.widthMm===p.widthMm&&v.heightMm===p.heightMm&&v.pattern===p.pattern&&
+  v.installationRegion===p.installationRegion&&v.handle===p.handle&&v.hardwarePolicy===HEAVY;
+}
 function checkedTotal(p,v){
+ if(!matchingResult(p,v))return null;
  const count=p.pattern.startsWith('double-')?2:1;
- if(v.widthMm!==p.widthMm||v.heightMm!==p.heightMm||v.pattern!==p.pattern||v.installationRegion!==p.installationRegion||
-   v.handle!==p.handle||v.hardwarePolicy!==HEAVY||v.leafCount!==count||v.hingeCount!==4*count||
+ if(v.leafCount!==count||v.hingeCount!==4*count||
    ![v.weightKg,v.handleHeightMm,v.handleWeightKg,v.handleWeightPerLeafKg,v.fabricationAmount,v.coatingAmount,v.hingesAmount,v.supplyTotal].every(x=>Number.isFinite(x)&&x>=0)||
    (p.handle==='standard'&&!Number.isFinite(v.handleCentreFromBottomMm))||
    v.currency!=='INR'||v.gstExtra!==true||v.concreteByCustomer!==true||
@@ -101,30 +105,36 @@ function checkedTotal(p,v){
  return (supply+install)/100;
 }
 function quoteItem(p,v,labels,svg,photo) {
- const exactAmount=checkedTotal(p,v);
- if(exactAmount===null||!/^data:image\/svg\+xml;base64,[A-Za-z0-9+/]+={0,2}$/.test(svg)||svg.length>=100000)return null;
+ const exactAmount=checkedTotal(p,v),pricePending=exactAmount===null,known=matchingResult(p,v)?v:{};
+ if(!/^data:image\/svg\+xml;base64,[A-Za-z0-9+/]+={0,2}$/.test(svg)||svg.length>=100000)return null;
  const size=p.widthMm+' × '+p.heightMm+' mm';
  const kg=n=>fmt.format(n)+' kg';
  const rows=[
-  ['Design',labels.design],['Opening type',v.leafCount===2?'Double swing · two leaves':'Single swing · one leaf'],
+  ['Design',labels.design],['Opening type',p.pattern.startsWith('double-')?'Double swing · two leaves':'Single swing · one leaf'],
   ['Clear opening',size],['Area',(p.widthMm*p.heightMm/(ft*ft)).toFixed(2)+' sq ft'],...sectionRows(p.pattern),
   ['Tube brand','APL Apollo or Tata hollow sections, subject to availability'],
   ['Mill markings','Brand stamps may remain after coating, but cut lengths may not show the mark.'],
-  ['Finish',labels.finish],['Estimated steel weight',kg(v.weightKg)],
-  ['MS pull handles',(p.handle==='full-height'?'Full door height':'Standard')+' · '+fmt.format(v.handleHeightMm)+' mm · 25 × 25 × 1.6 mm, both sides'],
-  ['Handle weight included',kg(v.handleWeightPerLeafKg)+' per leaf · '+kg(v.handleWeightKg)+' total'],
-  ...(p.handle==='standard'?[['Handle centre from bottom',fmt.format(v.handleCentreFromBottomMm)+' mm']]:[]),
-  ['Gate fabrication',money.format(v.fabricationAmount)],
-  ...(p.coated?[['Powder coating',money.format(v.coatingAmount)]]:[]),
-  ['SS hinges · '+v.hingeCount+' pcs',money.format(v.hingesAmount)],
+  ['Finish',labels.finish],
+  ...(Number.isFinite(known.weightKg)&&known.weightKg>0?[['Estimated steel weight',kg(known.weightKg)]]:[]),
+  ['MS pull handles',(p.handle==='full-height'?'Full door height':'Standard')+' · '+(Number.isFinite(known.handleHeightMm)?fmt.format(known.handleHeightMm)+' mm · ':'')+'25 × 25 × 1.6 mm, both sides'],
+  ...([known.handleWeightPerLeafKg,known.handleWeightKg].every(x=>Number.isFinite(x)&&x>=0)?[['Handle weight included',kg(known.handleWeightPerLeafKg)+' per leaf · '+kg(known.handleWeightKg)+' total']]:[]),
+  ...(p.handle==='standard'&&Number.isFinite(known.handleCentreFromBottomMm)?[['Handle centre from bottom',fmt.format(known.handleCentreFromBottomMm)+' mm']]:[]),
   ['Hinge preference',labels.hinge],['Wall / post fixing',labels.fixing],
-  ['Supply subtotal',money.format(v.supplyTotal)],
-  ['Installation',Number.isFinite(v.installationAmount)?labels.region+' · '+money.format(v.installationAmount):'Not included (supply only)'],
+  ...(pricePending?[
+    ['SS hinges',(p.pattern.startsWith('double-')?8:4)+' pcs'],
+    ['Installation',p.installationRegion==='hyderabad'||p.installationRegion==='telangana'?labels.region+' · price pending':'Not included (supply only)']
+   ]:[
+    ['Gate fabrication',money.format(v.fabricationAmount)],
+    ...(p.coated?[['Powder coating',money.format(v.coatingAmount)]]:[]),
+    ['SS hinges · '+v.hingeCount+' pcs',money.format(v.hingesAmount)],
+    ['Supply subtotal',money.format(v.supplyTotal)],
+    ['Installation',Number.isFinite(v.installationAmount)?labels.region+' · '+money.format(v.installationAmount):'Not included (supply only)']
+   ]),
   ['Exclusions','Lock, concrete and civil works excluded. GST extra. Final dimensions and installation conditions to be verified.']
  ].filter(row=>row[1]);
  return {productKey:labels.key,productName:labels.title,category:'Iron Gates',pageUrl:labels.url,
-  area:size,qty:1,amount:money.format(exactAmount),exactAmount,details:rows.map(([label,value])=>({label,value})),
-  gateEstimate:{drawing:svg,photo:photoPath.test(photo||'')?photo:'',widthMm:p.widthMm,heightMm:p.heightMm,selection:labels.selection}};
+  area:size,qty:1,amount:pricePending?'Price pending':money.format(exactAmount),exactAmount:exactAmount??0,pricePending,details:rows.map(([label,value])=>({label,value})),
+  gateEstimate:{drawing:svg,photo:photoPath.test(photo||'')?photo:'',widthMm:p.widthMm,heightMm:p.heightMm,selection:labels.selection,pricePending}};
 }
 function dimensions(w,h,u){const k=u==='ft'?ft:1,w0=Math.round(w*k),h0=Math.round(h*k);return w0>=900&&w0<=6500&&h0>=900&&h0<=3200?{widthMm:w0,heightMm:h0}:null;}
 if(typeof module!=='undefined')module.exports={drawing,dimensions,quoteItem,checkedTotal,sectionRows};
@@ -191,7 +201,7 @@ if(add&&view&&quoteStatus){
    if(updated){stored=store.update(editing,item);store.clearEditing();editing=null;add.textContent='Add to Quote';}
    else stored=store.add(item);
    gateEvents?.saved(stored,Boolean(updated),undefined);
-   quoteStatus.textContent=updated?'Quote item updated.':'Gate added. Open View Quote & PDF to download.';
+   quoteStatus.textContent=item.pricePending?'Gate design saved. Price pending.':updated?'Quote item updated.':'Gate added. Open View Quote & PDF to download.';
    priced=null;add.disabled=true;
   }catch(_){quoteStatus.textContent='Could not save this gate. Your configuration is unchanged.';}
  });
@@ -216,22 +226,23 @@ function configure(){
  if(sectionsOut)sectionsOut.replaceChildren(...sectionRows(pattern).flatMap(([label,value])=>[
    Object.assign(doc.createElement('dt'),{textContent:label}),Object.assign(doc.createElement('dd'),{textContent:value})
  ]));
- status.textContent='Calculating estimated weight and amounts…';
+ if(add){priced={p,v:null,f,selection};add.disabled=false;}
+ status.textContent='Calculating estimated weight and amounts… You can save the design while pricing is pending.';
  timer=setTimeout(async()=>{
   abort=new AbortController();const req=abort;const timeout=setTimeout(()=>req.abort(),9000);
   try{
    const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',signal:req.signal,body:JSON.stringify(p)});
    if(!r.ok)throw Error();const v=await r.json();
    if(version!==rev)return;
+   if(priced&&matchingResult(p,v))priced={p,v,f,selection};
    const total=checkedTotal(p,v);if(total===null)throw Error();
    setRows([['Estimated steel weight',fmt.format(v.weightKg)+' kg'],['MS pull handles',(handle==='full-height'?'Full door height':'Standard')+' · '+fmt.format(v.handleHeightMm)+' mm · 25 × 25 × 1.6 mm, both sides'],['Handle weight included',fmt.format(v.handleWeightPerLeafKg)+' kg per leaf · '+fmt.format(v.handleWeightKg)+' kg total'],...(handle==='standard'&&Number.isFinite(v.handleCentreFromBottomMm)?[['Handle centre from bottom',fmt.format(v.handleCentreFromBottomMm)+' mm']]:[]),['Gate fabrication',money.format(v.fabricationAmount)],
      ['Powder coating',f==='none'?'Not selected':money.format(v.coatingAmount)],['SS hinges'+(Number.isInteger(v.hingeCount)?' · '+v.hingeCount+' pcs':''),money.format(v.hingesAmount)],
      ['Supply-only total (before GST)',money.format(v.supplyTotal)],['Installation (extra)',Number.isFinite(v.installationAmount)?money.format(v.installationAmount):region==='outside'?'Not available':'Not selected'],
      ...(Number.isFinite(v.installationAmount)?[['Supply + installation (before GST)',money.format(total)]]:[])]);
    gateEvents?.result([p,f],total,false);
-   if(add){priced={p,v,f,selection};add.disabled=false;}
    status.textContent=v.weightPartial===true?'Estimated steel weight excludes hardware, posts and concrete. Final weight and amount need a measured quote.':'Budget estimate only. Final weight and amount depend on the confirmed sections, pattern and site.';
-  }catch(_){if(version===rev)status.textContent='Estimate unavailable right now. Your drawing still works; request a measured quote for the amount.';}
+  }catch(_){if(version===rev)status.textContent='Price pending. Save the design to your estimate or request a measured quote.';}
   finally{clearTimeout(timeout);}
  },180);
 }

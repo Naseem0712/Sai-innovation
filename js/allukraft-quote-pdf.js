@@ -62,7 +62,7 @@
       parseFloat(m[3].replace(/,/g,'')) * MM_PER_UNIT[m[4].toLowerCase()]];
   }
   function windowOpening (line) {
-    if (!line.telescopic && !/\bwin(?:dow|dows)\b/i.test(clean(line.category) + ' ' + clean(line.name))) return null;
+    if (!line.telescopic && !line.isGate && !line.isFolding && !/\bwin(?:dow|dows)\b/i.test(clean(line.category) + ' ' + clean(line.name))) return null;
     var rows = line.details || [];
     var labelled = rows.find(function (row) {
       return /^(opening size|size|dimensions|window size|area \/ size)$/i.test(clean(row.label)) && openingDimensions(row.value);
@@ -73,8 +73,11 @@
     if (!valid(dims)) dims = fallback;
     if (!valid(dims)) return null;
     var area = dims[0] * dims[1] / 92903.04;
-    var size = labelled && clean(labelled.value) || (openingDimensions(line.area) ? clean(line.area)
-      : dims.map(function (v) { return String(Math.round(v * 100) / 100); }).join(' × ') + ' mm');
+    var size = [labelled?.value, line.area].find(function (value) {
+      var pair = openingDimensions(value);
+      return valid(pair) && pair.every(function (n, index) { return Math.abs(n - dims[index]) < 1; });
+    });
+    size = size ? clean(size) : dims.map(function (v) { return String(Math.round(v * 100) / 100); }).join(' × ') + ' mm';
     return {size:size, area:area};
   }
 
@@ -361,8 +364,8 @@
       await start('Design / Specifications / Value', false);
       for (var j = offset; j < Math.min(offset + 2, lines.length); j++) {
         var line = lines[j];
-        var estimate = line.pending && displayCurrency === 'INR' ? paise(line.estimateAmount) : 0;
-        var isCustom = !!line.pending && !(estimate > 0);
+        var estimate = line.pending && !line.pricePending && displayCurrency === 'INR' ? paise(line.estimateAmount) : 0;
+        var isCustom = !!line.pricePending || (!!line.pending && !(estimate > 0));
         var amt = estimate || paise(displayCurrency === 'INR' ? line.amount : line.localQuote.amount);
         if (isCustom) customCount++;
         else {
@@ -381,14 +384,16 @@
         if (measured) {
           var qty = Number(line.qty) || 1;
           specLines.push(['Opening size', measured.size]);
-          specLines.push([qty > 1 ? (line.telescopic ? 'Area per opening' : 'Area per window') : 'Area', AREA.format(measured.area) + ' sq ft']);
+          specLines.push([qty > 1 ? (line.telescopic || line.isGate || line.isFolding ? 'Area per opening' : 'Area per window') : 'Area', AREA.format(measured.area) + ' sq ft']);
           if (qty > 1) specLines.push(['Total area', AREA.format(measured.area * qty) + ' sq ft']);
         }
         (line.details || []).forEach(function (entry) {
           var label = clean(entry.label);
           var value = clean(entry.value);
           var l = label.toLowerCase(), v = value.toLowerCase();
-          if (!value || /^(product|category|price status|indicative budget \(before gst\))$/.test(l)) return;
+          if (!value || entry.internal === true || /^(product|category|price status|indicative budget \(before gst\)|wastage cost|panel \/ base cost)$/.test(l) ||
+              /^(?:(?:workshop|factory|glass|profile|stock)\s+)?(?:cut(?:ting)?[ -]?(?:list|plan|schedule|lengths?)|cut[ -]?sizes?|stock nesting|offcuts?)(?:\b|$)/i.test(label || value) ||
+              (/^infill\s+\d/i.test(l) && /\b\d+\s*pcs?\s*[×x]/i.test(value))) return;
           if (l === 'profile series') value = value.replace(/\s*mm\s+serjes\s+domal/i, ' mm Domal');
           if (/^(quantity|qty)$/.test(l) && v === clean(line.qty || '1').toLowerCase()) return;
           if (measured && (/^(area|area per window|area \(per window\)|total area)$/.test(l) ||
@@ -431,7 +436,7 @@
         await ink('SPECIFICATIONS',rowX,y-10,8,strong);
         y -= 32;
         await paragraph(title, {bold:true,size:11,x:M+8,width:CW-16});
-        var amountLabel = isCustom ? 'CUSTOM QUOTATION'
+        var amountLabel = isCustom ? (line.pricePending ? 'PRICE PENDING' : 'CUSTOM QUOTATION')
           : (estimate > 0 ? 'ESTIMATED AMOUNT: ' : 'AMOUNT: ') + money(amt/100,displayCurrency);
         await ink('QTY: ' + (line.qty || '1'), M+8,y,10,strong);
         await ink(amountLabel, W-M-8-sizeOf(amountLabel,11,strong),y,11,strong);
@@ -488,7 +493,9 @@
       await paragraph('Amounts marked Estimated are for planning. Final dimensions, specification and pricing are confirmed before order.', {size:9,muted:true});
     }
     if (customCount) {
-      await paragraph('Items marked Custom quotation will be priced separately after specification review.', {size:9,muted:true});
+      await paragraph(lines.some(function (line) { return line.pricePending; })
+        ? 'Items marked Price pending or Custom quotation will be priced separately after specification review.'
+        : 'Items marked Custom quotation will be priced separately after specification review.', {size:9,muted:true});
     }
 
     await start('Terms & Conditions', false);

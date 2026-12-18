@@ -99,7 +99,12 @@
  return parseInt(digits, 10) || 0;
  }
 
+ function isExplicitPricePending (it) {
+ return it?.pricePending === true || it?.gateEstimate?.pricePending === true;
+ }
+
  function itemExactAmount (it) {
+ if (isExplicitPricePending(it)) return 0;
  if (it?.telescopicEstimate?.status === 'measured_quote') return 0;
  if (it && it.weosWindow && it.weosWindow.basis === 'pending') return 0;
  if (it && typeof it.exactAmount === 'number' && it.exactAmount > 0) return it.exactAmount;
@@ -135,6 +140,7 @@
  }
  function windowEstimateMoney (amount) { return localWindowMoney(amount, 'INR'); }
  function itemAmountLabel (it) {
+ if (isExplicitPricePending(it)) return 'Price pending';
  if (it?.telescopicEstimate) {
    var budget = itemExactAmount(it);
    return budget > 0 ? fmtINR(budget) + ' · Estimate' : 'Custom quotation after measurements';
@@ -532,7 +538,8 @@
  function readRowSnapshot (row, index, meta) {
  var amtEl = row.querySelector('.row-amount-text');
  var exact = readExactInr(amtEl);
- if (!exact) return null;
+ var calc = getCalcContainer();
+
 
  var wEl = row.querySelector('.calc-size-width');
  var hEl = row.querySelector('.calc-size-height');
@@ -547,13 +554,16 @@
  ? cleanLabel(unitSel.options[unitSel.selectedIndex].textContent)
  : 'ft';
 
+ var scale = ({ft:304.8, feet:304.8, in:25.4, inches:25.4, inch:25.4, mm:1, cm:10, m:1000})[unitSel?.value || 'ft'];
+ var fold = calc && scale && window.WoodenMaxAluminiumFold?.getEstimate?.(calc,{widthMm:Number(w)*scale,heightMm:Number(h)*scale});
+ if (!exact && !fold) return null;
+
  var areaLine = '';
  var areaEl = row.querySelector('.row-area-text');
  if (areaEl && areaEl.textContent) {
  areaLine = cleanLabel(areaEl.textContent).replace(/^Area:\s*/i, '');
  }
 
- var calc = getCalcContainer();
  var productName = productNameFromCalc(calc, meta);
  var details = mergeDetailRows(
  rowOptionDetails(row.id, meta, calc, productName),
@@ -563,6 +573,7 @@
  ].filter(Boolean)
  );
 
+ if (fold) details = mergeDetailRows(details, fold.details || []);
  var rowCount = document.querySelectorAll('.calc-size-row').length;
  if (rowCount > 1) productName = productName + ' — Opening ' + (index + 1);
 
@@ -574,7 +585,8 @@
  specs: details.map(function (d) { return d.label + ': ' + d.value; }),
  area: areaLine,
  exactAmount: exact,
- amount: fmtINR(exact),
+ amount: exact ? fmtINR(exact) : 'Price pending',
+ pricePending: !!fold && !exact, foldingEstimate: fold || undefined,
  range: { min: exact, max: exact },
  pageUrl: location.href,
  ts: Date.now()
@@ -1304,7 +1316,7 @@
  var totalEl = document.getElementById('wmQuoteCartTotal');
  if (totalEl) {
  if (n > 0) {
- totalEl.textContent = !grand && hasTelescopicEstimate(cart) ? 'By quote' : fmtINR(grand);
+ totalEl.textContent = !grand && cart.some(isExplicitPricePending) ? 'Price pending' : !grand && hasTelescopicEstimate(cart) ? 'By quote' : fmtINR(grand);
  totalEl.hidden = false;
  } else {
  totalEl.textContent = '';
@@ -1700,10 +1712,6 @@
  if (wastageEl && readExactInr(wastageEl) > 0) {
  rows.push({ label: 'Wastage cost', value: fmtINR(readExactInr(wastageEl)) });
  }
- var cuttingEl = $('#calc-cutting-details', calc);
- if (cuttingEl && cleanLabel(cuttingEl.textContent)) {
- rows.push({ label: 'Cutting plan', value: cleanLabel(cuttingEl.textContent) });
- }
  if (exact > 0) rows.push({ label: 'Line total', value: fmtINR(exact) });
  return rows;
  }
@@ -2005,7 +2013,8 @@
  if (catalog && catalog._lastCalc) exact = catalog._lastCalc.orderTotal || catalog._lastCalc.perPiece;
  if (window.__pergolaLastEstimate) exact = window.__pergolaLastEstimate.estimatedTotal;
  }
- if (!exact) return null;
+ var fold = calc && window.WoodenMaxAluminiumFold?.getEstimate?.(calc);
+ if (!exact && !fold) return null;
 
  var details = readLabeledFields(calc);
  var catalog = $('#wmCatalogCalc');
@@ -2035,6 +2044,7 @@
  }
  }
 
+ if (fold) details = mergeDetailRows(details, fold.details || []);
  var snap = attachCartItemIdentity({
  productKey: meta.key,
  productName: (mirrorLive && mirrorLive.pageTitle) ||
@@ -2046,7 +2056,8 @@
  specs: details.map(function (d) { return d.label + ': ' + d.value; }),
  area: readArea(),
  exactAmount: exact,
- amount: fmtINR(exact),
+ amount: exact ? fmtINR(exact) : 'Price pending',
+ pricePending: !!fold && !exact, foldingEstimate: fold || undefined,
  range: { min: exact, max: exact },
  pageUrl: location.href,
  ts: Date.now()
@@ -2517,7 +2528,8 @@
  var subExact = total.exact;
  var allMirror = isCartAllMirror(cart);
  var mixed = isCartMixed(cart);
- var canMirrorPay = allMirror && !mixed && !hasWeosWindow(cart) && subExact > 0;
+ var hasUnpriced = cart.some(isExplicitPricePending);
+ var canMirrorPay = allMirror && !mixed && !hasWeosWindow(cart) && !hasUnpriced && subExact > 0;
  var orderEstimate = domesticOrderEstimate(cart);
  var estimateOnly = windowEstimateCart(cart);
  var orderButton = '<button type="button" class="cart-action-btn cart-action-btn--buy" data-cart-action="request-order" aria-describedby="cartOrderReviewNote">' +
@@ -2526,8 +2538,8 @@
  var html =
  '<div class="cart-actions-bar">' +
  '<div class="cart-actions-summary">' +
- '<span class="cart-actions-summary-label">' + (hasTelescopicEstimate(cart) ? 'Priced items subtotal' : hasWeosPending(cart) ? 'Estimate subtotal' : 'Subtotal') + ' · ' + cart.length + ' item' + (cart.length === 1 ? '' : 's') + '</span>' +
- '<span class="cart-actions-summary-value">' + (quoteLocalSummary(cart) || (hasTelescopicEstimate(cart) && !(subExact + cart.reduce(function (n, it) { return n + itemIndicativeAmount(it); }, 0) > 0) ? 'Custom quotation' : fmtINR(subExact + cart.reduce(function (n, it) { return n + itemIndicativeAmount(it); }, 0)))) + '</span>' +
+ '<span class="cart-actions-summary-label">' + (hasUnpriced || hasTelescopicEstimate(cart) ? 'Priced items subtotal' : hasWeosPending(cart) ? 'Estimate subtotal' : 'Subtotal') + ' · ' + cart.length + ' item' + (cart.length === 1 ? '' : 's') + '</span>' +
+ '<span class="cart-actions-summary-value">' + (quoteLocalSummary(cart) || (hasUnpriced && !subExact ? 'Price pending' : hasTelescopicEstimate(cart) && !(subExact + cart.reduce(function (n, it) { return n + itemIndicativeAmount(it); }, 0) > 0) ? 'Custom quotation' : fmtINR(subExact + cart.reduce(function (n, it) { return n + itemIndicativeAmount(it); }, 0)))) + '</span>' +
  '</div>' +
  (orderEstimate ? '<div class="cart-actions-tax"><span>GST (18%): ' + escapeHtml(windowEstimateMoney(orderEstimate.gstPaise / 100)) +
  '</span><strong>' + (orderEstimate.hasUnpriced ? 'Priced items incl. GST: ' : 'Estimated total incl. GST: ') + escapeHtml(windowEstimateMoney(orderEstimate.totalPaise / 100)) +
@@ -2610,20 +2622,19 @@
 
  var html = '<div class="cart-items-heading">' + UI.savedHeading + '</div>';
  cart.forEach(function (it) {
- var details = it.details ? customerQuoteDetails(it) : (it.specs || []).map(function (s) {
- var p = String(s).split(':');
- return { label: (p[0] || '').trim(), value: (p.slice(1).join(':') || '').trim() };
- });
+ var details = customerQuoteDetails(it);
  html += '<div class="cart-item" data-cart-id="' + escapeHtml(it.id) + '">' +
  '<div class="cart-item-head">' +
  '<div class="cart-item-title">' + escapeHtml(displayProductName(it)) + '</div>' +
  (it.category ? '<span class="cart-item-cat">' + escapeHtml(it.category) + '</span>' : '') +
  '</div>' +
- '<div class="cart-item-amount">' + escapeHtml((it.weosWindow || it.telescopicEstimate) ? itemAmountLabel(it) : it.amount) + '</div>' +
+ '<div class="cart-item-amount">' + escapeHtml((it.weosWindow || it.telescopicEstimate || isExplicitPricePending(it)) ? itemAmountLabel(it) : it.amount) + '</div>' +
  (it.area ? '<div class="cart-item-area"><strong>' + (it.category === 'Glass Railing' ? 'Run length:' : 'Area / size:') + '</strong> ' + escapeHtml(it.area) + '</div>' : '') +
  (it.telescopicEstimate && it.telescopicEstimate.drawing?.length < 100000 &&
   /^data:image\/svg\+xml;base64,[A-Za-z0-9+/]+={0,2}$/.test(it.telescopicEstimate.drawing)
   ? '<img class="cart-gate-drawing" width="216" height="122" alt="Saved partition elevation and plan" src="' + escapeHtml(it.telescopicEstimate.drawing) + '">' : '') +
+ (it.foldingEstimate && it.foldingEstimate.drawing?.length < 100000 && /^data:image\/svg\+xml;base64,[A-Za-z0-9+/]+={0,2}$/.test(it.foldingEstimate.drawing)
+  ? '<img class="cart-gate-drawing" width="216" height="122" alt="Saved folding door design" src="' + escapeHtml(it.foldingEstimate.drawing) + '">' : '') +
  (it.gateEstimate && /^data:image\/svg\+xml;base64,[A-Za-z0-9+/]+={0,2}$/.test(it.gateEstimate.drawing || '') &&
    it.gateEstimate.drawing.length < 100000
    ? '<img class="cart-gate-drawing" width="216" height="122" alt="Saved gate design preview" src="' + escapeHtml(it.gateEstimate.drawing) + '">'
@@ -3045,7 +3056,16 @@
  * to load.
  */
  function customerQuoteDetails (it) {
- var rows = (it.details || []).filter(function (row) {
+ var source = it.details && it.details.length ? it.details : (it.specs || []).map(function (spec) {
+ var text = String(spec || ''), colon = text.indexOf(':');
+ return colon < 0 ? {label: '', value: text} :
+ {label: text.slice(0, colon).trim(), value: text.slice(colon + 1).trim()};
+ });
+ var rows = source.filter(function (row) {
+ var l = String(row.label || '').trim(), v = String(row.value || '').trim();
+ if (row.internal === true || /^(?:(?:workshop|factory|glass|profile|stock)\s+)?(?:cut(?:ting)?[ -]?(?:list|plan|schedule|lengths?)|cut[ -]?sizes?|stock nesting|offcuts?)(?:\b|$)/i.test(l || v) ||
+   (/^infill\s+\d/i.test(l) && /\b\d+\s*pcs?\s*[×x]/i.test(v)) ||
+   /^(?:wastage cost|panel \/ base cost)$/i.test(l)) return false;
  // These fields are generated by the WoodenMax preview API, not written by the customer.
  // Explicitly manual, separately labelled customer notes survive export unchanged.
  return !it.weosWindow || row.source === 'manual' ||
@@ -3068,17 +3088,10 @@
  { label: 'Product', value: displayProductName(it) },
  { label: 'Area', value: it.area || '—' }
  ];
- if (it.details && it.details.length) {
  customerQuoteDetails(it).forEach(function (d) {
- if (d.label === 'Area' && it.area) return;
- rows.push({ label: d.label, value: d.value });
+ if (/^area$/i.test(d.label) && it.area) return;
+ rows.push({ label: d.label || 'Detail', value: d.value });
  });
- } else if (it.specs && it.specs.length) {
- it.specs.forEach(function (s) {
- if (it.area && /^Area:/i.test(String(s))) return;
- rows.push({ label: 'Detail', value: s });
- });
- }
  if (it.category) rows.push({ label: 'Category', value: it.category });
  rows.push({ label: 'Amount', value: itemAmountLabel(it) });
  return rows;
@@ -3457,7 +3470,7 @@
  quotePdfAssets = Promise.all(['vendor/pdf-lib-1.17.1.min.js', 'allukraft-quote-pdf.js'].map(function (path) {
  return new Promise(function (resolve, reject) {
  var script = document.createElement('script');
- script.src = jsPathPrefix() + path + '?v=' + (path === 'allukraft-quote-pdf.js' ? '20261217-telescopic-measured' : version);
+ script.src = jsPathPrefix() + path + '?v=' + (path === 'allukraft-quote-pdf.js' ? '20261218-pending-specs' : version);
  var timer = setTimeout(function () {
  script.remove();
  reject(new Error('PDF module load timeout'));
@@ -3571,24 +3584,24 @@
  number: 'WMX/' + indiaDate + '/' + randomId,
  date: now,
  lines: items.map(function (it) {
- var details = it.details && it.details.length ? customerQuoteDetails(it)
-   : (it.specs || []).map(function (spec) { return {label:'',value:spec}; });
+ var details = customerQuoteDetails(it);
  if (it.telescopicEstimate) details = details.filter(function (d) { return !/^(opening|quantity)$/i.test(d.label); });
  return {
  name: displayProductName(it), category: it.category, area: it.area,
  qty: cartItemQtyLabel(it), details: details,
- openingWidthMm: it.telescopicEstimate ? it.telescopicEstimate.widthMm : it.gateEstimate ? it.gateEstimate.widthMm : it.weosWindow && it.weosWindow.selection && it.weosWindow.selection.width,
- openingHeightMm: it.telescopicEstimate ? it.telescopicEstimate.heightMm : it.gateEstimate ? it.gateEstimate.heightMm : it.weosWindow && it.weosWindow.selection && it.weosWindow.selection.height,
+ openingWidthMm: it.foldingEstimate ? it.foldingEstimate.widthMm : it.telescopicEstimate ? it.telescopicEstimate.widthMm : it.gateEstimate ? it.gateEstimate.widthMm : it.weosWindow && it.weosWindow.selection && it.weosWindow.selection.width,
+ openingHeightMm: it.foldingEstimate ? it.foldingEstimate.heightMm : it.telescopicEstimate ? it.telescopicEstimate.heightMm : it.gateEstimate ? it.gateEstimate.heightMm : it.weosWindow && it.weosWindow.selection && it.weosWindow.selection.height,
  amount: itemExactAmount(it),
- estimateAmount: (it.gateEstimate || it.telescopicEstimate) ? itemExactAmount(it) : itemIndicativeAmount(it),
+ estimateAmount: isExplicitPricePending(it) ? 0 : (it.gateEstimate || it.telescopicEstimate) ? itemExactAmount(it) : itemIndicativeAmount(it),
  serviceScope: it.weosWindow && it.weosWindow.serviceScope,
  telescopicDeliveryOnly: it.telescopicEstimate?.selection?.serviceArea === 'outside_telangana',
  telescopic: !!it.telescopicEstimate,
  localQuote: localWindowAmount(it),
- pending: !!it.telescopicEstimate || !!(it.weosWindow && it.weosWindow.basis === 'pending'),
- drawing: it.telescopicEstimate ? it.telescopicEstimate.drawing : it.gateEstimate ? it.gateEstimate.drawing : it.weosWindow && it.weosWindow.drawing,
+ pricePending: isExplicitPricePending(it),
+ pending: isExplicitPricePending(it) || !!it.telescopicEstimate || !!(it.weosWindow && it.weosWindow.basis === 'pending'),
+ drawing: it.foldingEstimate ? it.foldingEstimate.drawing : it.telescopicEstimate ? it.telescopicEstimate.drawing : it.gateEstimate ? it.gateEstimate.drawing : it.weosWindow && it.weosWindow.drawing,
  referencePhoto: it.gateEstimate && it.gateEstimate.photo,
- isGate: !!it.gateEstimate
+ isGate: !!it.gateEstimate, isFolding: !!it.foldingEstimate
  };
  })
  };
@@ -4124,14 +4137,16 @@
  cart.forEach(function (it, i) {
  lines.push((i + 1) + '. ' + displayProductName(it));
  if (it.area) lines.push(' Size: ' + it.area);
- (it.details || []).forEach(function (d) {
- lines.push(' ' + d.label + ': ' + d.value);
+ customerQuoteDetails(it).forEach(function (d) {
+ lines.push(' ' + (d.label ? d.label + ': ' : '') + d.value);
  });
  lines.push(' Amount: ' + itemAmountLabel(it));
  lines.push('');
  });
  var total = cartGrandTotal(cart);
- lines.push((hasWeosPending(cart) ? 'Priced items subtotal: ' : 'Subtotal: ') + fmtINR(total.exact));
+ var pendingPrice = cart.some(isExplicitPricePending);
+ if (total.exact > 0 || !pendingPrice) lines.push((hasWeosPending(cart) || pendingPrice ? 'Priced items subtotal: ' : 'Subtotal: ') + fmtINR(total.exact));
+ if (pendingPrice) lines.push('Pending prices are not included in the subtotal.');
  lines.push('GST 18% extra · Transport per policy');
  lines.push('woodenmax.in');
  return lines.join('\n');

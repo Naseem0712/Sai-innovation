@@ -173,18 +173,17 @@ function accepts(v,p) {
     v.wheelCount===wheelCount(p.foldingLeft,p.foldingRight)&&v.towerBoltCount===p.foldingLeft+p.foldingRight&&
     [v.topTrackAmount,v.towerBoltAmount,v.topTrackLengthMm,v.topTrackBillableLengthFt].every(n=>Number.isFinite(n)&&n>0)));
 }
-function pricedQuote(p,v,details,labels,drawing) {
- if(!accepts(v,p)||!Number.isFinite(v.supplyTotal)||v.supplyTotal<=0)return null;
- const install=Number.isFinite(v.installationAmount)?v.installationAmount:0;
- const amount=(Math.round(v.supplyTotal*100)+Math.round(install*100))/100;
- const parts=new Map();
- for(const l of v.geometry.leaves)for(const b of l.bars){
-  const label=[b.faceMm,b.depthMm,b.wallMm].join(' × ')+' mm';
-  if(!parts.has(label))parts.set(label,new Map());
-  const length=Number(b.lengthMm.toFixed(2)),sizes=parts.get(label);sizes.set(length,(sizes.get(length)||0)+1);
- }
+function pricedQuote(p,v,details,labels,drawing,previewGeometry) {
+ const valid=!!v&&accepts(v,p);
+ const priced=valid&&Number.isFinite(v.supplyTotal)&&v.supplyTotal>0;
+ const geometry=valid?v.geometry:previewGeometry;
+ if(!geometry?.leaves?.length||geometry.leaves.some(l=>!l.bars?.length))return null;
+ const install=priced&&Number.isFinite(v.installationAmount)?v.installationAmount:0;
+ const amount=priced?(Math.round(v.supplyTotal*100)+Math.round(install*100))/100:0;
+ const parts=new Set();
+ for(const l of geometry.leaves)for(const b of l.bars)parts.add([b.faceMm,b.depthMm,b.wallMm].join(' × ')+' mm');
  const leafWidths=new Map();
- for(const leaf of v.geometry.leaves){
+ for(const leaf of geometry.leaves){
   const w=Number(leaf.widthMm.toFixed(2)),key=leaf.kind+' '+fmt(w)+' mm';
   leafWidths.set(key,(leafWidths.get(key)||0)+1);
  }
@@ -194,16 +193,20 @@ function pricedQuote(p,v,details,labels,drawing) {
   ['Infill direction',labels.orientation],
   ['Hollow pipe brand',PIPE_BRAND],
   ...(labels.hardware||[]),
-  ...details.filter(([name])=>name!=='Opening'),
-  ...[...parts].map(([name,sizes])=>['Infill '+name,[...sizes].map(([mm,n])=>n+' pc × '+fmt(mm)+' mm').join('; ')]),
+  ...details.filter(([name])=>name!=='Opening' && (priced ||
+   !/^(?:gate fabrication|powder coating|ss hinges|top c-track|top track wheels|18-inch aluminium tower bolts|.*wheel sets?|.*extra wheels|track \+ ss304 rail|supply.*before gst|installation)/i.test(name))),
+  ['Infill section dimensions',[...parts].join('; ')],
+  ...(!valid?[['Estimated steel weight','To be confirmed after profile and hardware review']]:[]),
+  ...(!priced&&p.movement==='folding-sliding'?[['Operating hardware','Top C-track · '+wheelCount(p.foldingLeft,p.foldingRight)+' guide wheels · '+(p.foldingLeft+p.foldingRight)+' × 18-inch aluminium tower bolts']]:[]),
+  ...(p.coated?[['Powder coat thickness','45–65 microns']]:[]),
   ['Marking note',STOCK_MARKS],
   ['Exclusions','GST shown separately. Lock and customer-arranged concrete/civil works excluded.'+
     (p.movement==='folding'?' Special folding guides/stops not included.':'')]
  ];
  return {productKey:labels.key,productName:labels.title,category:'Iron Gates',pageUrl:labels.url,
-  area:p.widthMm+' × '+p.heightMm+' mm',qty:1,amount:money.format(amount),exactAmount:amount,
+  area:p.widthMm+' × '+p.heightMm+' mm',qty:1,amount:priced?money.format(amount):'Price pending',exactAmount:amount,pricePending:!priced,
   details:specs.map(([label,value])=>({label,value})),
-  gateEstimate:{drawing,photo:'',widthMm:p.widthMm,heightMm:p.heightMm,selection:labels.selection}};
+  gateEstimate:{drawing,photo:'',widthMm:p.widthMm,heightMm:p.heightMm,selection:labels.selection,pricePending:!priced}};
 }
 if(typeof module!=='undefined')module.exports={input,draftGeometry,elevation,accepts,pricedQuote,recommendedFold};
 const d=env.document,root=d?.querySelector('[data-custom-louver]');if(!root)return;
@@ -219,7 +222,7 @@ field('fold').setAttribute('aria-describedby',foldHint.id);
 let unit=val('unit'),colour='champagne',timer,controller,revision=0,previousWall=val('wall'),lastFoldMode='',savedQuote=null,editing=null;
 const row=([k,v])=>[Object.assign(d.createElement('dt'),{textContent:k}),Object.assign(d.createElement('dd'),{textContent:v})];
 const selected=()=>input(Object.fromEntries(fieldNames.map(n=>[n,val(n)])),colour);
-function offer(p,v,g) {
+function offer(p,v,g,settled=!!v) {
  const count=g.leaves.reduce((a,l)=>a+l.bars.length,0);
  const profile=p.pattern==='uniform'?'25 × 50 × 1.5 mm':'25 / 50 / 100 mm faces · 38 mm deep · 1.6 mm wall';
  const face=g.outerFaceMm;
@@ -232,7 +235,7 @@ function offer(p,v,g) {
  if(p.foldingLeft)details.splice(2,0,['Leaf layout',foldText+' · '+fmt(p.widthMm/(p.foldingLeft+p.foldingRight)/F)+' ft per leaf']);
  if(v){
    details.push(['Estimated steel weight',fmt(v.gateWeightKg)+' kg'],
-    ['Pull handle cut length',fmt(v.handleHeightMm)+' mm'],
+    ['Handle height',fmt(v.handleHeightMm)+' mm'],
     ['Handle weight included',fmt(v.handleWeightPerLeafKg)+' kg per leaf · '+fmt(v.handleWeightKg)+' kg total'],
     ...(p.handle==='standard'&&Number.isFinite(v.handleCentreFromBottomMm)?[['Handle centre from bottom',fmt(v.handleCentreFromBottomMm)+' mm']]:[]),
     ['Gate fabrication',money.format(v.gateAmount)]);
@@ -240,7 +243,7 @@ function offer(p,v,g) {
    if(v.hingesAmount>0)details.push(['SS hinges'+(Number.isInteger(v.hingeCount)&&v.hingeCount>0?' · '+v.hingeCount+' pcs':''),money.format(v.hingesAmount)]);
    if(p.movement==='folding-sliding'){
     details.push(['Top C-track',money.format(v.topTrackAmount)],
-     ['Track length',fmt(v.topTrackLengthMm/F)+' ft installed · '+fmt(v.topTrackBillableLengthFt)+' ft billed (10 ft stock)'],
+     ['Installed track length',fmt(v.topTrackLengthMm/F)+' ft'],
      ['Top track wheels · '+v.wheelCount+' pc',money.format(v.wheelsAmount)],
      ['18-inch aluminium tower bolts · '+v.towerBoltCount+' pc',money.format(v.towerBoltAmount)]);
    }
@@ -260,10 +263,10 @@ function offer(p,v,g) {
  pic.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
  env.WoodenMaxOpening?.mount(pic,svg);
  if(v&&Number.isFinite(v.supplyTotal))gateEvents?.result([p,colour],Number.isFinite(v.installationAmount)?v.supplyTotal+v.installationAmount:v.supplyTotal,false);
- if(v&&add){
-  savedQuote={p,v,details};
-  add.disabled=!Number.isFinite(v.supplyTotal);
-  if(add.disabled&&quoteStatus)quoteStatus.textContent='Full pricing is needed before this gate can be saved to a quote.';
+ if(settled&&add){
+  savedQuote={p,v,g,details};
+  add.disabled=false;
+  if(quoteStatus&&!Number.isFinite(v?.supplyTotal))quoteStatus.textContent='Save this design now; price will be confirmed separately.';
  }
  quote.href='https://wa.me/917895328080?text='+encodeURIComponent('WoodenMax '+root.dataset.name+' | '+p.widthMm+' × '+p.heightMm+' mm | '+label('movement')+
   (p.movement==='combo'?' | Sliding leaf '+p.slidingWidthMm+' mm':['folding','folding-sliding'].includes(p.movement)?' | '+foldText:'')+
@@ -322,7 +325,7 @@ function render(){
      (p.movement==='folding'?' Folding guides, stops and any special fittings are not included; confirm them in the measured quote.':
       p.movement==='folding-sliding'?' Top C-track, wheels and tower bolts are included. Final wheel positions and special guides or stops are confirmed on site.':
       ' Final fit and hardware are confirmed on site.');
-  }catch(_){if(revision===current)info.textContent='Amounts are unavailable for this configuration. The design preview still works; request a measured quote.';}
+  }catch(_){if(revision===current){offer(p,null,draft,true);info.textContent='Price pending. Add this design to My Estimate for a measured quotation.';}}
   finally{clearTimeout(timeout);}
  },155);
 }
@@ -379,7 +382,7 @@ if(add&&view&&quoteStatus){
  add.addEventListener('click',()=>{
   const store=env.WoodenMaxQuoteStore;if(!store){quoteStatus.textContent='Quote panel is still loading. Please try again.';return;}
   if(!savedQuote)return;
-  const {p,v,details}=savedQuote;
+  const {p,v,g,details}=savedQuote;
   const selection={...Object.fromEntries(fieldNames.map(n=>[n,val(n)])),colour,customLouver:true};
   if(selection.fold==='auto'&&p.movement==='folding-sliding')selection.fold=p.foldingLeft+':'+p.foldingRight;
   const hardware=[];
@@ -392,8 +395,8 @@ if(add&&view&&quoteStatus){
   }
   const labels={key:path.split('/').pop(),title:root.dataset.name+' · '+label('movement'),url:path+'#gate-configurator',
     movement:label('movement'),orientation:label('orientation'),selection,hardware};
-  const drawing='data:image/svg+xml;base64,'+env.btoa(unescape(encodeURIComponent(elevation(p,v.geometry,colour,false,v))));
-  const item=pricedQuote(p,v,details,labels,drawing);if(!item)return;
+  const drawing='data:image/svg+xml;base64,'+env.btoa(unescape(encodeURIComponent(elevation(p,g,colour,false,v))));
+  const item=pricedQuote(p,v,details,labels,drawing,g);if(!item)return;
   try{
    let stored;const updated=Boolean(editing&&store.get(editing));
    if(updated){

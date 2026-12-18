@@ -136,3 +136,22 @@ test('window site-visit estimate shows GST but does not set a payment percentage
   assert.match(out,/not a request for payment/);
   assert.doesNotMatch(out,/50% advance|75% advance/);
 });
+
+test('pending iron design prints specs without workshop lengths or a zero amount', async () => {
+  const row = {
+    ...line('Pending folding gate', 9999, true),
+    category: 'Iron Gates', isGate: true, pricePending: true, estimateAmount: 8888,
+    openingWidthMm: 4877, openingHeightMm: 1829,
+    details: [
+      {label:'Estimated steel weight',value:'188 kg'},
+      {label:'Outer frame',value:'50 × 50 × 3 mm'},
+      {label:'Infill section dimensions',value:'25 × 50 × 1.5 mm'},
+      {label:'Cutting plan',value:'SECRET-BOARD-LENGTH'},
+      {label:'Infill 25 × 50 × 1.5 mm',value:'12 pc × 1680 mm'},
+      {label:'Glass cut sizes',value:'SECRET-GLASS-LENGTH'}
+    ]
+  };
+  const out=await render([row,line('Priced gate',10000)],true);
+  for(const s of ['4877','PRICE PENDING','188 kg','50 × 50 × 3 mm','25 × 50 × 1.5 mm','Subtotal for listed amounts before GST: INR 10,000.00']) assert.ok(out.includes(s),s);
+  assert.doesNotMatch(out,/SECRET|Cutting plan|1680|INR 8,888|INR 9,999|Grand total incl/);
+});
