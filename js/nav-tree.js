@@ -602,6 +602,10 @@
           "href": "/products/iron-gates/bifold-iron-door"
         },
         {
+          "label": "HPL Iron Gates",
+          "href": "/products/iron-gates/hpl-iron-gate"
+        },
+        {
           "label": "Collapsible iron gate",
           "href": "/products/iron-gates/collapsible-iron-gate"
         },
