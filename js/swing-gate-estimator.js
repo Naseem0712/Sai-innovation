@@ -25,9 +25,9 @@ function drawing(w,h,p,f,handleType='standard',mobile=false,motionEnabled=false)
  for(let i=0;i<count;i++){
   const l=x+i*(leaf+gap), f=geometric?75*scale:Math.max(4, Math.min(12,leaf*.07)), q=l+f, top=y+f, iw=leaf-2*f, ih=b-2*f;
   pivots.push(['g'+i,l,l+leaf,y,y+b,i?'R':'L'].join(' '));
-  const depth=(geometric?75:38)*scale;
-  shapes+='<g data-motion-part="g'+i+'"'+(motionEnabled?' data-motion-depth="'+n(depth)+'" data-motion-bounds="'+n(y)+' '+n(y+b)+'" data-motion-frame="'+c+'"':'')+'>';
-  shapes+=rect(l,y,leaf,b)+rect(q,top,iw,ih,'#efece4');
+  const depth=(geometric?75:38)*scale, recessed=motionEnabled&&iw>0&&ih>0;
+  shapes+='<g data-motion-part="g'+i+'"'+(recessed?' data-motion-aperture="' + [q,top,q+iw,top+ih].map(n).join(' ') + '" data-motion-depth="'+n(depth)+'" data-motion-bounds="'+n(y)+' '+n(y+b)+'" data-motion-frame="'+c+'"':'')+'>';
+  shapes+=rect(l,y,leaf,b)+(recessed?'<g data-motion-infill="1">':'')+rect(q,top,iw,ih,'#efece4');
   if(geometric) {
    const face=25*scale,pitch=88*scale,bars=Math.max(0,1+Math.floor((iw-face)/pitch));
    const pad=Math.max(0,iw-face-(bars-1)*pitch)/2;
@@ -46,6 +46,7 @@ function drawing(w,h,p,f,handleType='standard',mobile=false,motionEnabled=false)
    for(let j=0;j<k;j++) shapes+=rect(barX,top+margin+j*bh+bh*.09,sw,bh*.82,c);
    shapes+=bar(double&&i===1?floralX:barX,top,double&&i===1?floralX:barX,top+ih,Math.max(2,f*.6));
   }
+  if(recessed)shapes+='</g>';
   const hingeX=i===1?l+leaf-2:l+2;
   for(const t of [.20,.78]) shapes+=rect(hingeX-4,y+b*t-6,8,12,'#999da1');
   const handle=i===1?l+f*.65:l+leaf-f*.65;

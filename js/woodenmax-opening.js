@@ -48,7 +48,7 @@
     return root;
   }
   function load() {
-    return loading ||= import('/js/woodenmax-opening-motion.js?v=20261218-depth1').then(()=>window.CutListSlideDemo)
+    return loading ||= import('/js/woodenmax-opening-motion.js?v=20261218-relief2').then(()=>window.CutListSlideDemo)
       .catch(()=>{loading=null;return null});
   }
   function create(image) {

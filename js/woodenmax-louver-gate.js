@@ -86,18 +86,20 @@ function elevation(p,g,colour,mobile=false,specified,motionEnabled=false){
  let shapes='',rollX=0; const pivots=[], folds=[], slides=[];
  for(let i=0;i<g.leaves.length;i++){
   const l=g.leaves[i],x=left+l.xMm*k,w=l.widthMm*k,face=g.outerFaceMm*k,h=l.heightMm*k, y=base-h;
+  const recessed=motionEnabled&&l.kind!=='sliding'&&l.innerWidthMm>0&&l.innerHeightMm>0;
   const clipped=motionEnabled&&l.kind==='sliding';
   if(clipped)shapes+='<g clip-path="url(#wm-runoff)">';
-  shapes+='<g data-motion-part="g'+i+'"'+(motionEnabled&&l.kind!=='sliding'?' data-motion-depth="'+n(face)+'" data-motion-bounds="'+n(y)+' '+n(base)+'" data-motion-frame="'+ink+'"':'')+'>';
+  shapes+='<g data-motion-part="g'+i+'"'+(recessed?' data-motion-aperture="' + [x+face,y+face,x+face+l.innerWidthMm*k,y+face+l.innerHeightMm*k].map(n).join(' ') + '" data-motion-depth="'+n(face)+'" data-motion-bounds="'+n(y)+' '+n(base)+'" data-motion-frame="'+ink+'"':'')+'>';
   if(l.kind==='folding')folds.push(['g'+i,l.xMm,l.xMm+l.widthMm,i<p.foldingLeft?'L':'R'].join(' '));
   if(l.kind==='swing')pivots.push(['g'+i,x,x+w,y,base,i?'R':'L'].join(' '));
   slides.push(['g'+i,l.xMm,l.xMm+l.widthMm,l.kind==='sliding'?l.widthMm:0,i].join(' '));
-  shapes+=rect(x+.7,y,w-1.4,h,ink)+rect(x+face,y+face,l.innerWidthMm*k,l.innerHeightMm*k,'#f9f6ee');
+  shapes+=rect(x+.7,y,w-1.4,h,ink)+(recessed?'<g data-motion-infill="1">':'')+rect(x+face,y+face,l.innerWidthMm*k,l.innerHeightMm*k,'#f9f6ee');
   if(l.kind==='sliding')rollX=x;
   for(const b of l.bars){
    if(g.orientation==='horizontal')shapes+=rect(x+face,y+face+b.offsetMm*k,b.lengthMm*k,b.faceMm*k,ink,edge,.4);
    else shapes+=rect(x+face+b.offsetMm*k,y+face,b.faceMm*k,b.lengthMm*k,ink,edge,.4);
   }
+  if(recessed)shapes+='</g>';
   const handX=i===g.leaves.length-1&&g.leaves.length>1?x+face*.48:x+w-face*.48;
   shapes+=rect(handX-12.5*k,base-(centre+len/2)*k,25*k,len*k,'#55585a','#2b3033',.75);
   if(l.kind==='sliding'){

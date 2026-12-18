@@ -105,10 +105,11 @@ function elevation(p,style,finish,mobile=false,motionEnabled=false){
  const isFloral=style==='vertical-bands';
  // Front elevation of the published reference: two louver bays, a high lattice
  // band and lattice outer jambs; floral cut-outs repeat on the right of each bay.
- function floralLeaf(l,t,w,h,bays,leftEdge,rightEdge){
-  const rim=Math.max(4,Math.min(9,h*.038)), head=h*.19, jamb=Math.min(w*.13,h*.14);
+ const floralRim=h=>Math.max(4,Math.min(9,h*.038));
+ function floralLeaf(l,t,w,h,bays,leftEdge,rightEdge,recessed){
+  const rim=floralRim(h), head=h*.19, jamb=Math.min(w*.13,h*.14);
   const left=leftEdge?jamb:0,right=rightEdge?jamb:0;
-  let out=rect(l,t,w,h,colour)+rect(l+rim,t+rim,w-rim*2,h-rim*2,'#e8e1d4');
+  let out=rect(l,t,w,h,colour)+(recessed?'<g data-motion-infill="1">':'')+rect(l+rim,t+rim,w-rim*2,h-rim*2,'#e8e1d4');
   out+=rect(l+rim,t+rim,w-2*rim,head,'url(#floral-lattice)');
   if(left)out+=rect(l+rim,t+rim+head,left,h-2*rim-head,'url(#floral-lattice)');
   if(right)out+=rect(l+w-rim-right,t+rim+head,right,h-2*rim-head,'url(#floral-lattice)');
@@ -130,7 +131,7 @@ function elevation(p,style,finish,mobile=false,motionEnabled=false){
     out+='<path d="M'+n(cx)+' '+n(yy)+' Q'+n(cx+dx*.88)+' '+n(yy-dy*1.45)+' '+n(cx+dx)+' '+n(yy-dy)+' Q'+n(cx+dx*.9)+' '+n(yy+dy*.3)+' '+n(cx)+' '+n(yy)+'Z" fill="#e6ddc9"/>';
    }
   }
-  return out;
+  return out+(recessed?'</g>':'');
  }
  for(let i=0;i<sections.length;i++){
   const leafW=sections[i]-4,l=x+offset+2,t=8,ix=l+t,iy=y+t,iw=leafW-2*t,ih=b-2*t;
@@ -141,18 +142,21 @@ function elevation(p,style,finish,mobile=false,motionEnabled=false){
   const endLeaf=clipped?'</g></g>':'</g>';
   if(clipped)shapes+='<g clip-path="url(#wm-runoff)">';
   const depth=(style==='open-vertical-louvers'?75:38)*fac;
-  shapes+='<g data-motion-part="g'+i+'"'+(motionEnabled&&hingedLeaf?' data-motion-depth="'+n(depth)+'" data-motion-bounds="'+n(y)+' '+n(y+b)+'" data-motion-frame="'+colour+'"':'')+'>';
+  const inset=style==='open-vertical-louvers'?75*fac:isFloral?floralRim(b):t;
+  const recessed=motionEnabled&&hingedLeaf&&leafW>2*inset&&b>2*inset;
+  shapes+='<g data-motion-part="g'+i+'"'+(recessed?' data-motion-aperture="' + [l+inset,y+inset,l+leafW-inset,y+b-inset].map(n).join(' ') + '" data-motion-depth="'+n(depth)+'" data-motion-bounds="'+n(y)+' '+n(y+b)+'" data-motion-frame="'+colour+'"':'')+'>';
   if(hingedLeaf)pivots.push(['g'+i,l,l+leafW,y,y+b,i?'R':'L'].join(' '));
   slides.push(['g'+i,from,offset/fac,hingedLeaf?0:sections[i]/fac,i].join(' '));
   if(style==='open-vertical-louvers'){
    const outer=75*fac,face=25*fac,pitch=88*fac;
    const clear=leafW-2*outer, left=l+outer, top=y+outer, height=b-2*outer;
    const count=Math.max(0,1+Math.floor((clear-face)/pitch));
-   shapes+=rect(l,y,leafW,b,colour)+rect(left,top,clear,height,'#eeeae0');
+   shapes+=rect(l,y,leafW,b,colour)+(recessed?'<g data-motion-infill="1">':'')+rect(left,top,clear,height,'#eeeae0');
    const spare=Math.max(0,clear-(face+(count-1)*pitch));
    for(let j=0;j<count;j++)shapes+=rect(left+spare/2+j*pitch,top,face,height,colour);
    const mx=l+leafW/2,my=y+b/2,half=Math.min(120*fac,leafW*.18,b*.2);
    shapes+='<path d="M'+n(mx-half)+' '+n(my)+'L'+n(mx)+' '+n(my-half)+'L'+n(mx+half)+' '+n(my)+'L'+n(mx)+' '+n(my+half)+'Z" fill="#e8e1d4" stroke="'+colour+'" stroke-width="2"/>';
+   if(recessed)shapes+='</g>';
    const hinged=!track||(combo&&i===0);
    if(hinged)for(const at of [.18,.8])shapes+=rect((i===1?l+leafW:l)-3,y+b*at,6,12,'#9da1a2');
    shapes+=pull(i===1?l+8:l+leafW-8);
@@ -162,14 +166,14 @@ function elevation(p,style,finish,mobile=false,motionEnabled=false){
   if(isFloral){
    const isHinged=!track||(combo&&i===0);
    const bays=(!isHinged&&(!combo||leafW>180))?2:1;
-   shapes+=floralLeaf(l,y,leafW,b,bays,i===0,i===sections.length-1);
+   shapes+=floralLeaf(l,y,leafW,b,bays,i===0,i===sections.length-1,recessed);
    const handleX=i===1&&!track?l+9:l+leafW-9;
    shapes+=pull(handleX);
    if(isHinged)for(const at of [.18,.8])shapes+=rect((i===1?l+leafW:l)-3,y+b*at,6,12,'#9da1a2');
    if(!isHinged)for(const at of [.21,.79])shapes+='<circle cx="'+n(l+leafW*at)+'" cy="325" r="6" fill="#393e43" stroke="#92969b"/>';
    shapes+=endLeaf;continue;
   }
-  shapes+=rect(l,y,leafW,b,colour)+rect(ix,iy,iw,ih,closed?'#d9d7ce':'#f5f1e8');
+  shapes+=rect(l,y,leafW,b,colour)+(recessed?'<g data-motion-infill="1">':'')+rect(ix,iy,iw,ih,closed?'#d9d7ce':'#f5f1e8');
   const frame=style==='privacy-board'||style==='vertical-bands'?Math.min(21,ih*.13):0;
   if(frame)shapes+=rect(ix,iy,iw,frame,'url(#mesh)')+rect(ix,iy+frame,frame,ih-frame,'url(#mesh)');
   const top=iy+frame, body=ih-frame, x0=ix+frame, usable=iw-frame;
@@ -190,6 +194,7 @@ function elevation(p,style,finish,mobile=false,motionEnabled=false){
     shapes+='<path d="'+(style==='geometric-panels'?knot:scroll)+'" fill="none" stroke="#dbd2c0" stroke-width="1.5"/>';
    }
   }
+  if(recessed)shapes+='</g>';
   const hinged=!track||(combo&&i===0), hx=i===1?l+6:l+leafW-6;
   if(hinged){for(const f of [.19,.78])shapes+=rect((i===1?l+leafW:l)-3,y+b*f,6,12,'#9da1a2');}
   shapes+=pull(hx);
