@@ -25,7 +25,8 @@ function drawing(w,h,p,f,handleType='standard',mobile=false,motionEnabled=false)
  for(let i=0;i<count;i++){
   const l=x+i*(leaf+gap), f=geometric?75*scale:Math.max(4, Math.min(12,leaf*.07)), q=l+f, top=y+f, iw=leaf-2*f, ih=b-2*f;
   pivots.push(['g'+i,l,l+leaf,y,y+b,i?'R':'L'].join(' '));
-  shapes+='<g data-motion-part="g'+i+'">';
+  const depth=(geometric?75:38)*scale;
+  shapes+='<g data-motion-part="g'+i+'"'+(motionEnabled?' data-motion-depth="'+n(depth)+'" data-motion-bounds="'+n(y)+' '+n(y+b)+'" data-motion-frame="'+c+'"':'')+'>';
   shapes+=rect(l,y,leaf,b)+rect(q,top,iw,ih,'#efece4');
   if(geometric) {
    const face=25*scale,pitch=88*scale,bars=Math.max(0,1+Math.floor((iw-face)/pitch));

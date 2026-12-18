@@ -88,7 +88,7 @@ function elevation(p,g,colour,mobile=false,specified,motionEnabled=false){
   const l=g.leaves[i],x=left+l.xMm*k,w=l.widthMm*k,face=g.outerFaceMm*k,h=l.heightMm*k, y=base-h;
   const clipped=motionEnabled&&l.kind==='sliding';
   if(clipped)shapes+='<g clip-path="url(#wm-runoff)">';
-  shapes+='<g data-motion-part="g'+i+'">';
+  shapes+='<g data-motion-part="g'+i+'"'+(motionEnabled&&l.kind!=='sliding'?' data-motion-depth="'+n(face)+'" data-motion-bounds="'+n(y)+' '+n(base)+'" data-motion-frame="'+ink+'"':'')+'>';
   if(l.kind==='folding')folds.push(['g'+i,l.xMm,l.xMm+l.widthMm,i<p.foldingLeft?'L':'R'].join(' '));
   if(l.kind==='swing')pivots.push(['g'+i,x,x+w,y,base,i?'R':'L'].join(' '));
   slides.push(['g'+i,l.xMm,l.xMm+l.widthMm,l.kind==='sliding'?l.widthMm:0,i].join(' '));

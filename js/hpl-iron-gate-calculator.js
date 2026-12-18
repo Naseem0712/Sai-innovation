@@ -184,7 +184,7 @@
       }
       const hx=i===0?a+b-j*2:a+j*2;
       s+=line(hx,y+h*.42,hx,y+h*.65,'#c2c8c1',2.8);
-      const leaf='<g data-motion-part="'+sid+'">'+s+'</g>';
+      const leaf='<g data-motion-part="'+sid+'"'+(motionEnabled&&(p.mode!=='combo'||i===0)?' data-motion-depth="'+n(50*k)+'" data-motion-bounds="'+n(y)+' '+n(bottom)+'" data-motion-frame="'+'#353936'+'"':'')+'>'+s+'</g>';
       shapes+=motionEnabled&&p.mode==='combo'&&i?'<g clip-path="url(#wm-runoff)">'+leaf+'</g>':leaf;
       left+=width;
     });

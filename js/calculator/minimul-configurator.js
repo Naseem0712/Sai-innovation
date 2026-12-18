@@ -12,7 +12,7 @@
   const preview = document.getElementById('minimul-preview');
   const caption = document.getElementById('minimul-preview-caption');
   const openingModule = preview && typeof preview.after==='function' ?
-    import('/js/woodenmax-opening.js?v=1').catch(()=>null):null;
+    import('/js/woodenmax-opening.js?v=20261218-depth1').catch(()=>null):null;
   const showOperation = (svg,generation) => openingModule?.then(()=>{
     if(generation===serial)window.WoodenMaxOpening?.mount(preview,svg);
   });

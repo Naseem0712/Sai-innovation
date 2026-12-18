@@ -140,7 +140,8 @@ function elevation(p,style,finish,mobile=false,motionEnabled=false){
   const clipped=motionEnabled&&!hingedLeaf;
   const endLeaf=clipped?'</g></g>':'</g>';
   if(clipped)shapes+='<g clip-path="url(#wm-runoff)">';
-  shapes+='<g data-motion-part="g'+i+'">';
+  const depth=(style==='open-vertical-louvers'?75:38)*fac;
+  shapes+='<g data-motion-part="g'+i+'"'+(motionEnabled&&hingedLeaf?' data-motion-depth="'+n(depth)+'" data-motion-bounds="'+n(y)+' '+n(y+b)+'" data-motion-frame="'+colour+'"':'')+'>';
   if(hingedLeaf)pivots.push(['g'+i,l,l+leafW,y,y+b,i?'R':'L'].join(' '));
   slides.push(['g'+i,from,offset/fac,hingedLeaf?0:sections[i]/fac,i].join(' '));
   if(style==='open-vertical-louvers'){
