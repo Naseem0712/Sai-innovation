@@ -55,6 +55,11 @@
     specPanel.hidden = specTable.childElementCount === 0;
   }
   const drawing = root.querySelector('img');
+  const openingModule = drawing && typeof drawing.after === 'function'
+    ? import('/js/woodenmax-opening.js?v=1').catch(()=>null) : null;
+  const showOperation = (svg,generation) => openingModule?.then(() => {
+    if (generation===serial) window.WoodenMaxOpening?.mount(drawing,svg);
+  });
   const field = name => form.elements.namedItem(name);
   const finishes = window.woodenMaxFinishPicker;
   const finishPicker = finishes?.mount(form, field('finish')?.closest?.('label'), () => {
@@ -398,16 +403,19 @@
     updatePresetCard();
     waiting = false;
     setPrice(null);
-    const layoutReady = paintQuickLayout();
-    if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
-    if (!page || !form.checkValidity() || (casement && field('opening').value === 'custom')) {
+    const valid = page && form.checkValidity() && !(casement && field('opening').value === 'custom');
+    const detailed = valid && drawing?.dataset.wmPreviewStage === 'cad';
+    if (detailed) window.WoodenMaxOpening?.pending(drawing);
+    else showOperation(null,current);
+    const layoutReady = detailed || paintQuickLayout();
+    if (!valid) {
       syncButtonAndQuoteLink();
       status.textContent = !form.checkValidity() ? 'Enter valid opening dimensions and quantity.' : casement ? 'Save your custom layout to My Estimate for a matching quotation.' : 'Add the actual four-track opening to My Estimate. Price and panel layout need a custom quote.';
       return;
     }
     waiting = true;
     syncButtonAndQuoteLink();
-    status.textContent = layoutReady ? 'Layout ready. Checking the detailed drawing and price…' : 'Updating window drawing and price…';
+    status.textContent = detailed ? 'Last detailed drawing shown while the updated layout loads…' : layoutReady ? 'Layout ready. Checking the detailed drawing and price…' : 'Updating window drawing and price…';
     timer = setTimeout(async () => {
       const controller = new AbortController();
       active = controller;
@@ -444,6 +452,7 @@
           typeof data.previewSvg !== 'string' || !data.previewSvg.includes('<svg')) throw Error('Mismatched preview');
         const svg = finishes?.tint(data.previewSvg, selectedShade()) || data.previewSvg;
         const elevation = window.woodenMaxCompactElevation?.(svg, request.width, request.height) || svg;
+        if (blobUrl) URL.revokeObjectURL(blobUrl);
         blobUrl = URL.createObjectURL(new Blob([elevation], { type: 'image/svg+xml' }));
         if (drawing) {
           drawing.src = blobUrl;
@@ -451,6 +460,7 @@
           drawing.alt = `${casement ? openingLabel() : tracks + "-track"} layout drawing for ${request.width} × ${request.height} mm`;
           drawing.hidden = false;
         }
+        showOperation(svg,current);
         const savedDrawing = toSafeImage(svg);
         const isPriceForSelection = !finishShade && !visualOnly && !!savedDrawing &&
           data.glass === selection.glass && data.finish === selection.finish &&
@@ -495,7 +505,7 @@
           retry.hidden = rejected;
           status.textContent = reviewGlass ? 'Send your size to check the fit and quote this glass.' : rejected
             ? 'This selection needs a quote. Send the opening size and options.'
-            : layoutReady ? 'Layout preview shown. Live price is unavailable right now. Retry without changing your size.' : 'The preview service hasn’t responded. Retry without changing your size.';
+            : detailed ? 'Last detailed drawing shown. Retry to update the size and price.' : layoutReady ? 'Layout preview shown. Live price is unavailable right now. Retry without changing your size.' : 'The preview service hasn’t responded. Retry without changing your size.';
         }
       } finally {
         clearTimeout(slow);

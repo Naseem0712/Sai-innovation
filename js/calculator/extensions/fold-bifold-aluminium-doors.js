@@ -71,6 +71,7 @@
       var panelConfig = this.getPanelConfig();
 
       if (areaSqft <= 0 || !panelConfig) {
+        window.WoodenMaxAluminiumFold?.update(0, 0, null);
         this.displayResults(0, 0, 0, 0, 0, 0, 0);
         L().renderBreakdown(document.getElementById('calc-price-breakdown'), null);
         return;
@@ -89,6 +90,7 @@
         coatingRates: this.COATING_RATES
       });
 
+      window.WoodenMaxAluminiumFold?.update(widthFt, areaSqft, quote);
       if (!quote) {
         this.displayResults(0, 0, 0, 0, 0, 0, 0);
         return;

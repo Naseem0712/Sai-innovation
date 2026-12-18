@@ -87,7 +87,7 @@ function config(v){
  if(movement==='combo'&&!(slidingWidthMm>=900&&widthMm-slidingWidthMm>=750&&(!policy||widthMm-slidingWidthMm<=1524)))return null;
  return {widthMm,heightMm,movement,slidingWidthMm,coated:v.finish!=='uncoated',installationRegion:v.region};
 }
-function elevation(p,style,finish,mobile=false){
+function elevation(p,style,finish,mobile=false,motionEnabled=false){
  const w=p.widthMm,h=p.heightMm,track=p.movement!=='swing',combo=p.movement==='combo',fac=Math.min(520/w,248/h);
  const a=w*fac,b=h*fac,x=(720-a-(track?100:0))/2,y=320-b;
  const tall=style==='vertical-bands'||style==='geometric-panels';
@@ -101,7 +101,7 @@ function elevation(p,style,finish,mobile=false){
  const pull=x=>rect(x-12.5*fac,y+b-(hMid+hLen/2)*fac,25*fac,hLen*fac,'#666f72','#383c3b');
  const sw=(p.slidingWidthMm||w)*fac;
  const sections=combo?[a-sw,sw]:p.movement==='swing'?[a/2,a/2]:[a];
- let shapes='',offset=0;
+ let shapes='',offset=0; const pivots=[],slides=[];
  const isFloral=style==='vertical-bands';
  // Front elevation of the published reference: two louver bays, a high lattice
  // band and lattice outer jambs; floral cut-outs repeat on the right of each bay.
@@ -134,7 +134,12 @@ function elevation(p,style,finish,mobile=false){
  }
  for(let i=0;i<sections.length;i++){
   const leafW=sections[i]-4,l=x+offset+2,t=8,ix=l+t,iy=y+t,iw=leafW-2*t,ih=b-2*t;
+  const from=offset/fac;
   offset+=sections[i];
+  const hingedLeaf=!track||(combo&&i===0);
+  shapes+='<g data-motion-part="g'+i+'">';
+  if(hingedLeaf)pivots.push(['g'+i,l,l+leafW,y,y+b,i?'R':'L'].join(' '));
+  slides.push(['g'+i,from,offset/fac,hingedLeaf?0:Math.min(sections[i]/fac,91/fac),i].join(' '));
   if(style==='open-vertical-louvers'){
    const outer=75*fac,face=25*fac,pitch=88*fac;
    const clear=leafW-2*outer, left=l+outer, top=y+outer, height=b-2*outer;
@@ -148,7 +153,7 @@ function elevation(p,style,finish,mobile=false){
    if(hinged)for(const at of [.18,.8])shapes+=rect((i===1?l+leafW:l)-3,y+b*at,6,12,'#9da1a2');
    shapes+=pull(i===1?l+8:l+leafW-8);
    if(!hinged)for(const at of [.21,.79])shapes+='<circle cx="'+n(l+leafW*at)+'" cy="325" r="6" fill="#393e43" stroke="#92969b"/>';
-   continue;
+   shapes+='</g>';continue;
   }
   if(isFloral){
    const isHinged=!track||(combo&&i===0);
@@ -158,7 +163,7 @@ function elevation(p,style,finish,mobile=false){
    shapes+=pull(handleX);
    if(isHinged)for(const at of [.18,.8])shapes+=rect((i===1?l+leafW:l)-3,y+b*at,6,12,'#9da1a2');
    if(!isHinged)for(const at of [.21,.79])shapes+='<circle cx="'+n(l+leafW*at)+'" cy="325" r="6" fill="#393e43" stroke="#92969b"/>';
-   continue;
+   shapes+='</g>';continue;
   }
   shapes+=rect(l,y,leafW,b,colour)+rect(ix,iy,iw,ih,closed?'#d9d7ce':'#f5f1e8');
   const frame=style==='privacy-board'||style==='vertical-bands'?Math.min(21,ih*.13):0;
@@ -185,12 +190,18 @@ function elevation(p,style,finish,mobile=false){
   if(hinged){for(const f of [.19,.78])shapes+=rect((i===1?l+leafW:l)-3,y+b*f,6,12,'#9da1a2');}
   shapes+=pull(hx);
   if(track&&i===sections.length-1)for(const f of [.22,.78])shapes+='<circle cx="'+n(l+leafW*f)+'" cy="325" r="6" fill="#393e43" stroke="#92969b"/>';
+  shapes+='</g>';
  }
  const floor=line(45,334,675,334,'#d5c8b4');
  const rail=track?line(combo?x+a-sw:x,332,x+a+100,332,'#5d6772',3):'';
  const viewWidth=a+(track?118:20),pad=Math.max(0,185-viewWidth)/2;
  const box=mobile?[x-10-pad,y-8,viewWidth+2*pad,393-y+8]:[0,0,720,405];
- return '<svg xmlns="http://www.w3.org/2000/svg" width="'+n(box[2])+'" height="'+n(box[3])+'" viewBox="'+box.map(n).join(' ')+'"><defs><pattern id="mesh" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 6L6 0 12 6 6 12Z" fill="#f1ede3" stroke="'+colour+'" stroke-width="1.5"/></pattern><pattern id="floral-lattice" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#eee8dc"/><path d="M-5 5L5 -5M0 10L10 0M5 15L15 5M-5 5L5 15M0 0L10 10M5 -5L15 5" fill="none" stroke="'+colour+'" stroke-width="1"/></pattern></defs><rect width="720" height="405" rx="12" fill="#f8f5ed"/>'+floor+rail+shapes+line(x,355,x+a,355,'#856749')+line(x,350,x,360,'#856749')+line(x+a,350,x+a,360,'#856749')+'<text x="'+n(x+a/2)+'" y="379" text-anchor="middle" fill="#51483c" font-family="system-ui" font-size="15">'+w+' × '+h+' mm clear opening</text></svg>';
+ if(motionEnabled&&pivots.length){
+  const old=box[1];box[1]=Math.min(old,y-.18*Math.max(...sections)-9);box[3]+=old-box[1]+34;
+ }
+ const motion=(track?' data-sliding-demo="gate '+x+' '+fac+' 0 '+w+' 341" data-motion-layout="'+slides.join('|')+'"':'')+
+  (pivots.length?' data-pivot-scale="'+fac+' '+fac+'" data-pivot-plan-y="405" data-pivot-layout="'+pivots.join('|')+'"':'');
+ return '<svg'+(motionEnabled?motion:'')+' xmlns="http://www.w3.org/2000/svg" width="'+n(box[2])+'" height="'+n(box[3])+'" viewBox="'+box.map(n).join(' ')+'"><defs><pattern id="mesh" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 6L6 0 12 6 6 12Z" fill="#f1ede3" stroke="'+colour+'" stroke-width="1.5"/></pattern><pattern id="floral-lattice" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#eee8dc"/><path d="M-5 5L5 -5M0 10L10 0M5 15L15 5M-5 5L5 15M0 0L10 10M5 -5L15 5" fill="none" stroke="'+colour+'" stroke-width="1"/></pattern></defs><rect width="720" height="405" rx="12" fill="#f8f5ed"/>'+floor+rail+shapes+line(x,355,x+a,355,'#856749')+line(x,350,x,360,'#856749')+line(x+a,350,x+a,360,'#856749')+'<text x="'+n(x+a/2)+'" y="379" text-anchor="middle" fill="#51483c" font-family="system-ui" font-size="15">'+w+' × '+h+' mm clear opening</text></svg>';
 }
 if(typeof module!=='undefined')module.exports={config,elevation,quoteItem,pricingPattern,sectionRows,weightRows,wheelsRows};
 const D=env.document,R=D?.querySelector('[data-mixed-gate]');if(!R)return;
@@ -256,9 +267,11 @@ function render(){
  const base=config({width:f('width').value,height:f('height').value,unit,movement:mode,sliding:f('sliding').value,finish,region,hardwarePolicy:HEAVY});
  const p=base?{...base,handle:f('handle')?.value||'standard',hardwarePolicy:HEAVY}:null;
  results.replaceChildren();quote.removeAttribute('href');priced=null;if(add){add.disabled=true;quoteStatus.textContent='';}
- if(!p){status.textContent=mode==='swing'?'Double swing: overall opening 2,438–3,048 mm, with each leaf at most 5 ft wide. Height 900–3,200 mm.':mode==='combo'?'Allow 750–1,524 mm for the swing leaf and at least 900 mm for the sliding leaf. Overall width 2,438–20,000 mm and height 900–3,200 mm.':'Sliding: enter width 2,438–20,000 mm and height 900–3,200 mm.';return;}
+ if(!p){env.WoodenMaxOpening?.mount(pic,null);status.textContent=mode==='swing'?'Double swing: overall opening 2,438–3,048 mm, with each leaf at most 5 ft wide. Height 900–3,200 mm.':mode==='combo'?'Allow 750–1,524 mm for the swing leaf and at least 900 mm for the sliding leaf. Overall width 2,438–20,000 mm and height 900–3,200 mm.':'Sliding: enter width 2,438–20,000 mm and height 900–3,200 mm.';return;}
  gateEnquiry?.({w:p.widthMm,h:p.heightMm,design:style,layout:mode,finish,sliding:p.slidingWidthMm});
- pic.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(elevation(p,style,finish,env.matchMedia?.('(max-width: 680px)').matches));
+ const svg=elevation(p,style,finish,env.matchMedia?.('(max-width: 680px)').matches,true);
+ pic.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+ env.WoodenMaxOpening?.mount(pic,svg);
  quote.href='https://wa.me/917895328080?text='+encodeURIComponent('WoodenMax CNC mixed-louver gate | '+f('movement').selectedOptions[0].text+' | '+p.widthMm+' × '+p.heightMm+' mm'+(p.slidingWidthMm?' | Sliding leaf '+p.slidingWidthMm+' mm':'')+' | '+f('pattern').selectedOptions[0].text+' | '+f('finish').selectedOptions[0].text+' | '+f('region').selectedOptions[0].text+' | '+f('handle').selectedOptions[0].text+' pull handles, both sides | Please quote the lock separately.');
  status.textContent='Calculating budget amounts…';
  timer=setTimeout(async()=>{

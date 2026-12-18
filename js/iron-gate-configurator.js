@@ -73,6 +73,7 @@
   }
   function showImage(svg,verified) {
     picture.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+    env.WoodenMaxOpening?.mount(picture, verified ? svg : null);
     picture.alt=(verified?'CutList elevation: ':'Concept elevation: ')+root.dataset.name;
   }
   function configured() {

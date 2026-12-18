@@ -8,7 +8,7 @@ const ft=304.8, HEAVY='20261216-heavy';
 const photoPath=/^\/images\/products\/iron-gates\/(?:single|double)-swing-ms-[a-z0-9-]+\.webp$/;
 const fmt=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
 const money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2});
-function drawing(w,h,p,f,handleType='standard',mobile=false){
+function drawing(w,h,p,f,handleType='standard',mobile=false,motionEnabled=false){
  const double=p.startsWith('double-'), geometric=p==='double-geometric';
  const c=finishes[f]||finishes.black;
  const scale=Math.min(630/w,330/h), a=w*scale,b=h*scale,x=(720-a)/2,y=(430-b)/2;
@@ -20,10 +20,12 @@ function drawing(w,h,p,f,handleType='standard',mobile=false){
  const floral=(left,top,width,height)=>rect(left,top,width,height,c)+ '<g transform="translate('+n(left+width*.10)+' '+n(top+height*.055)+') scale('+n(width*.80/100)+' '+n(height*.89/240)+')">'+motif('#f5f1e9')+'</g>';
  const handleLen=handleType==='full-height'?h:Math.min(h,3*ft);
  const handleCentre=handleType==='full-height'?h/2:Math.min(h-handleLen/2,Math.max(handleLen/2,1000));
- let shapes='', count=double?2:1, gap=double?5:0;
+ const pivots=[]; let shapes='', count=double?2:1, gap=double?5:0;
  const leaf=(a-gap)/count;
  for(let i=0;i<count;i++){
   const l=x+i*(leaf+gap), f=geometric?75*scale:Math.max(4, Math.min(12,leaf*.07)), q=l+f, top=y+f, iw=leaf-2*f, ih=b-2*f;
+  pivots.push(['g'+i,l,l+leaf,y,y+b,i?'R':'L'].join(' '));
+  shapes+='<g data-motion-part="g'+i+'">';
   shapes+=rect(l,y,leaf,b)+rect(q,top,iw,ih,'#efece4');
   if(geometric) {
    const face=25*scale,pitch=88*scale,bars=Math.max(0,1+Math.floor((iw-face)/pitch));
@@ -47,19 +49,27 @@ function drawing(w,h,p,f,handleType='standard',mobile=false){
   for(const t of [.20,.78]) shapes+=rect(hingeX-4,y+b*t-6,8,12,'#999da1');
   const handle=i===1?l+f*.65:l+leaf-f*.65;
   shapes+=rect(handle-12.5*scale,y+b-(handleCentre+handleLen/2)*scale,25*scale,handleLen*scale,'#666f73','#33383b');
+  shapes+='</g>';
  }
  if(geometric){
   const cx=x+a/2,cy=y+b*.53,m=Math.min(a,b)*.15;
   const diamond=k=>'M '+n(cx)+' '+n(cy-k)+' L '+n(cx+k)+' '+n(cy)+' L '+n(cx)+' '+n(cy+k)+' L '+n(cx-k)+' '+n(cy)+' Z';
-  shapes+=path(diamond(m),'#989a94',4,'#eeeae0')+path(diamond(m*.65),c,3);
+  let accents=path(diamond(m),'#989a94',4,'#eeeae0')+path(diamond(m*.65),c,3);
   for(const side of [-1,1])for(const dy of [-1,1]){
-   const t=m*.53;shapes+=rect(cx+side*m*1.26-t/2,cy+dy*m*.70-t/2,t,t,'#eeeae0',c);
+   const t=m*.53;accents+=rect(cx+side*m*1.26-t/2,cy+dy*m*.70-t/2,t,t,'#eeeae0',c);
+  }
+  for(let i=0;i<2;i++){
+   const clip='gate-accent-'+i;
+   shapes+='<defs><clipPath id="'+clip+'"><rect x="'+(i?cx:x)+'" y="'+y+'" width="'+a/2+'" height="'+b+'"/></clipPath></defs>'+
+    '<g data-motion-part="g'+i+'"><g clip-path="url(#'+clip+')">'+accents+'</g></g>';
   }
  }
  const dY=y+b+20, dX=x-11;
  const pad=Math.max(0,185-a-34)/2;
  const box=mobile?[x-22-pad,y-8,a+34+2*pad,dY-y+43]:[0,0,720,450];
- return '<svg xmlns="http://www.w3.org/2000/svg" width="'+n(box[2])+'" height="'+n(box[3])+'" viewBox="'+box.map(n).join(' ')+'"><defs><pattern id="mesh" width="13" height="13" patternUnits="userSpaceOnUse"><path d="M0 6.5L6.5 0 13 6.5 6.5 13Z" fill="#ebe8df" stroke="'+c+'" stroke-width="1.5"/></pattern></defs><rect width="720" height="450" rx="12" fill="#f8f6ef"/>'+shapes+bar(x,dY,x+a,dY,1,'#74573b')+bar(x,dY-4,x,dY+4,1,'#74573b')+bar(x+a,dY-4,x+a,dY+4,1,'#74573b')+bar(dX,y,dX,y+b,1,'#74573b')+'<g font-family="system-ui" font-size="14" fill="#43382e" text-anchor="middle"><text x="360" y="'+n(dY+20)+'">'+fmt.format(w)+' × '+fmt.format(h)+' mm</text></g></svg>';
+ if(motionEnabled){const old=box[1];box[1]=Math.min(old,y-.18*leaf-9);box[3]+=old-box[1]+20;}
+ const motion=motionEnabled?' data-pivot-scale="'+scale+' '+scale+'" data-pivot-plan-y="'+(dY+41)+'" data-pivot-layout="'+pivots.join('|')+'"':'';
+ return '<svg'+motion+' xmlns="http://www.w3.org/2000/svg" width="'+n(box[2])+'" height="'+n(box[3])+'" viewBox="'+box.map(n).join(' ')+'"><defs><pattern id="mesh" width="13" height="13" patternUnits="userSpaceOnUse"><path d="M0 6.5L6.5 0 13 6.5 6.5 13Z" fill="#ebe8df" stroke="'+c+'" stroke-width="1.5"/></pattern></defs><rect width="720" height="450" rx="12" fill="#f8f6ef"/>'+shapes+bar(x,dY,x+a,dY,1,'#74573b')+bar(x,dY-4,x,dY+4,1,'#74573b')+bar(x+a,dY-4,x+a,dY+4,1,'#74573b')+bar(dX,y,dX,y+b,1,'#74573b')+'<g font-family="system-ui" font-size="14" fill="#43382e" text-anchor="middle"><text x="360" y="'+n(dY+20)+'">'+fmt.format(w)+' × '+fmt.format(h)+' mm</text></g></svg>';
 }
 function sectionRows(pattern){
  return pattern==='double-geometric'?[['Outer frame','75 × 75 × 2 mm MS hollow section'],['Vertical louvers','25 × 59 × 1.6 mm MS hollow sections'],['Louver face / clear gap','25 mm face / 63 mm clear gap']]:[['Outer frame','75 × 38 × 2.5 mm MS hollow section'],['Inner profiles','25 × 75 × 1.6 mm MS hollow sections, without gaps'],['Sheet','2 mm MS sheet'],['Top X lattice','10 × 10 mm regular MS solid bars, crossed at 4 in spacing']];
@@ -185,9 +195,11 @@ function configure(){
  setRows([]);priced=null;
  if(add){add.disabled=true;quoteStatus.textContent=editing?'Editing saved gate. Update to save these changes.':'';}
  const cap=pattern.startsWith('double-')?3048:1524;
- if(!d||d.widthMm>cap||!patterns.has(pattern)){status.textContent='Each swing leaf may be up to 5 ft wide. '+(cap===3048?'Double swing opens up to 10 ft overall.':'Choose a double swing gate for a wider opening.')+' Height 900–3,200 mm.';quote.removeAttribute('href');return;}
+ if(!d||d.widthMm>cap||!patterns.has(pattern)){env.WoodenMaxOpening?.mount(pic,null);status.textContent='Each swing leaf may be up to 5 ft wide. '+(cap===3048?'Double swing opens up to 10 ft overall.':'Choose a double swing gate for a wider opening.')+' Height 900–3,200 mm.';quote.removeAttribute('href');return;}
  gateEnquiry?.({w:d.widthMm,h:d.heightMm,design:pattern,layout:'swing',finish:f});
- pic.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(drawing(d.widthMm,d.heightMm,pattern,f,handle,env.matchMedia?.('(max-width: 680px)').matches));
+ const svg=drawing(d.widthMm,d.heightMm,pattern,f,handle,env.matchMedia?.('(max-width: 680px)').matches,true);
+ pic.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+ env.WoodenMaxOpening?.mount(pic,svg);
  quote.href='https://wa.me/917895328080?text='+encodeURIComponent('WoodenMax '+E('pattern').selectedOptions[0].text+' | '+d.widthMm+' × '+d.heightMm+' mm | '+E('finish').selectedOptions[0].text+' | '+E('region').selectedOptions[0].text+' | '+(handle==='full-height'?'Full-height':'3 ft')+' MS pull handles, both sides');
  const p={...d,pattern,coated:f!=='none',installationRegion:region,handle,hardwarePolicy:HEAVY},selection=currentSelection();
  const sectionsOut=root.querySelector('[data-swing-materials]');

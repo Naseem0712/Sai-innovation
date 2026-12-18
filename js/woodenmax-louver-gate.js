@@ -72,7 +72,7 @@ function draftGeometry(p) {
   const leaf={kind,xMm:x,widthMm,heightMm,innerWidthMm,innerHeightMm,edgeGapMm,bars};x+=widthMm;return leaf;
  })};
 }
-function elevation(p,g,colour,mobile=false,specified){
+function elevation(p,g,colour,mobile=false,specified,motionEnabled=false){
  const ink=palette[colour]?.[1]||palette.black[1], edge=colour==='white'?'#777a77':'#33373d';
  const overhead=p.movement==='folding-sliding';
  const track=g.leaves.some(l=>l.kind==='sliding'),k=Math.min((track?500:580)/p.widthMm,248/p.heightMm);
@@ -83,9 +83,13 @@ function elevation(p,g,colour,mobile=false,specified){
  const label=(x,y,txt)=>'<text x="'+n(x)+'" y="'+n(y)+'" text-anchor="middle" fill="#394453" font-size="14" font-family="system-ui">'+txt+'</text>';
  const len=specified?.handleHeightMm??(p.handle==='full-height'?p.heightMm:Math.min(p.heightMm,3*F));
  const centre=specified?.handleCentreFromBottomMm??(p.handle==='full-height'?p.heightMm/2:Math.min(p.heightMm-len/2,Math.max(len/2,1000)));
- let shapes='',rollX=0;
+ let shapes='',rollX=0; const pivots=[], folds=[], slides=[];
  for(let i=0;i<g.leaves.length;i++){
   const l=g.leaves[i],x=left+l.xMm*k,w=l.widthMm*k,face=g.outerFaceMm*k,h=l.heightMm*k, y=base-h;
+  shapes+='<g data-motion-part="g'+i+'">';
+  if(l.kind==='folding')folds.push(['g'+i,l.xMm,l.xMm+l.widthMm,i<p.foldingLeft?'L':'R'].join(' '));
+  if(l.kind==='swing')pivots.push(['g'+i,x,x+w,y,base,i?'R':'L'].join(' '));
+  slides.push(['g'+i,l.xMm,l.xMm+l.widthMm,l.kind==='sliding'?Math.min(l.widthMm,90/k):0,i].join(' '));
   shapes+=rect(x+.7,y,w-1.4,h,ink)+rect(x+face,y+face,l.innerWidthMm*k,l.innerHeightMm*k,'#f9f6ee');
   if(l.kind==='sliding')rollX=x;
   for(const b of l.bars){
@@ -101,6 +105,7 @@ function elevation(p,g,colour,mobile=false,specified){
    for(const f of [.21,.79])shapes+=rect(hX-2,y+h*f,4,9,'#a9abad');
    if(overhead)shapes+=rect(hX> x+w/2?hX-face*.55:hX+face*.27,base-face-457.2*k,Math.max(2,face*.23),457.2*k,'#abb0b5','#717876',.65);
   }
+  shapes+='</g>';
  }
  const x1=left+p.widthMm*k;
  let topRail='';
@@ -115,7 +120,14 @@ function elevation(p,g,colour,mobile=false,specified){
  const rail=track?line(rollX,321,Math.min(672,x1+97),321,'#6e7780',2.6):'';
  const viewWidth=x1-left+(track?118:20),pad=Math.max(0,185-viewWidth)/2;
  const bounds=mobile?[left-10-pad,top-(overhead?24:9),viewWidth+2*pad,382-top+(overhead?24:9)]:[0,0,720,405];
- return '<svg xmlns="http://www.w3.org/2000/svg" width="'+n(bounds[2])+'" height="'+n(bounds[3])+'" viewBox="'+bounds.map(n).join(' ')+'"><rect width="720" height="405" rx="12" fill="#faf7ef"/>'+
+ if(motionEnabled&&(pivots.length||folds.length)){
+  const raised=.18*Math.max(...g.leaves.map(l=>l.widthMm*k));
+  const old=bounds[1];bounds[1]=Math.min(old,top-raised-9);bounds[3]+=old-bounds[1]+18;
+ }
+ const movement=(folds.length?' data-sliding-demo="fold '+left+' '+k+' 0 '+p.widthMm+' '+(base+28)+'" data-fold-plan-y="'+(base+87)+'" data-fold-layout="'+folds.join('|')+'"':'')+
+  (track?' data-sliding-demo="gate '+left+' '+k+' 0 '+p.widthMm+' '+(base+24)+'" data-motion-layout="'+slides.join('|')+'"':'')+
+  (pivots.length?' data-pivot-scale="'+k+' '+k+'" data-pivot-plan-y="'+(base+87)+'" data-pivot-layout="'+pivots.join('|')+'"':'');
+ return '<svg'+(motionEnabled?movement:'')+' xmlns="http://www.w3.org/2000/svg" width="'+n(bounds[2])+'" height="'+n(bounds[3])+'" viewBox="'+bounds.map(n).join(' ')+'"><rect width="720" height="405" rx="12" fill="#faf7ef"/>'+
   shapes+rail+topRail+line(48,324,672,324,'#d7c9b7',1)+line(left,350,x1,350,'#947752',1)+
   line(left,345,left,355,'#947752',1)+line(x1,345,x1,355,'#947752',1)+
   label((left+x1)/2,375,fmt(p.widthMm)+' × '+fmt(p.heightMm)+' mm')+'</svg>';
@@ -213,7 +225,9 @@ function offer(p,v,g) {
     details.push(['Supply + installation before GST',money.format((Math.round(v.supplyTotal*100)+Math.round(v.installationAmount*100))/100)]);
  }
  facts.replaceChildren(...details.flatMap(row));
- pic.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(elevation(p,g,colour,env.matchMedia?.('(max-width: 680px)').matches,v));
+ const svg=elevation(p,g,colour,env.matchMedia?.('(max-width: 680px)').matches,v,true);
+ pic.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+ env.WoodenMaxOpening?.mount(pic,svg);
  if(v&&Number.isFinite(v.supplyTotal))gateEvents?.result([p,colour],Number.isFinite(v.installationAmount)?v.supplyTotal+v.installationAmount:v.supplyTotal,false);
  if(v&&add){
   savedQuote={p,v,details};
@@ -257,12 +271,12 @@ function render(){
  foldHint.textContent=p?.movement==='folding-sliding'
   ? 'Auto aims for 3–3.5 ft per leaf. You can select a split yourself.'
   : '';
- if(!p){facts.replaceChildren();quote.removeAttribute('href');const mode=val('movement');info.textContent=
+ if(!p){env.WoodenMaxOpening?.mount(pic,null);facts.replaceChildren();quote.removeAttribute('href');const mode=val('movement');info.textContent=
   mode==='swing'?'Each swing leaf may be up to 5 ft wide (10 ft overall for a double swing). Height 900–3,200 mm.':
   mode==='combo'?'Allow 750–1,524 mm for the swing leaf and at least 900 mm for the sliding leaf. Overall width up to 20,000 mm.':
   mode==='sliding'?'Enter sliding width 900–20,000 mm and height 900–3,200 mm.':'Enter folding width 900–6,500 mm and height 900–3,200 mm.';return;}
  const draft=draftGeometry(p);
- if(draft.leaves.some(l=>!l.bars.length)){facts.replaceChildren();quote.removeAttribute('href');info.textContent='At this size the selected leaves cannot fit the chosen infill. Use fewer leaves or a larger opening.'+(p.movement==='folding-sliding'&&val('fold')!=='auto'?' Choose Auto · recommended to recalculate the split.':'');return;}
+ if(draft.leaves.some(l=>!l.bars.length)){env.WoodenMaxOpening?.mount(pic,null);facts.replaceChildren();quote.removeAttribute('href');info.textContent='At this size the selected leaves cannot fit the chosen infill. Use fewer leaves or a larger opening.'+(p.movement==='folding-sliding'&&val('fold')!=='auto'?' Choose Auto · recommended to recalculate the split.':'');return;}
  gateEnquiry?.({w:p.widthMm,h:p.heightMm,design:p.pattern,layout:p.movement,finish:colour,orientation:p.orientation,gap:p.clearGapMm,sliding:p.slidingWidthMm,fold:p.foldingLeft+':'+p.foldingRight});
  offer(p,null,draft);info.textContent='Calculating the budget estimate…';
  timer=setTimeout(async()=>{

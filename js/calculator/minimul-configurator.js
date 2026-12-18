@@ -11,6 +11,11 @@
   const save = document.getElementById('minimul-save');
   const preview = document.getElementById('minimul-preview');
   const caption = document.getElementById('minimul-preview-caption');
+  const openingModule = preview && typeof preview.after==='function' ?
+    import('/js/woodenmax-opening.js?v=1').catch(()=>null):null;
+  const showOperation = (svg,generation) => openingModule?.then(()=>{
+    if(generation===serial)window.WoodenMaxOpening?.mount(preview,svg);
+  });
   const presets = Array.from(document.querySelectorAll('.minimul-size'));
   const w = field('width'), h = field('height'), qty = field('qty'), glass = field('glass'), unit = field('unit');
   const digits = new Intl.NumberFormat('en-IN', {maximumFractionDigits:2});
@@ -137,6 +142,7 @@
       button.setAttribute('aria-pressed', String(!!x && Math.abs(x.width-fw*304.8)<.04 && Math.abs(x.height-fh*304.8)<.04 && (!button.dataset.shutters || x.glassShutters===Number(button.dataset.shutters))));
     });
     if (!x || !(x.height > 0 && x.width > 0)) {
+      showOperation(null,generation);
       preview.hidden = true;
       out.textContent = 'Enter width, height and quantity to calculate opening area.';
       setPrice('Enter a valid opening size.');
@@ -145,12 +151,14 @@
     const area = x.width*x.height/(304.8*304.8);
     out.textContent = digits.format(area) + ' sq ft per window · ' + digits.format(area*x.qty) + ' sq ft total';
     current = {key:fingerprint(x), svg:sketch(x), price:'', specs:[]};
-    render(x, current.svg);
+    if(!window.WoodenMaxOpening?.pending(preview))render(x, current.svg);
     if (x.height > 3657.6) {
+      showOperation(null,generation); render(x,current.svg);
       setPrice('Engineering review required. Above 12 ft is not a standard MINIMUL configuration. Send the size for review; no price or checkout is available.');
       return;
     }
     if (x.glass === 'custom') {
+      showOperation(null,generation); render(x,current.svg);
       setPrice('Custom glass needs a quote. Tell us the build-up and thickness (5–13.5 mm, no DGU).');
       return;
     }
@@ -176,6 +184,7 @@
           current.svg = finishes?.tint(d.svg, selectedShade()) || d.svg;
         }
         render(x, current.svg, current.installation);
+        showOperation(current.svg,generation);
         current.specs = Array.isArray(d.specifications) ? d.specifications.filter(v=>v && typeof v.label==='string' && typeof v.value==='string' && /^(frame|joint|track|shutter|glass|mesh|finish|hardware|interlock|opening)/i.test(v.label) && !/[₹]|rate|cost|amount|price|subtotal/i.test(v.label+' '+v.value)).slice(0,8) : [];
         if (finishShade) {
           setPrice('Selected colour and finish need a confirmed quote. Save the configuration to My Estimate.');
