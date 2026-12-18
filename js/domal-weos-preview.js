@@ -84,7 +84,7 @@
   const GLASS = new Set(['5mm_clear_toughened','6mm_toughened','8mm_toughened','10mm_toughened','lam_5_152_5','dgu_5_8_5']);
   const FOUR_TRACK_GLASS = new Set(['5mm_clear_toughened','6mm_toughened','8mm_toughened']);
   const fourTrackReview = id => fourTrackBudget && ['10mm_toughened','12mm_toughened'].includes(id) && !FOUR_TRACK_GLASS.has(id);
-  const FINISH = new Set(['black','white','oak']);
+  const FINISH = new Set(['black','white','oak','teak','walnut','black_texture']);
   let timer, active, serial = 0, marketSerial = 0, blobUrl, requested = false, latest = null;
 
   function optionRecords(select, records, preferred) {
@@ -106,7 +106,7 @@
     picker.closest('label').hidden = list.length === 1;
     const priorSeries = series;
     series = model.id;
-    name = key === 'aluminium-window-price-calculator' ? model.label + ' Aluminium Window' : productName || model.label;
+    name = ['aluminium-window-price-calculator','aluminium-casement-window-price'].includes(key) ? model.label + ' Aluminium Window' : productName || model.label;
     casement = model.family === 'casement';
     const configs = model.configurations || [];
     optionRecords(cfg, configs.map((c, i) => ({id:configKey(c, i),label:c.label + (!c.mesh_count ? ' · no mesh' : '')})),
@@ -405,11 +405,13 @@
       const selection = input();
       const reviewGlass = fourTrackReview(selection.glass) && !FOUR_TRACK_GLASS.has(selection.glass);
       const directGlass = fourTrackBudget ? FOUR_TRACK_GLASS.has(selection.glass) : catalogue ? !!selection.glass : (casement ? CASEMENT_GLASS : GLASS).has(selection.glass);
-      const directFinish = catalogue ? !!selection.finish : FINISH.has(selection.finish);
+      const shade = selectedShade();
+      const priceFinish = shade ? finishes.pricingFinish(shade) : selection.finish;
+      const directFinish = catalogue ? !!priceFinish : FINISH.has(priceFinish);
       const visualOnly = !directGlass || !directFinish || (casement && selection.extras !== 'none');
       const { market, extras, stackSide, finishShade, ...dataInput } = selection;
       const request = { ...dataInput, page, glass: directGlass ? selection.glass : reviewGlass ? '8mm_toughened' : '6mm_toughened',
-        finish: directFinish ? selection.finish : 'black', ...(fourTrackBudget ? {stack_side: stackSide} : {}), ...(catalogue ? {market} : {}) };
+        finish: directFinish ? priceFinish : 'black', ...(fourTrackBudget ? {stack_side: stackSide} : {}), ...(catalogue ? {market} : {}) };
       try {
         const data = await getWindowJson('https://weos.allukraft.com/api/public/woodenmax/window-preview', {
           method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -430,7 +432,7 @@
           data.quantity !== request.qty || !sameLayout ||
           (catalogue && (data.market !== market || data.serviceScope !== (market === 'IN' ? 'supply_installation' : 'supply_only'))) ||
           typeof data.previewSvg !== 'string' || !data.previewSvg.includes('<svg')) throw Error('Mismatched preview');
-        const svg = finishes?.tint(data.previewSvg, selectedShade()) || data.previewSvg;
+        const svg = finishes?.tint(data.previewSvg, shade) || data.previewSvg;
         const elevation = window.woodenMaxCompactElevation?.(svg, request.width, request.height) || svg;
         if (blobUrl) URL.revokeObjectURL(blobUrl);
         blobUrl = URL.createObjectURL(new Blob([elevation], { type: 'image/svg+xml' }));
@@ -442,15 +444,16 @@
         }
         showOperation(svg,current);
         const savedDrawing = toSafeImage(svg);
-        const isPriceForSelection = !finishShade && !visualOnly && !!savedDrawing &&
-          data.glass === selection.glass && data.finish === selection.finish &&
+        const isPriceForSelection = !visualOnly &&
+          data.glass === selection.glass && data.finish === priceFinish &&
           ['verified','indicative'].includes(data.priceBasis);
         const n = isPriceForSelection ? data.priceBeforeGst?.lineTotal : null;
         latest = { amountInr: typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : null,
           basis: isPriceForSelection ? data.priceBasis : 'pending', svg, savedDrawing, serviceScope:data.serviceScope,
           specs: fourTrackBudget ? fourTrackSpecs(selection) : Array.isArray(data.windowSpecs) ? data.windowSpecs.filter(row => isPriceForSelection ||
             (row && /^(profile series|track section|top \/ bottom track|side tracks|outer frame)$/i.test(row.label))) : [],
-          notes: isPriceForSelection && Array.isArray(data.priceNotes) ? data.priceNotes : [] };
+          notes: isPriceForSelection ? [...(Array.isArray(data.priceNotes) ? data.priceNotes : []),
+            ...(shade ? ['Selected powder-coat finish included. Confirm the physical colour sample.'] : [])] : [] };
         if (catalogue && market !== 'IN' && latest.amountInr != null) {
           amount.textContent = format(latest.amountInr) + ' · supply only';
           await showMarket(latest.amountInr);
@@ -469,8 +472,6 @@
         const pending = savedPending(selection);
         status.textContent = pending
           ? (latest.amountInr != null ? 'Live price ready. Use Update price in My Estimate to update the saved item.' : 'Saved in My Estimate. Price requires confirmation for this selection.')
-          : finishShade
-          ? 'Selected colour and finish need a confirmed quote. Save the configuration to My Estimate.'
           : reviewGlass
           ? 'Layout preview only. Save this configuration to My Estimate to confirm glass fit and price.'
           : catalogue
@@ -514,7 +515,10 @@
   function toSafeImage(svg) {
     if (!svg || svg.length > 65000) return '';
     const bytes = new TextEncoder().encode(svg);
-    return 'data:image/svg+xml;base64,' + btoa(String.fromCharCode(...bytes));
+    if (bytes.length > 65000) return '';
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    return 'data:image/svg+xml;base64,' + btoa(binary);
   }
   function migrateDrafts() {
     const s = store();

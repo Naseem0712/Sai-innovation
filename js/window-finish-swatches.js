@@ -99,7 +99,7 @@
     const current = document.createElement('output');
     current.setAttribute('aria-live','polite');
     const note = document.createElement('small');
-    note.textContent = 'Screen colours are indicative. Confirm the physical sample and price on your quote.';
+    note.textContent = 'The estimate includes the selected powder-coat finish. Confirm the physical colour sample before ordering.';
     box.append(legend,row,controls,current,note);
     if (anchor) anchor.after(box); else form.append(box);
     const get = () => selected(activeCode+'__'+finish.value);
@@ -122,5 +122,6 @@
     set('');
     return { get,set };
   }
-  window.woodenMaxFinishPicker = {mount,tint,edge};
+  const pricingFinish = shade => shade?.texture ? 'black_texture' : shade?.code === 'SC18AN' ? 'white' : 'black';
+  window.woodenMaxFinishPicker = {mount,tint,edge,pricingFinish};
 })();

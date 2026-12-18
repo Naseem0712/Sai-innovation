@@ -136,7 +136,9 @@
       },6500);
       try {
         const url = 'https://weos.allukraft.com/api/public/woodenmax/minimul-preview';
+        const shade = selectedShade();
         const {finishShade,...configuration} = x;
+        if (shade) configuration.colour = finishes.pricingFinish(shade);
         const options = {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(configuration),signal:controller.signal};
         const d = window.woodenMaxWindowJson ? await window.woodenMaxWindowJson(url,options) : await fetch(url,options).then(r=>{
           if (!r.ok) throw Error('Preview unavailable');
@@ -147,25 +149,23 @@
         const matchesMm = (returned, selected) => typeof returned === 'number' && Math.abs(returned - selected) <= 0.005001;
         if (!matchesMm(d.widthMm,x.width) || !matchesMm(d.heightMm,x.height) || d.quantity !== x.qty ||
             d.glassShutters !== x.glassShutters || d.market !== x.market ||
-            typeof d.svg !== 'string' || d.svg.length > 65000 || !/^\s*<svg[\s>]/.test(d.svg)) {
+            d.glass !== x.glass || d.finish !== configuration.colour || d.rollingMesh !== x.rollingMesh ||
+            typeof d.svg !== 'string' || !/^\s*<svg[\s>]/.test(d.svg)) {
           throw Error('Mismatched MINIMUL preview');
         }
         current.installation = d.installationGeometry;
-        current.svg = finishes?.tint(d.svg, selectedShade()) || d.svg;
+        current.svg = finishes?.tint(d.svg, shade) || d.svg;
         render(x, current.svg, current.installation);
         showOperation(current.svg,generation);
         current.specs = Array.isArray(d.specifications) ? d.specifications.filter(v=>v && typeof v.label==='string' && typeof v.value==='string' && /^(frame|joint|track|shutter|glass|mesh|finish|hardware|interlock|opening)/i.test(v.label) && !/[₹]|rate|cost|amount|price|subtotal/i.test(v.label+' '+v.value)).slice(0,8) : [];
-        if (finishShade) {
-          setPrice(savedCurrent(x) ? 'Detailed drawing ready. Update the saved item; the selected colour and finish still need a confirmed quote.' : 'Selected colour and finish need a confirmed quote. Save the configuration to My Estimate.');
-          return;
-        }
+        if (shade) current.specs = current.specs.map(v => /^finish$/i.test(v.label) ? {...v,value:shade.label} : v);
         if (d.status === 'budget') {
           current.estimateBeforeGst = Number(d.priceBeforeGst?.amount) || 0;
           current.price = fmt(d.priceBeforeGst);
           const taxed = fmt(d.priceWithGst);
           if (current.price) {
             setPrice('Estimated window price: '+current.price+' before GST'+(taxed?' · '+taxed+' including GST':'')+
-              '. For planning; final quotation follows specification and site review.' + (savedCurrent(x) ? ' Use Update drawing in My Estimate to update your saved item.' : ''));
+              '. '+(shade ? 'Selected powder coat included. ' : '')+'For planning; final quotation follows specification and site review.' + (savedCurrent(x) ? ' Use Update drawing in My Estimate to update your saved item.' : ''));
             return;
           }
         }

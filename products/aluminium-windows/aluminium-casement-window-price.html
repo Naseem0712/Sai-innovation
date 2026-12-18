@@ -172,6 +172,8 @@
   </script>
         
   <style id="wm-windows-full-package">.wm-std-pkg-booking-price,.wm-std-pkg [data-action="pkg-buy"]{display:none!important}</style>
+<link rel="preconnect" href="https://weos.allukraft.com" crossorigin>
+<link rel="stylesheet" href="/css/domal-weos-preview.css?v=20261211-warm-actions">
 </head>
 <body class="page-window-pro" data-product-family="aluminium-window">
 
@@ -257,7 +259,7 @@
         </div>
 
         <div class="wm-product-pilot-calculator-column">
-          <div id="price-calculator-seo-casement-price" data-product="openable-aluminium-doors-windows" data-product-name="Openable Aluminium Doors &amp; Casement Windows" class="price-calculator-container">
+          <div id="price-calculator-seo-casement-price" data-product-name="Openable Aluminium Doors &amp; Casement Windows" class="price-calculator-container">
           <span class="section-label" style="display:inline-block;margin-bottom:0.65rem;">50 / 65 mm Openable Hub</span>
           <h2 style="font-family:'Playfair Display',serif;font-size:2rem;margin-bottom:0.65rem;color:#0F172A;">Openable Doors &amp; Casement — Price &amp; Calculator</h2>
           <p style="color:#111111;font-size:0.95rem;line-height:1.6;margin-bottom:1rem;">Plan hinged openable doors and side-hung casements on this hub. Slimline luxury casement → <a href="/products/aluminium-windows/slimline-aluminium-window" style="color:var(--gold-400);text-decoration:underline;">slimline page</a>. Prefer wide balcony panels → <a href="/products/aluminium-windows/aluminium-sliding-window" style="color:var(--gold-400);text-decoration:underline;">aluminium sliding window</a>.</p>
@@ -266,202 +268,36 @@
             <span style="color:var(--gold-400);font-size:0.8rem;"><strong>5-yr hardware</strong></span>
             <span style="color:var(--gold-400);font-size:0.8rem;"><strong>Site quote after measure</strong></span>
           </div>
-        <div class="calc-header">
-          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--gold-400);"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-          <h2 style="color: var(--gold-400); margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: 0.5px;">Live Price Calculator</h2>
-        </div>
-
-        <div class="calc-group">
-          <label>Profile series</label>
-          <select id="calc-series" class="calc-select" aria-describedby="calc-series-note">
-            <option value="50" selected>50 mm Door &amp; Window Series — from ₹1350/sqft</option>
-            <option value="65">65 mm Heavy Door Series — from ₹1550/sqft</option>
-            <option value="40">40 mm Window Series — from ₹950/sqft (see dedicated window page)</option>
-            <option value="52" disabled>52 mm Series — disabled (pending verification)</option>
-          </select>
-          <div id="calc-series-note" style="color:#b0b0b0;font-size:0.8rem;margin-top:0.5rem;padding-left:0.25rem;">50 mm Door &amp; Window Series — frame from ₹1350/sqft (lock &amp; glass extra). For the full <strong>40 mm window</strong> product → <a href="/products/aluminium-windows/top-hung-casement-window" style="color:#60a5fa;">40mm top-hung / casement page</a>.</div>
-        </div>
-
-        <div class="calc-group">
-          <label>Configuration</label>
-          <select id="calc-config" class="calc-select">
-            <option value="casement-window" selected>Casement / side-hinged window</option>
-            <option value="side-hung-window">Side-hung openable window</option>
-            <option value="single-hinged-door">Single hinged door</option>
-            <option value="double-hinged-door">Double hinged door (2 leaves)</option>
-            <option value="top-hung-vent">Top-hung vent (optional / related)</option>
-          </select>
-        </div>
-
-        <div class="calc-group">
-          <label>
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><path d="M9 9h6v6H9z"/></svg>
-            Opening Size
-          </label>
-          <div class="calc-unit-selector" style="margin-bottom: 0.75rem;">
-              <select id="calc-unit" class="calc-select">
-                <option value="ft">Feet (ft)</option>
-                <option value="ft-in">Feet + Inches</option>
-                <option value="m">Meters (m)</option>
-                <option value="cm">Centimeters (cm)</option>
-                <option value="mm">Millimeters (mm)</option>
-                <option value="inch">Inches</option>
-              </select>
-            </div>
-          <div id="calc-sizes-container"></div>
-          <button type="button" id="calc-sync-selections-btn" style="width: 100%; margin-top: 0.75rem; padding: 0.75rem; background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); border: none; border-radius: 8px; color: white; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.3s ease; display: none; align-items: center; justify-content: center; gap: 0.5rem; box-shadow: 0 4px 6px rgba(59, 130, 246, 0.3);">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>
-            Apply Selections to All Sizes
-          </button>
-          <button type="button" id="calc-add-size-btn" style="width: 100%; margin-top: 0.75rem; padding: 0.75rem; background: rgba(59, 130, 246, 0.1); border: 1px dashed rgba(59, 130, 246, 0.4); border-radius: 8px; color: #60a5fa; font-size: 0.9rem; cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-            Add Another Size
-          </button>
-          <div id="calc-area-display" style="margin-top: 1rem; padding: 0.75rem; background: rgba(59, 130, 246, 0.08); border-radius: 8px; text-align: center; color: var(--gold-400); font-weight: 600;">Total Area: 0.00 sq.ft</div>
-        </div>
-
-        <div class="calc-group">
-          <label>Glass Type <span aria-hidden="true">◇</span></label>
-          <select id="calc-glass" class="calc-select">
-            <option value="6mm">6mm Clear Toughened — extra (not in frame rate)</option>
-            <option value="8mm">8mm Clear Toughened</option>
-            <option value="10mm">10mm Clear Toughened</option>
-            <option value="12mm">12mm Clear Toughened</option>
-            <option value="dgu">DGU (Double Glazed Unit)</option>
-            <option value="laminated">Laminated Glass</option>
-            <option value="safety">Safety / Laminated class</option>
-          </select><p class="calc-hint">Window glass limits: 40 mm casement 5–22 mm; 50 mm Euro casement 5–28 mm overall. Above 12 mm, confirm a DGU build-up for the selected series. These limits do not apply to 65 mm doors.</p>
-          <div style="color:#b0b0b0;font-size:0.8rem;margin-top:0.5rem;">Glass is always extra here. On 65 mm heavy doors, DGU availability depends on pocket depth — confirm on site / catalogue; the calculator may limit DGU on 65 mm pending verification.</div>
-        </div>
-
-        <div class="calc-group">
-          <label>Lock / hardware <span aria-hidden="true">🔐</span></label>
-          <select id="calc-lock" class="calc-select">
-            <option value="single">○ Single point — ₹550 / door</option>
-            <option value="multi">● Multipoint — ₹2500 / door</option>
-            <option value="mortice">▣ Mortice (+ key option) — ₹3000 / lock · 50 &amp; 65 doors only</option>
-            <option value="smart">⚡ Smart / automatic — ₹25000 / door · 50 &amp; 65 doors only</option>
-          </select>
-        </div>
-
-        <div class="calc-group" id="calc-mortice-key-group" style="display:none;">
-          <div class="calc-checkbox-group">
-            <input type="checkbox" id="calc-mortice-key">
-            <label for="calc-mortice-key">Mortice key option (included in mortice selection)</label>
-          </div>
-        </div>
-
-        <div class="calc-group" id="calc-door-closer-group" style="display:none;">
-          <label>Door closer <span aria-hidden="true">↻</span> — ₹3500 / door · 50 &amp; 65 only</label>
-          <div class="calc-checkbox-group">
-            <input type="checkbox" id="calc-door-closer">
-            <label for="calc-door-closer">Add door closer</label>
-          </div>
-        </div>
-
-        <div class="calc-group" id="calc-smart-features-group" style="display:none;">
-          <label>Smart lock / closer features</label>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;color:#e2e8f0;font-size:0.9rem;">
-            <label style="display:flex;gap:0.4rem;align-items:center;"><input type="checkbox" id="calc-smart-wifi"> Wi‑Fi</label>
-            <label style="display:flex;gap:0.4rem;align-items:center;"><input type="checkbox" id="calc-smart-pin"> PIN</label>
-            <label style="display:flex;gap:0.4rem;align-items:center;"><input type="checkbox" id="calc-smart-apps"> Apps</label>
-            <label style="display:flex;gap:0.4rem;align-items:center;"><input type="checkbox" id="calc-smart-remote"> Remote</label>
-          </div>
-          <div style="color:#b0b0b0;font-size:0.8rem;margin-top:0.5rem;">Feature tags for quote — no extra rate unless confirmed on site.</div>
-        </div>
-
-        <div class="calc-group">
-          <label>Inside Aluminium 12mm Hollow Pipes Grills</label>
-          <div class="calc-checkbox-group">
-            <input type="checkbox" id="calc-grill">
-            <label for="calc-grill">Add Inside Aluminium 12mm Hollow Pipes Grills</label>
-          </div>
-        </div>
-
-        <div class="calc-group">
-          <label>Inside Openable Mesh</label>
-          <div class="calc-checkbox-group">
-            <input type="checkbox" id="calc-mesh">
-            <label for="calc-mesh">Add Inside Openable Mesh</label>
-          </div>
-        </div>
-
-        <div class="calc-price-display">
-          <div>
-            <div class="calc-price-row"></div>
-            <div class="calc-price-row" style="display: none;">
-              <span class="calc-price-label">Per Unit (+20%):</span>
-              <span id="calc-result-per-window-plus20" class="calc-price-value">₹0</span>
-            </div>
-            <div class="calc-price-row" style="display: none;">
-              <span class="calc-price-label">Per Unit (−20%):</span>
-              <span id="calc-result-per-window-minus20" class="calc-price-value">₹0</span>
-            </div>
-            <div class="calc-price-row" style="border-top: 2px solid rgba(212, 175, 55, 0.3); margin-top: 0.5rem; padding-top: 1.25rem;">
-              <span class="calc-price-label" id="calc-label-total">Total Cost — All Units (Range):</span>
-              <span id="calc-result-total" class="calc-price-value">₹0 - ₹0</span>
-            </div>
-            <div class="calc-price-row" style="display: none;">
-              <span class="calc-price-label">Total (+20%):</span>
-              <span id="calc-result-total-plus20" class="calc-price-value">₹0</span>
-            </div>
-            <div class="calc-price-row" style="display: none;">
-              <span class="calc-price-label">Total (−20%):</span>
-              <span id="calc-result-total-minus20" class="calc-price-value">₹0</span>
-            </div>
-          </div>
-        </div>
-
-        <div id="calc-user-form-wrapper" class="calc-user-form" style="margin-top: 2rem; padding: 1.5rem; background: #F3F4F6; border: 1px solid #E5E7EB; border-radius: 0.75rem;">
-          <h4 style="color: var(--gold-400); margin-bottom: 1rem; font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            Get Exact Price
-          </h4>
-          <p style="color: #334155; font-size: 0.875rem; margin-bottom: 1.25rem;">Share details for a planning quote. Final rate after site measure — email only if you provide an address.</p>
-          <form id="calc-user-form" onsubmit="return false;">
-            <div class="calc-group" style="margin-bottom: 1rem;">
-              <label style="color: #0f172a; margin-bottom: 0.5rem; font-size: 0.9rem; display: block;">Name <span style="color: #ff6b6b;">*</span></label>
-              <input type="text" id="calc-user-name" class="calc-input" placeholder="Enter your name" required style="width: 100%; padding: 0.75rem 1rem; background: rgba(0, 0, 0, 0.6); border: 2px solid rgba(212, 175, 55, 0.2); border-radius: 0.5rem; color: #ffffff; font-size: 0.95rem;">
-            </div>
-            <div class="calc-group" style="margin-bottom: 1rem;">
-              <label style="color: #0f172a; margin-bottom: 0.5rem; font-size: 0.9rem; display: block;">City / Location <span style="color: #ff6b6b;">*</span></label>
-              <input type="text" id="calc-user-city" class="calc-input" placeholder="Enter your city" required style="width: 100%; padding: 0.75rem 1rem; background: rgba(0, 0, 0, 0.6); border: 2px solid rgba(212, 175, 55, 0.2); border-radius: 0.5rem; color: #ffffff; font-size: 0.95rem;">
-            </div>
-            <div class="calc-group" style="margin-bottom: 1rem;">
-              <label style="color: #0f172a; margin-bottom: 0.5rem; font-size: 0.9rem; display: block;">Mobile Number <span style="color: #ff6b6b;">*</span></label>
-              <input type="tel" id="calc-user-mobile" class="calc-input" placeholder="Enter your mobile number" required pattern="[0-9]{10}" style="width: 100%; padding: 0.75rem 1rem; background: rgba(0, 0, 0, 0.6); border: 2px solid rgba(212, 175, 55, 0.2); border-radius: 0.5rem; color: #ffffff; font-size: 0.95rem;">
-            </div>
-            <div class="calc-group" style="margin-bottom: 1rem;">
-              <label style="color: #0f172a; margin-bottom: 0.5rem; font-size: 0.9rem; display: block;">Email Address <span style="color: #64748b; font-size: 0.8rem;">(Optional)</span></label>
-              <input type="email" id="calc-user-email" class="calc-input" placeholder="Enter your email (optional)" style="width: 100%; padding: 0.75rem 1rem; background: rgba(0, 0, 0, 0.6); border: 2px solid rgba(212, 175, 55, 0.2); border-radius: 0.5rem; color: #ffffff; font-size: 0.95rem;">
-            </div>
-            <div class="calc-group" style="margin-bottom: 1.25rem;">
-              <label style="color: #0f172a; margin-bottom: 0.5rem; font-size: 0.9rem; display: block;">I am a <span style="color: #ff6b6b;">*</span></label>
-              <select id="calc-user-lead-type" required style="width: 100%; padding: 0.75rem 1rem; background: rgba(0, 0, 0, 0.6); border: 2px solid rgba(212, 175, 55, 0.2); border-radius: 0.5rem; color: #ffffff; font-size: 0.95rem;">
-                <option value="">Select your profile...</option>
-                <option value="Home Owner">Home Owner</option>
-                <option value="Project Engineer">Project Engineer</option>
-                <option value="Architect">Architect</option>
-                <option value="Interior Designer">Interior Designer</option>
-                <option value="Builder">Builder</option>
-              </select>
-            </div>
-            <button type="submit" class="calc-submit-btn">Get Exact Price</button>
-          </form>
-        </div>
-
-        <div id="calc-success-message" style="display: none; margin-top: 2rem; padding: 1.5rem; background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.3); border-radius: 0.75rem; color: #86efac; text-align: center;">
-          <p style="margin: 0; font-weight: 600;">✓ Exact price displayed below. We will follow up on the details you shared.</p>
-        </div>
-
-        <div class="calc-info-box">
-          <strong>Pricing Information</strong>
-          <p><strong>Series on this hub:</strong> 50 mm Door &amp; Window · 65 mm Heavy Door · 40 mm window also selectable (full gallery on product guide)</p>
-          <p><strong>Base start:</strong> ₹950 / ₹1350 / ₹1550 per sqft — frame/system only</p>
-          <p><strong>Locks:</strong> ○ Single ₹550 · ● Multipoint ₹2500 · ▣ Mortice ₹3000 · ⚡ Smart ₹25000 · ↻ Closer ₹3500 (50/65 doors)</p>
-          <p><strong>Glass:</strong> Extra as per selection (existing glass rate rules)</p>
-          <p>Final quotation after site inspection. <strong style="color: var(--gold-400);">GST extra as applicable</strong></p>
-        </div>
+<div id="domal-weos-preview" class="domal-live" data-family="casement" data-catalogue-page="aluminium-casement-window-price" data-page="aluminium-casement-window-price" data-series="50mm_casement_prestige" data-product-name="Openable Aluminium Window" data-quote="https://wa.me/917895328080?text=Hi%20WoodenMax%2C%20please%20quote%20my%2050%20mm%20Euro%20Casement%20window.">
+  <div class="wm-track-config">
+   <div>
+    <p class="wm-track-tag">40 / 50 mm · Casement Systems</p>
+    <h2 id="domal-weos-title">Configure your casement window</h2>
+    <p>Choose a 40 or 50 mm window, then fixed, side-hung or top-hung. See the WEOS drawing and a selling estimate before GST. For 65 mm heavy doors, door-specific locks or mixed layouts, <a href="/contact">request a project quote</a>.</p>
+    <form>
+     <fieldset><legend>Sample opening sizes (width × height)</legend>
+      <button type="button" data-size="457.2,914.4" aria-pressed="false"><strong class="wm-size-dim">1.5 × 3 ft</strong><span class="wm-size-name">Casement window</span></button>
+      <button type="button" data-size="609.6,1219.2" aria-pressed="true"><strong class="wm-size-dim">2 × 4 ft</strong><span class="wm-size-name">Casement window</span></button>
+      <button type="button" data-size="762,1524" aria-pressed="false"><strong class="wm-size-dim">2.5 × 5 ft</strong><span class="wm-size-name">Casement window</span></button>
+      <button type="button" data-size="914.4,1524" aria-pressed="false"><strong class="wm-size-dim">3 × 5 ft</strong><span class="wm-size-name">Casement window</span></button>
+     </fieldset>
+     <label>Width (mm)<input name="width" type="number" min="1" max="10000" step="any" value="609.6" required></label>
+     <label>Height (mm)<input name="height" type="number" min="1" max="10000" step="any" value="1219.2" required></label>
+     <label>Opening<select name="opening"><option value="side_hung_left">Side-hung · left hinge</option><option value="side_hung_right">Side-hung · right hinge</option><option value="top_hung">Top-hung</option><option value="fixed">Fixed glass</option><option value="custom">Mixed fixed and opening · custom quote</option></select></label>
+     <label>Glass<select name="glass"><option value="6mm_toughened">6 mm clear toughened</option><option value="8mm_toughened">8 mm clear toughened</option><option value="10mm_toughened">10 mm clear toughened · request fit check</option><option value="12mm_toughened">12 mm clear toughened · request fit check</option><option value="lam_5_152_5">Laminated 5 + 1.52 + 5 mm · request fit check</option><option value="dgu_5_8_5">DGU 5 + 8 + 5 mm · request fit check</option><option value="5mm_clear_toughened">5 mm clear toughened · custom quote</option><option value="dgu_custom_22">DGU, 22 mm overall · custom quote</option><option value="dgu_custom_24">DGU, 24 mm overall · custom quote</option><option value="dgu_custom_28">DGU, 28 mm overall · custom quote</option></select></label>
+     <label>Exterior finish<select name="finish"><option value="black">Matte black</option><option value="white">Classic white</option><option value="anthracite">Anthracite grey</option><option value="charcoal">Textured charcoal</option><option value="oak">Wood-grain oak</option><option value="teak">Wood-grain teak</option><option value="walnut">Wood-grain walnut</option></select></label>
+     <label>Add-ons<select name="extras"><option value="none">No add-ons</option><option value="mesh">Openable mesh</option><option value="grill">Aluminium grill</option><option value="mesh_grill">Openable mesh + aluminium grill</option><option value="multipoint">Multipoint lock</option></select></label>
+     <label>Quantity<input name="qty" type="number" min="1" max="100" step="1" value="1" required></label>
+     <label>Display market<select name="market"><option value="IN">India · INR</option><option value="AE">United Arab Emirates · AED</option><option value="SA">Saudi Arabia · SAR</option><option value="QA">Qatar · QAR</option><option value="GB">United Kingdom · GBP</option><option value="US">United States · USD</option><option value="CA">Canada · CAD</option><option value="DE">Germany · EUR</option><option value="AU">Australia · AUD</option><option value="SG">Singapore · SGD</option></select></label>
+    </form>
+    <div class="wm-package-amount"><strong>Window package total</strong><output data-package-amount>Price confirmation required</output><small data-market-amount hidden></small></div>
+    <p class="domal-live-status" role="status">Choose your opening and dimensions.</p>
+    <div class="wm-track-actions"><button type="button" data-add-estimate class="wm-track-primary" disabled>Add to My Estimate</button><a data-window-quote class="wm-track-primary" href="https://wa.me/917895328080?text=Hi%20WoodenMax%2C%20please%20quote%20my%2050%20mm%20Euro%20Casement%20window." target="_blank" rel="noopener">Send size for quote</a></div><details class="wm-installation-accordion"><summary>Installation coverage</summary><p>Supply and installation are available across Telangana (including Hyderabad) and Delhi NCR. Elsewhere in India, projects below ₹15 lakh are supply only. For larger projects, installation is quoted separately if available. Outside India, supply only. Calculator amounts are indicative; your final quote reflects the site and agreed scope. <a href="/policies/installation-policy">Installation policy</a></p></details>
+    <noscript><p>Enable JavaScript to see a drawing, or send your opening size for a quote.</p></noscript>
+   </div>
+   <figure class="wm-track-drawing"><img alt="" hidden decoding="async"></figure>
+  </div>
+ </div>
       </div>
 <section id="wm-standard-packages" class="wm-std-pkg wm-std-pkg--premium" data-product-id="openable-aluminium-doors-windows" data-ssr="0" aria-label="Openable configuration cards">
   <div class="wm-std-pkg-inner">
@@ -469,7 +305,7 @@
       <div class="wm-std-pkg-header-text">
         <p class="wm-std-pkg-eyebrow">Configuration guides</p>
         <h2 class="wm-std-pkg-h2">Openable door &amp; casement configurations</h2>
-        <p class="wm-std-pkg-sub">Hub focus: <strong>50 mm</strong> &amp; <strong>65 mm</strong> hinged doors and matching casements. Use the live calculator for series, glass, and locks — no fixed package totals on this hub. Full <strong>40 mm</strong> top-hung window → <a href="/products/aluminium-windows/top-hung-casement-window">product guide</a>.</p>
+        <p class="wm-std-pkg-sub">Hub focus: <strong>50 mm</strong> &amp; <strong>65 mm</strong> hinged doors and matching casements. Use the live calculator for 40 and 50 mm window layouts, glass and finish. For 65 mm doors or custom hardware, request a project quote. Full <strong>40 mm</strong> top-hung window → <a href="/products/aluminium-windows/top-hung-casement-window">product guide</a>.</p>
       </div>
       <button type="button" class="wm-std-pkg-btn wm-std-pkg-btn--custom-top" data-action="pkg-custom-top" onclick="document.getElementById('price-calculator-seo-casement-price')?.scrollIntoView({behavior:'smooth'})">Open Calculator</button>
     </header>
@@ -477,26 +313,26 @@
       <article class="wm-std-pkg-card" style="overflow:hidden;">
         <img loading="lazy" decoding="async" src="/images/products/Casement%20Window/casement-window-side-hinged-design.webp" alt="Side-hung aluminium casement window" style="width:100%;height:140px;object-fit:cover;">
         <div class="wm-std-pkg-card-top"><h3 class="wm-std-pkg-title">Side-Hung Aluminium Casement Window</h3><p class="wm-std-pkg-specs">Matching 50 mm window planning · compression seal</p></div>
-        <p class="wm-std-pkg-note">Configure in calculator · glass &amp; locks extra</p>
-        <div class="wm-std-pkg-actions"><button type="button" class="wm-std-pkg-btn wm-std-pkg-btn--custom" onclick="document.getElementById('price-calculator-seo-casement-price')?.scrollIntoView({behavior:'smooth'});var c=document.getElementById('calc-config');if(c){c.value='casement-window';c.dispatchEvent(new Event('change'));}">Plan this config</button></div>
+        <p class="wm-std-pkg-note">See current selling estimate for this window</p>
+        <div class="wm-std-pkg-actions"><a class="wm-std-pkg-btn wm-std-pkg-btn--custom" href="#price-calculator-seo-casement-price">Calculate window</a></div>
       </article>
       <article class="wm-std-pkg-card" style="overflow:hidden;">
         <img loading="lazy" decoding="async" src="/images/products/aluminium-windows/slim-entrance-aluminium-glass-door.webp" alt="Single-leaf aluminium hinged door" style="width:100%;height:140px;object-fit:cover;">
         <div class="wm-std-pkg-card-top"><h3 class="wm-std-pkg-title">Single-Leaf Aluminium Hinged Door</h3><p class="wm-std-pkg-specs">Typical 3×7 / 3×8 ft · 50 mm Door &amp; Window Series</p></div>
-        <p class="wm-std-pkg-note">Configure in calculator · glass &amp; locks extra</p>
-        <div class="wm-std-pkg-actions"><button type="button" class="wm-std-pkg-btn wm-std-pkg-btn--custom" onclick="document.getElementById('price-calculator-seo-casement-price')?.scrollIntoView({behavior:'smooth'});var c=document.getElementById('calc-config');if(c){c.value='single-hinged-door';c.dispatchEvent(new Event('change'));}">Plan this config</button></div>
+        <p class="wm-std-pkg-note">Glass and door hardware quoted for your opening</p>
+        <div class="wm-std-pkg-actions"><a class="wm-std-pkg-btn wm-std-pkg-btn--custom" href="/contact">Request hinged-door quote</a></div>
       </article>
       <article class="wm-std-pkg-card" style="overflow:hidden;">
         <img loading="lazy" decoding="async" src="/images/products/aluminium-windows/french-aluminium-door-georgian-bar.webp" alt="Double-leaf aluminium French door" style="width:100%;height:140px;object-fit:cover;">
         <div class="wm-std-pkg-card-top"><h3 class="wm-std-pkg-title">Double-Leaf Aluminium French Door</h3><p class="wm-std-pkg-specs">Typical 6×8 ft · 50 mm or 65 mm Heavy Door Series</p></div>
-        <p class="wm-std-pkg-note">Configure in calculator · glass &amp; locks extra</p>
-        <div class="wm-std-pkg-actions"><button type="button" class="wm-std-pkg-btn wm-std-pkg-btn--custom" onclick="document.getElementById('price-calculator-seo-casement-price')?.scrollIntoView({behavior:'smooth'});var c=document.getElementById('calc-config');if(c){c.value='double-hinged-door';c.dispatchEvent(new Event('change'));}">Plan this config</button></div>
+        <p class="wm-std-pkg-note">Glass and door hardware quoted for your opening</p>
+        <div class="wm-std-pkg-actions"><a class="wm-std-pkg-btn wm-std-pkg-btn--custom" href="/contact">Request French-door quote</a></div>
       </article>
       <article class="wm-std-pkg-card" style="overflow:hidden;">
         <img loading="lazy" decoding="async" src="/images/products/slimline-glass-doors-pic/Heavy-Duty-System-Window-Frame-with-Toughened-Glass-elevation-doors.webp" alt="Heavy-duty aluminium entrance door" style="width:100%;height:140px;object-fit:cover;">
         <div class="wm-std-pkg-card-top"><h3 class="wm-std-pkg-title">Heavy-Duty Aluminium Entrance Door</h3><p class="wm-std-pkg-specs">Tall openings · 65 mm focus · site engineering for height</p></div>
-        <p class="wm-std-pkg-note">Configure in calculator · glass &amp; locks extra</p>
-        <div class="wm-std-pkg-actions"><button type="button" class="wm-std-pkg-btn wm-std-pkg-btn--custom" onclick="document.getElementById('price-calculator-seo-casement-price')?.scrollIntoView({behavior:'smooth'});var s=document.getElementById('calc-series');if(s){s.value='65';s.dispatchEvent(new Event('change'));}">Plan 65 mm</button></div>
+        <p class="wm-std-pkg-note">Glass and door hardware quoted for your opening</p>
+        <div class="wm-std-pkg-actions"><a class="wm-std-pkg-btn wm-std-pkg-btn--custom" href="/contact">Request 65 mm quote</a></div>
       </article>
       <article class="wm-std-pkg-card" style="overflow:hidden;">
         <img loading="lazy" decoding="async" src="/images/products/aluminium-windows/top-hung-aluminium-casement-window.webp" alt="Top-hung aluminium window 40 mm" style="width:100%;height:140px;object-fit:cover;">
@@ -619,13 +455,9 @@
   <!-- Floating calculator removed — Calculator Finder retained -->
   <script defer src="/js/main.js?v=20261216-gsc-pricing"></script>
   <script defer src="/js/email-submitter.js"></script>
-  <script src="/js/calculator/configs.js?v=20261030openable" defer></script>
   <script defer src="/js/pincode-lookup.js?v=20260620c"></script>
-  <script src="/js/calculator/base.js?v=20261211-calc-events" defer></script>
-  <script src="/js/calculator/extensions/openable-aluminium-doors-windows.js?v=20261030openable" defer></script>
-  <script src="/js/calculator/loader.js?v=20261030openable" defer></script>
-  <script src="/js/calculator/smooth-typing-indicator.js" defer></script>
-  <script src="/js/calculator/multiple-sizes-calculator.js?v=20261211-calc-events" defer></script>
+<script defer src="/js/window-preview-transport.js?v=20261219-weos-estimate"></script>
+<script defer src="/js/window-finish-swatches.js?v=20261219-coat-price"></script>
   <script src="/js/mobile-collapsible-sections.js" defer></script>
   <script src="/js/product-image-gallery.js?v=20260801s1" defer></script>
   <script defer src="/js/quote-store.js?v=20260620a"></script>
@@ -635,5 +467,6 @@
   <script src="/js/site-nav.js?v=20261211-copy-verified" defer></script>
   <script src="/js/product-page-pilot.js?v=20261114m1" defer></script>
   <script src="/js/site-footer.js?v=20261217-address" defer></script>
+<script defer src="/js/domal-weos-preview.js?v=20261219-coat-price"></script>
 </body>
 </html>
