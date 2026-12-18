@@ -407,6 +407,8 @@
       }finally{clearTimeout(timer);if(this.generation===generation)this.pendingKey=null;}
     }
     tint(svg,finish){
+      // Keep WEOS's polished art in both the estimate image and sliding preview.
+      if(finish==='rose_gold'&&/data-metal-sheen="glossy-rose-gold"/.test(svg))return svg;
       const colours={matt_black:'#2c2d2e',brush_gold:'#ad9159',rose_gold:'#b5796e'};
       const coat=colours[finish];
       if(!coat)return svg;
