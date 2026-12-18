@@ -1799,6 +1799,42 @@
  <style id="wm-critical-css">:root{--luxury-white:#f8f8f6;--gold:#b8893d;--gold-soft:#d4b170;--gold-deep:#8a6321;--noir:#0a0e17;--bg-primary:#f8f8f6;--bg-secondary:#fbf8f1;--text-primary:#0b0b0b;--text-secondary:#3b4252;--text-muted:#6b7280;--heading-color:#0a0e17;--font-sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;--font-serif:'Cormorant Garamond','Playfair Display',Georgia,serif;--gold-400:#d4b170;--gold-500:#b8893d;--gold-600:#8a6321} *,*::before,*::after{box-sizing:border-box;margin:0;padding:0} html,body{overflow-x:hidden;max-width:100vw} html{scroll-behavior:auto;scroll-padding-top:76px} body{font-family:var(--font-sans);background:#f8f8f6;color:#0b0b0b;line-height:1.6;min-height:100vh} img{max-width:100%;height:auto;display:block} .container{max-width:1280px;margin:0 auto;padding:0 1rem;width:100%} .navbar,.wm-navbar{position:fixed;top:0;width:100%;z-index:1000;background:rgba(6,10,15,.85);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-bottom:1px solid rgba(255,255,255,.04)}body{padding-top:64px}  .navbar-content,.wm-navbar-inner{display:flex;align-items:center;justify-content:space-between;padding:.75rem 1rem;max-width:1280px;margin:0 auto;width:100%;min-height:64px} .navbar-logo,.wm-logo{display:flex;align-items:center;gap:.75rem;text-decoration:none;color:#f8f8f6} .navbar-logo img,.wm-logo img{width:40px;height:40px;object-fit:contain} .hero-slider{position:relative;height:100vh;min-height:600px;width:100%;overflow:hidden;background:#0a0e17} .slide{position:absolute;inset:0;opacity:0;z-index:0;transition:opacity 1s ease-in-out} .slide.active{opacity:1;z-index:10} .slide-image-container{position:absolute;inset:0;overflow:hidden} .slide-image{width:100%;height:100%;object-fit:cover} .slide-overlay{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(255,255,255,.1),rgba(255,255,255,.15))} .slide-content{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:1rem;padding-top:100px} .slide-title{font-size:clamp(2rem,5vw,4rem);color:#0f172a;margin-bottom:1rem;line-height:1.1} .product-detail-hero{padding:8rem 0 3rem;background:linear-gradient(180deg,#fbf8f1,#fff)} .cluster-hero{padding:3rem 0 2.5rem;background:linear-gradient(180deg,#fbf8f1,#fff);border-bottom:1px solid rgba(184,137,61,.15)} .cluster-hero-grid{display:grid;grid-template-columns:1fr;gap:2rem;align-items:center} .cluster-hero h1{font-family:var(--font-serif);font-size:clamp(1.85rem,3.5vw,2.6rem);color:#0f172a;margin:0 0 .85rem;line-height:1.15} .page-header-bg{min-height:280px;background-size:cover;background-position:center} .founder-strip{padding:3rem 0;background:linear-gradient(180deg,#fffcf4,#fffaf0);border-top:1px solid rgba(184,137,61,.18);border-bottom:1px solid rgba(184,137,61,.18)} @media(min-width:768px){.container{padding:0 1.5rem}.cluster-hero-grid{grid-template-columns:1.1fr 1fr}} @media(min-width:1024px){.container{padding:0 2rem}}</style>
 
  
+<style id="alum-compact-layout">
+.alum-hero.alum-compact{padding:.75rem 0 .85rem}
+.alum-compact .alum-hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,235px);align-items:center;gap:1.4rem}
+.alum-compact .alum-hero-content{grid-column:1;grid-row:1;display:block;min-width:0}
+.alum-compact .alum-hero-image{grid-column:2;grid-row:1;width:100%;min-width:0;align-self:center}
+.alum-compact .alum-hero-image img{width:100%;height:auto;aspect-ratio:16/9;min-height:0;max-height:148px;object-fit:cover;border-radius:10px}
+.alum-compact .alum-hero-title{font-size:clamp(1.7rem,3vw,2.55rem);margin:0 0 .35rem;line-height:1.1}
+.alum-compact .alum-hero-desc{font-size:.94rem;line-height:1.45;margin:0 0 .5rem}
+.alum-compact .alum-hero-quick-note{margin:0;font-size:.88rem;line-height:1.4;padding:.42rem .65rem}
+#products.alum-products-section{padding-top:.65rem;padding-bottom:1.15rem}
+#product-pages{margin-top:0}
+#product-pages>.alum-hub-group-title{margin-bottom:.55rem}
+.alum-optional{display:grid;gap:.45rem;margin:.7rem 0 1.15rem}
+.alum-optional details,.alum-standalone-detail{min-width:0;border:1px solid #e5dccb;border-radius:8px;background:#fff}
+.alum-optional summary,.alum-standalone-detail summary{cursor:pointer;padding:.65rem .8rem;font-weight:650;color:#172532;line-height:1.35}
+.alum-optional summary:focus-visible,.alum-standalone-detail summary:focus-visible{outline:2px solid #10586b;outline-offset:2px}
+.alum-optional-body{padding:.2rem .8rem .8rem;color:#334155;font-size:.88rem;line-height:1.5}
+.alum-optional-body p{margin:.6rem 0}
+.alum-buyer-table{overflow:auto}
+.alum-buyer-table table{width:100%;border-collapse:collapse;text-align:left;overflow-wrap:anywhere}
+.alum-buyer-table th,.alum-buyer-table td{border-bottom:1px solid #e6e2d9;padding:.42rem .55rem;vertical-align:top}
+.alum-buyer-table thead{background:#fbf8f1}
+.alum-buyer-table tbody th{width:21%}
+.alum-local-compact.wm-keyword-map{padding:.2rem 0 .9rem}
+@media(max-width:768px){
+.alum-compact .alum-hero-grid{grid-template-columns:minmax(0,1fr) 84px;gap:.55rem}
+.alum-compact .alum-hero-image{align-self:start;margin-top:.15rem}
+.alum-compact .alum-hero-image img{aspect-ratio:1;height:auto;min-height:0;max-height:none}
+.alum-compact .alum-hero-title{font-size:1.53rem;line-height:1.12}
+.alum-compact .alum-hero-desc,.alum-compact .alum-hero-quick-note{font-size:.79rem}
+.alum-compact .alum-hero-quick-note{padding:.3rem .42rem}
+.alum-buyer-table table{font-size:.77rem}
+.alum-buyer-table th,.alum-buyer-table td{padding:.32rem .3rem}
+}
+@media(max-width:380px){.alum-compact .alum-hero-grid{grid-template-columns:minmax(0,1fr) 66px}}
+</style>
 </head>
 <body>
  
@@ -1817,135 +1853,23 @@
  <!-- Mobile Menu -->
  
 
- <div class="container alum-crosssite-note" style="max-width: 1200px; margin: 0 auto; padding: 0 1rem 0.75rem;">
- <p style="margin: 0; padding: 0.5rem 0.75rem; background: #f8fafc; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 0.8rem; color: #475569; line-height: 1.5;">
- <strong>Need a size-led estimate?</strong>
- <a href="/aluminium-window-price-calculator" style="font-weight:600;color:#8a6321;">Aluminium window price calculator</a>
- <span class="alum-hide-sm">·</span>
- <a href="/calculators">All calculators</a>
- </p>
- </div>
-
- <!-- ============================================
- HERO SECTION - Left Photo, Right Content
- ============================================ -->
- <section class="alum-hero">
- <div class="container">
- <div class="alum-hero-grid">
- <!-- Left: Photo -->
+ <section class="alum-hero alum-compact">
+ <div class="container"><div class="alum-hero-grid">
  <div class="alum-hero-image">
- <img loading="eager" fetchpriority="high" src="/images/products/aluminium-windows/luxury-aluminium-elevation-windows-doors-villa.webp" alt="Modern villa elevation featuring custom aluminium windows and glass doors by WoodenMax" width="800" height="510" decoding="async">
- </div>
- 
- <!-- Right: Content -->
+ <img loading="eager" fetchpriority="high" src="/images/products/aluminium-windows/luxury-aluminium-elevation-windows-doors-villa.webp" alt="Modern villa elevation featuring custom aluminium windows and glass doors by WoodenMax" width="800" height="510" decoding="async"></div>
  <div class="alum-hero-content">
- <span class="alum-hero-badge">
- <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
- Premium Quality Since 2008
- </span>
- <h1 class="alum-hero-title">Aluminium Windows for Homes &amp; Villas</h1>
- <p class="alum-hero-desc">WoodenMax manufactures made-to-measure aluminium windows in Hyderabad. Choose 2-track sliding where there’s no swing space, 3-track for a separate mosquito screen, or casement if you want a hinged window. <span class="alum-hero-desc-more"><a href="/aluminium-window-price-calculator">Compare live estimates by size</a> or <a href="/products/aluminium-windows/aluminium-window-price-per-sqft">compare indicative rates per sq ft</a>.</span> <span data-wm-powder-spec>WoodenMax standard powder coat (when selected): <strong>45–65&nbsp;µm</strong> dry-film thickness on metal profiles.</span></p>
- <p class="alum-hero-quick-note" id="alum-category-price-range"><strong>₹550–₹3,000 per sq ft</strong> before GST. Category planning range only; check your size, glass and fitting in the product calculator.</p>
-
- <!-- Quick links to individual window types -->
- <div class="alum-hero-quick" data-nosnippet>
- <a class="alum-hero-price" href="/products/aluminium-windows/3-track-sliding-window">
- <span class="alum-hero-price-name">3-Track Sliding</span>
- <strong>Mesh option</strong>
- <span class="alum-hero-price-note">with mesh · calculator</span>
- </a>
- <a class="alum-hero-price" href="/products/aluminium-windows/aluminium-sliding-window">
- <span class="alum-hero-price-name">2-Track Premium</span>
- <strong>29 mm sliding</strong>
- <span class="alum-hero-price-note">29mm · DGU glass</span>
- </a>
- <a class="alum-hero-price" href="/products/aluminium-windows/top-hung-casement-window">
- <span class="alum-hero-price-name">Top-Hung Casement</span>
- <strong>Outward opening</strong>
- <span class="alum-hero-price-note">Kitchen · bath</span>
- </a>
- <a class="alum-hero-price" href="/products/aluminium-windows/2-track-french-sliding-door">
- <span class="alum-hero-price-name">French Door</span>
- <strong>Arch option</strong>
- <span class="alum-hero-price-note">Arch panel · villa</span>
- </a>
- </div>
- 
- <div class="alum-hero-features">
- <div class="alum-hero-feature">
- <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
- 10-Year Profile Warranty
- </div>
- <div class="alum-hero-feature">
- <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/></svg>
- 6063 T6 Grade
- </div>
- <div class="alum-hero-feature">
- <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20"/><path d="M2 12h20"/></svg>
- Saint-Gobain Glass
- </div>
- <div class="alum-hero-feature">
- <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>
- Imported Hardware
- </div>
- </div>
- 
- <!-- Trust Badges -->
- <div class="alum-hero-trust-badges">
- <div class="alum-hero-trust-badge">
- <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
- <span><strong>10-Year</strong> Frame Warranty</span>
- </div>
- <div class="alum-hero-trust-badge">
- <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
- <span><strong>127+</strong> Customer Reviews</span>
- </div>
- <div class="alum-hero-trust-badge">
- <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
- <span><strong>15+</strong> Years Experience</span>
- </div>
- </div>
- 
- <div class="alum-hero-actions">
- <a href="#products" class="btn btn-primary">Explore Products</a>
- <a href="/contact" class="btn btn-outline">Request Consultation</a>
- </div>
-
- <!-- Mobile: one-tap jump to each option group -->
- <nav class="alum-hero-jump" aria-label="Jump to section">
- <a href="#product-pages">Products</a>
- <a href="#system-guides">System guides</a>
- <a href="#calculators">Calculators</a>
- <a href="#more-guides">More guides</a>
- <a href="#rate-table">Compare styles</a>
- <a href="#window-keywords">Popular searches</a>
- </nav>
- </div>
- </div>
- </div>
+ <h1 class="alum-hero-title">Aluminium Windows</h1>
+ <p class="alum-hero-desc">An aluminium window uses aluminium profiles to frame the glass. Choose fixed for light, sliding where swing space is tight, or a hinged window for ventilation. WoodenMax makes windows to order in Hyderabad.</p>
+ <p class="alum-hero-quick-note" id="alum-category-price-range"><strong>₹550–₹3,000 per sq ft</strong> before GST. Planning range only; size, glass and fitting affect the estimate.</p>
+ </div></div></div>
  </section>
 
- <!-- product cards first; keyword/city rails follow -->
+  <!-- product cards first; keyword/city rails follow -->
  <div class="alum-hub-main-flow">
  <section class="alum-products-section" id="products">
  <div class="container">
- <div class="alum-products-header">
- <h2>Aluminium window products, system guides &amp; calculators</h2>
- <p>Explore finished aluminium windows fabricated to project sizes using sourced profiles, glass and hardware. Compare sliding, casement and slim systems, then open each product for specifications and a live estimate where available.<span class="alum-hide-sm"> City-specific rates and dedicated price calculators are listed below.</span></p>
- <div class="alum-hub-count">
- <a href="#product-pages">Products</a>
- <a href="#system-guides">System guides</a>
- <a href="#calculators">Calculators</a>
- <a href="#more-guides">More guides</a>
- </div>
- </div>
-
- <!-- Recovery: direct routes for different search intents -->
-<div class="container" aria-label="Choose aluminium window information" style="padding-top:1rem;padding-bottom:1rem">
-<p><strong>Choose your next step:</strong> Explore <a href="/products/aluminium-windows/3-track-sliding-window">3-track sliding windows with mesh</a> or <a href="/products/aluminium-windows/aluminium-sliding-window">2-track sliding systems</a>; compare <a href="/products/aluminium-windows/aluminium-window-price-per-sqft">window prices per square foot</a>; calculate a <a href="/products/aluminium-windows/aluminium-sliding-window-price-calculator">sliding window estimate</a>; or check <a href="/products/aluminium-windows/aluminium-window-price-hyderabad">Hyderabad window pricing</a>. WoodenMax supplies finished, custom-fabricated window systems rather than raw aluminium extrusions.</p>
-</div>
-<div class="alum-hub-group" id="product-pages">
- <h3 class="alum-hub-group-title">Products <em>specs + live calculator</em></h3>
+ <div class="alum-hub-group" id="product-pages">
+ <h2 class="alum-hub-group-title">Explore aluminium windows <em>specs &amp; calculators</em></h2>
  <div class="alum-products-grid">
 
  <a href="/products/aluminium-windows/3-track-sliding-window" class="alum-product-card">
@@ -2093,6 +2017,40 @@
  </a>
 
  </div>
+ </div>
+
+ <div class="alum-optional" id="window-buyer-guide">
+ <details id="rate-table">
+ <summary>Compare opening styles and where to use them</summary>
+ <div class="alum-optional-body">
+ <div class="alum-buyer-table">
+ <table><thead><tr><th scope="col">Type</th><th scope="col">Best for</th><th scope="col">Trade-off</th></tr></thead><tbody>
+ <tr><th scope="row">Fixed</th><td>Daylight and uninterrupted views.</td><td>Does not open.</td></tr>
+ <tr><th scope="row">Sliding</th><td>Balconies or rooms with little swing space.</td><td>Panels typically stack across part of the opening.</td></tr>
+ <tr><th scope="row">Side-hung casement</th><td>A wider opening for ventilation.</td><td>Needs swing clearance.</td></tr>
+ <tr><th scope="row">Top-hung</th><td>Controlled vent opening in kitchens and bathrooms.</td><td>Usually opens only to a limited angle.</td></tr>
+ <tr><th scope="row">Tilt-and-turn</th><td>Tilt for airflow or swing inward for access.</td><td>Needs interior swing clearance.</td></tr>
+ </tbody></table></div>
+ <p><strong>When is slimline worth it?</strong> Narrow sightlines have the biggest visual effect on wide or tall openings, where more glass and less visible frame can give modern homes and villas a cleaner look. A standard section may be better value on a small window. A slim visible face can still need a deeper, heavier section.</p>
+ </div>
+ </details>
+ <details id="material-life-service">
+ <summary>Compare aluminium, finish and replaceable parts</summary>
+ <div class="alum-optional-body">
+ <p>Choose a frame designed to last and parts you can replace. A frame and its rollers, seals and locks need not wear out together; life depends on the specification, exposure, installation, drainage and care.</p>
+ <div class="alum-buyer-table">
+ <table><thead><tr><th scope="col">Check</th><th scope="col">What to specify</th><th scope="col">Why it matters</th></tr></thead><tbody>
+ <tr><th scope="row">Alloy &amp; temper</th><td>Certified 6063-T5 or 6063-T6 to suit the system. T6 typically has higher strength than T5 in the same alloy. T5 is not automatically poor quality.</td><td>An under-strength section can bend out of alignment. Temper by itself does not prevent fading.</td></tr>
+ <tr><th scope="row">Profile wall</th><td>Ask for actual wall thickness in mm, not profile depth. Around 1.2 mm is a starting reference for suitable standard windows and doors. Heavy-duty slim profiles can be around 1.8–2.2 mm; selected sections for larger or heavier sashes may need 2.5 mm or a different section. Match the whole system to span, glass load and wind exposure.</td><td>An undersized section can flex, loosen fixings, make the sash rub or reduce seal contact. Thickness alone does not protect finish.</td></tr>
+ <tr><th scope="row">Exterior finish</th><td>Use exterior-grade powder with the supplier’s cleaning, pretreatment, rinsing and cure instructions, including time at the specified metal temperature. <span data-wm-powder-spec>WoodenMax standard powder coat (when selected): <strong>45–65&nbsp;µm</strong> dry-film thickness on metal profiles.</span></td><td>Wrong powder can chalk or fade. Poor preparation or cure can lead to loss of adhesion and peeling.</td></tr>
+ <tr><th scope="row">Joints &amp; site repair</th><td>Choose serviceable mechanical joints and accessible fasteners. Ask how rollers, brush seals and locks can be changed on site while leaving the frame installed, and whether spares are available.</td><td>Some sashes need lifting off the track, but a worn wheel needn’t mean replacing the entire window.</td></tr>
+ <tr><th scope="row">Sliding hardware</th><td>Use load-rated rollers with SS304 components where compatible. Select the proper fin-seal pile brush or EPDM gasket specified by the system.</td><td>An underrated roller can wear early; an ill-fitting seal can leave gaps or make the shutter stiff.</td></tr>
+ <tr><th scope="row">Glass support &amp; sealing</th><td>Use specified EPDM for dry glazing and compatible glazing silicone where wet glazing calls for it. Keep the glazing beads, setting blocks and drainage specified by the system.</td><td>Using silicone in place of missing glass support or the correct gasket can lead to leakage and make service harder.</td></tr>
+ <tr><th scope="row">Openable hardware</th><td>Pick load-rated hinges or rated friction stays as specified. Where suitable, use a compatible hold-open arm or opening restrictor matched to the sash and hardware. Keep handle/lock compatibility and spares in mind.</td><td>Wrong hardware can sag or allow slamming. Ordinary hold-open hardware is not a safety or high-wind restraint.</td></tr>
+ </tbody></table></div>
+ <p>Standard aluminium frames conduct heat; ask about thermal breaks and suitable glazing where heat transfer matters. See our <a href="/policies/warranty-policy">component warranty</a> for scope.</p>
+ </div>
+ </details>
  </div>
 
  <div class="alum-hub-group" id="system-guides">
@@ -2307,10 +2265,13 @@
  </div>
  </div>
 
- <div class="alum-hub-more-guides" id="more-guides">
- <p>More guides — compare, Domal, glass &amp; city rate pages</p>
+ <details class="alum-hub-more-guides alum-standalone-detail" id="more-guides">
+ <summary>More window guides, city rates and calculators</summary>
+ <div class="alum-optional-body">
  <div class="alum-hub-more-links">
- <a href="/products/aluminium-windows/aluminium-window-price-per-sqft">Price per sqft hub</a>
+ <a href="/aluminium-window-price-calculator">Aluminium window price calculator</a>
+ <a href="/calculators">All calculators</a>
+ <a href="/products/aluminium-windows/aluminium-window-price-per-sqft">Price per sq ft guide</a>
  <a href="/products/aluminium-windows/domal-window-price">Domal window price</a>
  <a href="/products/aluminium-windows/sliding-vs-casement-window">Sliding vs casement</a>
  <a href="/products/aluminium-windows/best-aluminium-window-for-home">Best for home</a>
@@ -2325,8 +2286,8 @@
  <a href="/products/aluminium-windows/aluminium-window-price-vijayawada">Vijayawada rates</a>
  <a href="/products/aluminium-windows/aluminium-window-price-visakhapatnam">Visakhapatnam rates</a>
  <a href="/products/aluminium-windows/aluminium-window-price-warangal">Warangal rates</a>
- </div>
- </div>
+ </div></div>
+ </details>
 
  <a href="/products/glass-railing" class="alum-hub-crosslink">
  <div>
@@ -2338,229 +2299,22 @@
 
  </div>
  </section>
- <section class="wm-keyword-map" id="window-keywords">
+ <section class="wm-keyword-map alum-local-compact" id="window-keywords">
  <div class="container">
- <h2 class="cluster-h2">Popular searches &amp; room chooser</h2>
- <p class="wm-keyword-map-lead">High-volume queries and room-first picks — open the matching product or calculator for live ₹/sqft.</p>
- <div class="wm-keyword-map-grid">
- <a class="wm-keyword-map-link" href="/products/aluminium-windows/aluminium-window-price-per-sqft"><strong>aluminium window price per sq ft</strong><span>All types compared · sliding, casement, French</span></a>
- <a class="wm-keyword-map-link" href="/products/aluminium-windows/domal-window-price"><strong>domal window price per sq ft</strong><span>27mm / 27x65 · honest guide</span></a>
- <a class="wm-keyword-map-link" href="/products/aluminium-windows/3-track-sliding-window"><strong>3 track sliding window price</strong><span>with mesh · live calculator</span></a>
- <a class="wm-keyword-map-link" href="/products/aluminium-windows/2-track-aluminium-window-price"><strong>sliding window price per sqft</strong><span>29mm premium 2-track</span></a>
- <a class="wm-keyword-map-link" href="/products/aluminium-windows/aluminium-system-window-price"><strong>system aluminium windows / system window price</strong><span>Multipoint lock series</span></a>
- <a class="wm-keyword-map-link" href="/products/aluminium-windows/top-hung-casement-window"><strong>aluminium casement window / top hung window</strong><span>Openable casement</span></a>
- <a class="wm-keyword-map-link" href="/products/aluminium-windows/2-track-french-sliding-door"><strong>aluminium glass door / french sliding door</strong><span>Arch panel French</span></a>
- </div>
- <div class="alum-room-chooser" id="aw-room-chooser" style="margin-top:1.25rem;padding:1.25rem;border:1px solid rgba(15,23,42,0.12);border-radius:12px;background:#fff;">
- <h3 style="margin:0 0 0.5rem;font-size:1.1rem;color:#0f172a;">Which window for which room?</h3>
- <ul style="margin:0;padding-left:1.1rem;color:#334155;font-size:0.92rem;line-height:1.55;">
- <li style="margin-bottom:0.4rem;"><strong>Bedroom / balcony (mesh)</strong> — <a href="/products/aluminium-windows/3-track-sliding-window">3-track sliding</a></li>
- <li style="margin-bottom:0.4rem;"><strong>Living / view opening</strong> — <a href="/products/aluminium-windows/aluminium-sliding-window">2-track premium sliding</a></li>
- <li style="margin-bottom:0.4rem;"><strong>Kitchen / bath / stairs</strong> — <a href="/products/aluminium-windows/top-hung-casement-window">top-hung casement</a></li>
- <li style="margin-bottom:0.4rem;"><strong>Villa / designer elevation</strong> — <a href="/products/aluminium-windows/slimline-aluminium-window">slimline casement</a> or <a href="/products/aluminium-windows/slim-entrance-glass-door">slim entrance door</a></li>
- </ul>
- <p style="margin:0.85rem 0 0;color:#475569;font-size:0.88rem;line-height:1.5;">For size-based examples and finishes, open the <a href="/products/aluminium-windows/3-track-sliding-window">3-track mesh calculator</a> or compare the <a href="/products/aluminium-windows/domal-window-price">2-track Domal calculator</a>.</p>
- </div>
- <h3 class="cluster-h2" id="city-hubs" style="margin-top:1.75rem;font-size:1.25rem;">City hubs</h3>
- <p class="wm-keyword-map-lead">Local windows, install &amp; rates — separate from the product calculators above.</p>
- <div class="wm-keyword-map-grid">
- <a class="wm-keyword-map-link" href="/city/hyderabad"><strong>Hyderabad hub</strong><span>Factory + site assessment</span></a>
- <a class="wm-keyword-map-link" href="/city/bangalore"><strong>Bengaluru hub</strong><span>Sliding &amp; casement</span></a>
- <a class="wm-keyword-map-link" href="/city/delhi"><strong>Delhi NCR hub</strong><span>Domal &amp; system</span></a>
- <a class="wm-keyword-map-link" href="/city/mumbai"><strong>Mumbai hub</strong><span>High-rise glass</span></a>
- <a class="wm-keyword-map-link" href="/city/pune"><strong>Pune hub</strong><span>Villa windows</span></a>
- <a class="wm-keyword-map-link" href="/city/jaipur"><strong>Jaipur hub</strong><span>Powder coat finishes</span></a>
- <a class="wm-keyword-map-link" href="/city/lucknow"><strong>Lucknow hub</strong><span>Residential projects</span></a>
- </div>
- </div>
- </section>
-
- <!-- Rate comparison — after product cards on mobile (order:4 in .alum-hub-main-flow) -->
- <section class="alum-rate-section" id="rate-table">
- <div class="container">
- <div class="hub-rate-comparison-panel" data-nosnippet>
- <div class="hub-rate-head">
- <h3>Compare aluminium window types and guides</h3>
- <p>Choose a product or guide by application. Compare like-for-like specs, then open the matching calculator for your own opening, glass and finish.</p>
- </div>
- <div class="hub-rate-table-wrap">
- <table class="hub-rate-table">
- <thead>
- <tr>
- <th>Product / guide</th>
- <th>Best for</th>
- </tr>
- </thead>
- <tbody>
- <tr class="hub-rate-group-row"><td colspan="2">Core products</td></tr>
- <tr><td><a href="/products/aluminium-windows/3-track-sliding-window">3-Track Sliding Window with Mesh</a></td><td>Balcony, bedroom, mesh option</td></tr>
- <tr><td><a href="/products/aluminium-windows/aluminium-sliding-window">29mm Sliding Window (Premium 2-Track)</a></td><td>Premium sliding, DGU glass</td></tr>
- <tr><td><a href="/products/aluminium-windows/top-hung-casement-window">Top Hung Casement</a></td><td>Bathroom, kitchen, ventilation</td></tr>
- <tr><td><a href="/products/aluminium-windows/2-track-french-sliding-door">2 Track French Sliding Door</a></td><td>Balcony entrance, arch panel</td></tr>
- <tr><td><a href="/products/aluminium-windows/slimline-aluminium-window">Slimline Casement Window</a></td><td>Slim profile, black coating</td></tr>
- <tr><td><a href="/products/aluminium-windows/slim-entrance-glass-door">Slim Entrance Glass Door</a></td><td>Kitchen, lobby, 40mm ultra-slim</td></tr>
- <tr><td><a href="/products/aluminium-windows/full-elevation-villa-facade">Full Elevation Villa Facade</a></td><td>Complete elevation, Dubai-style villa</td></tr>
- <tr class="hub-rate-group-row"><td colspan="2">System guides</td></tr>
- <tr><td><a href="/products/aluminium-windows/aluminium-system-window-price">Aluminium system window price</a></td><td>Main system price index, 30mm tool</td></tr>
- <tr><td><a href="/products/aluminium-windows/what-is-aluminium-system-window">What is aluminium system window</a></td><td>Explainer, 50mm Euro casement</td></tr>
- <tr><td><a href="/products/aluminium-windows/system-window-vs-normal-window">System window vs normal window</a></td><td>Compare, 31mm sliding</td></tr>
- <tr><td><a href="/products/aluminium-windows/aluminium-system-window-brands-india">System window brands India</a></td><td>Brand shortlist, 52mm Gulf</td></tr>
- <tr><td><a href="/products/aluminium-windows/system-sliding-window-price">System sliding window price</a></td><td>35mm Gulf sliding</td></tr>
- <tr><td><a href="/products/aluminium-windows/system-casement-window-price">System casement window price</a></td><td>50mm Euro casement</td></tr>
- <tr><td><a href="/products/aluminium-windows/slim-system-window-price">Slim system window price</a></td><td>Slim luxury, 52mm Gulf</td></tr>
- <tr><td><a href="/products/aluminium-windows/system-window-installation">System window installation</a></td><td>Process + 40mm minimal sliding</td></tr>
- <tr><td><a href="/products/aluminium-windows/system-window-glass-options">System window glass options</a></td><td>DGU/IGU, 31mm glass-led</td></tr>
- <tr><td><a href="/products/aluminium-windows/system-window-for-villa">System window for villa</a></td><td>Villa &amp; luxury, 50mm Euro</td></tr>
- <tr class="hub-rate-group-row"><td colspan="2">Extra price &amp; compare guides</td></tr>
- <tr><td><a href="/products/aluminium-windows/4-track-sliding-window-price">4 track sliding window price</a></td><td>Multi-panel / Domal-class</td></tr>
- <tr><td><a href="/products/aluminium-windows/aluminium-window-price-per-sqft">Aluminium window price per sqft</a></td><td>Main ₹/sqft hub</td></tr>
- <tr><td><a href="/products/aluminium-windows/sliding-vs-casement-window">Sliding vs casement window</a></td><td>Side-by-side comparison</td></tr>
- <tr><td><a href="/products/aluminium-windows/best-aluminium-window-for-home">Best aluminium window for home</a></td><td>Room-by-room picks</td></tr>
- <tr><td><a href="/products/aluminium-windows/aluminium-window-price-hyderabad">Aluminium window price Hyderabad</a></td><td>City intent + rates</td></tr>
- <tr><td><a href="/products/aluminium-windows/aluminium-window-price-chandigarh">Aluminium window price Chandigarh</a></td><td>Tricity + climate notes</td></tr>
- <tr><td><a href="/products/aluminium-windows/aluminium-window-price-vijayawada">Aluminium window price Vijayawada</a></td><td>AP city intent + rates</td></tr>
- <tr><td><a href="/products/aluminium-windows/aluminium-window-price-visakhapatnam">Aluminium window price Visakhapatnam</a></td><td>Coastal city intent + rates</td></tr>
- <tr><td><a href="/products/aluminium-windows/aluminium-window-price-warangal">Aluminium window price Warangal</a></td><td>Telangana city intent + rates</td></tr>
- <tr><td><a href="/products/aluminium-windows/aluminium-window-glass-price-breakdown">Aluminium window glass price breakdown</a></td><td>Glass adders (DGU, laminated)</td></tr>
- <tr><td><a href="/products/aluminium-windows/slim-aluminium-window-price-luxury">Slim aluminium window (luxury)</a></td><td>Minimal sightlines</td></tr>
- <tr><td><a href="/products/aluminium-windows/aluminium-casement-window-price">Aluminium casement window price</a></td><td>Openable hub + calculator</td></tr>
- </tbody>
- </table>
- </div>
- <p style="margin:0.75rem 0 0;color:#64748b;font-size:0.88rem;line-height:1.5;">Also linked from product cards above: <a href="/products/aluminium-windows/2-track-aluminium-window-price">2-track price calculator</a> and <a href="/products/aluminium-windows/aluminium-sliding-window-price-calculator">sliding calculator hub</a>.</p>
- </div>
- </div>
- </section>
+ <details class="alum-standalone-detail" id="city-hubs">
+ <summary>Browse local window and installation guides</summary>
+ <div class="alum-optional-body"><div class="wm-keyword-map-grid">
+ <a class="wm-keyword-map-link" href="/city/hyderabad">Hyderabad</a>
+ <a class="wm-keyword-map-link" href="/city/bangalore">Bengaluru</a>
+ <a class="wm-keyword-map-link" href="/city/delhi">Delhi NCR</a>
+ <a class="wm-keyword-map-link" href="/city/mumbai">Mumbai</a>
+ <a class="wm-keyword-map-link" href="/city/pune">Pune</a>
+ <a class="wm-keyword-map-link" href="/city/jaipur">Jaipur</a>
+ <a class="wm-keyword-map-link" href="/city/lucknow">Lucknow</a>
+ </div></div></details>
+ </div></section>
 
  </div><!-- /.alum-hub-main-flow -->
-
- <!-- ============================================
- WHY CHOOSE SECTION
- ============================================ -->
- <section class="alum-why-section">
- <div class="container">
- <div class="alum-why-header">
- <h2>Why choose WoodenMax aluminium windows</h2>
- <p>Hindalco &amp; imported profiles, Saint-Gobain glass, imported hardware — built for Indian homes and villas.</p>
- </div>
- 
- <div class="alum-why-grid">
- <div class="alum-why-card">
- <div class="alum-why-icon">
- <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
- </div>
- <h4>Premium Profiles</h4>
- <p><strong>Hindalco & Imported Profiles</strong> - 6063 T6 grade aluminium for superior strength. Imported profiles for custom designs and specialized projects.</p>
- </div>
- 
- <div class="alum-why-card">
- <div class="alum-why-icon">
- <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
- </div>
- <h4>Saint-Gobain Glass</h4>
- <p><strong>World-Class Quality</strong> - Single glass (5-12mm), DGU (16-22mm), and Laminated glass for enhanced safety and sound insulation.</p>
- </div>
- 
- <div class="alum-why-card">
- <div class="alum-why-icon">
- <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
- </div>
- <h4>Imported Hardware</h4>
- <p><strong>Premium Quality</strong> - 100% imported hinges, handles, locks, and rollers for smooth operation and long-lasting performance.</p>
- </div>
- 
- <div class="alum-why-card">
- <div class="alum-why-icon">
- <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
- </div>
- <h4>Custom Powder Coating</h4>
- <p><strong>Any RAL Color</strong> - Premium powder coating on imported profiles. Dark Grey, Matt Black, Champion Gold ready stock.</p>
- </div>
- 
- <a href="/aluminium-window-price-calculator" class="alum-why-card">
- <div class="alum-why-icon">
- <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/></svg>
- </div>
- <h4>Live Price Calculators</h4>
- <p><strong>Instant Quotes</strong> - Enter dimensions, select options, and get instant price estimates on most product calculators.</p>
- </a>
- 
- <div class="alum-why-card">
- <div class="alum-why-icon">
- <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>
- </div>
- <h4>Component Warranty</h4>
- <p>10 years on aluminium profiles, 5 years on covered imported or branded hardware, and 2 years on EPDM gaskets and weather seals. See the <a href="/policies/warranty-policy">WoodenMax warranty policy</a> for scope and exclusions.</p>
- </div>
- </div>
- </div>
- </section>
-
- <!-- ============================================
- TECHNICAL SPECIFICATIONS
- ============================================ -->
- <section class="alum-tech-section">
- <div class="container">
- <div class="alum-tech-header">
- <h2>Technical specifications</h2>
- <p><strong>Pick this when</strong> you need profile / glass / lock facts before quoting — then open the matching product calculator. Profile types, Saint-Gobain glass options, hardware tiers and coating finishes.</p>
- </div>
- 
- <div class="alum-tech-grid">
- <div class="alum-tech-card">
- <h4>
- <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
- Aluminium Profiles
- </h4>
- <ul>
- <li><strong>Hindalco Profiles:</strong> 6063 T6 grade for standard applications</li>
- <li><strong>Imported Profiles:</strong> For custom designs and premium projects</li>
- <li><strong>Profile Series:</strong> 27mm Domal, 35mm Slim, 40mm Super Luxury</li>
- <li><strong>Thickness:</strong> 1.0mm to 2.0mm based on application</li>
- </ul>
- </div>
- 
- <div class="alum-tech-card">
- <h4>
- <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
- Saint-Gobain Glass
- </h4>
- <ul>
- <li><strong>Single Glass:</strong> 5mm, 6mm, 8mm, 10mm, 12mm toughened</li>
- <li><strong>DGU:</strong> 16mm, 18mm, 20mm, 22mm for thermal insulation</li>
- <li><strong>Laminated:</strong> Enhanced safety and soundproofing</li>
- <li><strong>Safety Glass:</strong> 13.52mm for high-security applications</li>
- </ul>
- </div>
- 
- <div class="alum-tech-card">
- <h4>
- <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
- Hardware & Locks
- </h4>
- <ul>
- <li><strong>Hardware:</strong> 100% imported hinges, handles, rollers</li>
- <li><strong>Single Point Lock:</strong> Standard, included in base rate</li>
- <li><strong>Multipoint Lock:</strong> Premium security upgrade</li>
- <li><strong>Mortice Lock:</strong> High-security option</li>
- </ul>
- </div>
- 
- <div class="alum-tech-card">
- <h4>
- <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
- Coating & Finishes
- </h4>
- <ul>
- <li><strong>Texture Finish:</strong> Standard, included in base rate</li>
- <li><strong>Smooth Finish:</strong> Premium option available</li>
- <li><strong>Wooden Coating:</strong> Upgrade for wood-like appearance</li>
- <li><strong>Powder Coating:</strong> Any RAL color on imported profiles</li>
- </ul>
- </div>
- </div>
- </div>
- </section>
 
  <!-- ============================================
  FAQ SECTION
@@ -2698,7 +2452,6 @@
  </div>
  <div class="alum-cta-buttons">
  <a href="/contact" class="btn btn-primary">Get a Quote</a>
- <a href="/contact" class="btn btn-outline">Contact Us</a>
  </div>
  </div>
  </div>
@@ -2774,5 +2527,23 @@
  <script src="/js/nav-tree.js?v=20261106a" defer></script>
  <script src="/js/site-nav.js?v=20261211-copy-verified" defer></script>
  <script src="/js/site-footer.js?v=20261217-address" defer></script>
+ <script>
+ (function () {
+  function revealWindowSection(){
+   var key;
+   try { key = decodeURIComponent(location.hash.slice(1)); } catch (_) { return; }
+   if (key === 'aw-room-chooser') key = 'rate-table';
+   var target = key && document.getElementById(key);
+   if (!target) return;
+   var details = target.closest('details');
+   if (!details) return;
+   details.open = true;
+   requestAnimationFrame(function(){target.scrollIntoView({block:'start'});});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', revealWindowSection);
+  else revealWindowSection();
+  window.addEventListener('hashchange', revealWindowSection);
+ }());
+ </script>
 </body>
 </html>
