@@ -124,9 +124,28 @@ function elevation(p,g,colour,mobile=false,specified,motionEnabled=false){
  if(overhead){
   topRail=rect(left,top-18,x1-left,7,'#a7a8a4','#565a62',1);
   const wheels=wheelCount(p.foldingLeft,p.foldingRight)||1;
-  for(let i=0;i<wheels;i++){
-   const x=left+(x1-left)*(i+1)/(wheels+1);
-   topRail+=line(x,top-12,x,top,'#595e65',1.5)+'<circle cx="'+n(x)+'" cy="'+n(top-14)+'" r="3.6" fill="#626975" stroke="#2b2d32"/>';
+  const trolley=x=>line(x,top-12,x,top,'#595e65',1.5)+'<circle cx="'+n(x)+'" cy="'+n(top-14)+'" r="3.6" fill="#626975" stroke="#2b2d32"/>';
+  if(motionEnabled){
+   // Every second leaf from a wall ends at a joint on the overhead guide
+   // in the folding schematic. Lead-edge fallbacks are illustrative only.
+   const indexed=g.leaves.map((leaf,i)=>({leaf,i}));
+   const banks=[indexed.slice(0,p.foldingLeft),indexed.slice(p.foldingLeft).reverse()];
+   const joints=banks.flatMap((bank,side)=>bank.map(({leaf,i},order)=>({
+    id:'g'+i, x:side===0?leaf.xMm+leaf.widthMm:leaf.xMm, order,
+    bankLength:bank.length, onGuide:order%2===1, lead:order===bank.length-1
+   })));
+   const ordered=joints.sort((a,b)=>{
+    if(a.onGuide!==b.onGuide)return Number(b.onGuide)-Number(a.onGuide);
+    return a.onGuide?a.order-b.order:Number(b.lead)-Number(a.lead)||b.bankLength-a.bankLength;
+   });
+   // Two opposing guide trolleys may share the centre seam when closed.
+   // Keep both attached to their own banks so they separate when opened.
+   for(const j of ordered.filter(j=>Number.isFinite(j.x)).slice(0,wheels)){
+    topRail+='<g data-fold-guide="1" data-fold-guide-leaf="'+j.id+'" data-fold-guide-x="'+j.x+'">'+
+      trolley(left+j.x*k)+'</g>';
+   }
+  }else{
+   for(let i=0;i<wheels;i++)topRail+=trolley(left+(x1-left)*(i+1)/(wheels+1));
   }
  }
  const rail=track?line(rollX,321,Math.min(672,x1+97),321,'#6e7780',2.6):'';

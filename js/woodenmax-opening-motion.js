@@ -73,7 +73,11 @@
         const [id,a,b,bank]=row.split(/\s+/);
         return {id,a:Number(a),b:Number(b),bank,nodes:groups.get(id)||[],frame:frame(id)};
       }).filter(p=>['L','R'].includes(p.bank) && Number.isFinite(p.a) && Number.isFinite(p.b) && p.b>p.a && p.nodes.length);
-      return moving.length && Number.isFinite(planY) ? {system,x,scale,l,r,y,planY,moving,foldMaxDeg:svg.dataset.foldMaxDeg} : null;
+      const guides=Array.from(svg.querySelectorAll('[data-fold-guide]'), node=>{
+        const key=node.dataset.foldGuideLeaf, raw=node.dataset.foldGuideX;
+        return {node,key,at:raw?.trim()?Number(raw):NaN};
+      }).filter(g=>Number.isFinite(g.at) && moving.some(leaf=>leaf.id===g.key && g.at>=leaf.a-1e-4 && g.at<=leaf.b+1e-4));
+      return moving.length && Number.isFinite(planY) ? {system,x,scale,l,r,y,planY,moving,guides,foldMaxDeg:svg.dataset.foldMaxDeg} : null;
     }
     const leaves = rows.map(row=>{
       const [id,...raw] = row.split(/\s+/);
@@ -119,6 +123,12 @@
       if (dir>0) leftEdge=end; else rightEdge=end;
     }
     return {poses,plans,leftEdge,rightEdge};
+  }
+
+  function guideTravel(guide,{leaf,a,factor},scale) {
+    // Roller stays on the horizontal rail. The same hinge geometry drives
+    // its x travel and the panels so there is no second, independent motion.
+    return (a+(guide.at-leaf.a)*factor-guide.at)*scale;
   }
 
   function foldingElevationMatrix({leaf,a,factor,leftDepth,rightDepth}, x, scale) {
@@ -285,6 +295,15 @@
           drawThickness(leaf,corners,dx,-.16*factor*depth);
           if(leaf.bank==='L') clearLeft=Math.max(clearLeft,pose.a+(leaf.b-leaf.a)*factor+Math.max(0,dx/scale));
           else clearRight=Math.min(clearRight,pose.a+Math.min(0,dx/scale));
+        }
+      }
+      if(info.guides?.length) {
+        const byId=new Map(poses.map(p=>[p.leaf.id,p]));
+        for(const guide of info.guides) {
+          const pose=byId.get(guide.key);
+          if(!pose)continue;
+          guide.node.setAttribute('transform',`translate(${guideTravel(guide,pose,scale).toFixed(6)} 0)`);
+          guide.node.setAttribute('data-motion-offset','1');
         }
       }
       if (!tape) {
@@ -496,7 +515,7 @@
     editor?.addEventListener('toggle',refresh);
     refresh();
   }
-  const api = {bind,scrub,gaps,read,foldingPose,foldingElevationMatrix,pivotPose,thicknessFaces,openAngle};
+  const api = {bind,scrub,gaps,read,foldingPose,foldingElevationMatrix,pivotPose,thicknessFaces,openAngle,guideTravel};
   if (typeof module==='object') module.exports=api;
   else root.CutListSlideDemo=api;
 })(typeof window==='object'?window:globalThis);
