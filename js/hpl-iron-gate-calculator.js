@@ -3,7 +3,56 @@
   const FT=304.8, SHEET_SQFT=32, SHEET_KG=28, SHEET_RATE=450;
   // Billing and nominal surface mass are separate: the workshop's 32 sq ft
   // billing unit is not the same as its 8 ft × 3 ft 4 in physical stock reference.
-  const STOCK_PHYSICAL_SQFT=8*(3+4/12);
+  const STOCK_L=8*FT, STOCK_W=(3+4/12)*FT, KERF=3;
+  const STOCK_PHYSICAL_SQFT=STOCK_L*STOCK_W/FT**2;
+  // Guillotine cuts preserve grain. Keep both residual rectangles so another
+  // piece of this gate can use the offcut. Compare alternate cut orders.
+  function packCuts(pieces, sortBy, cutAxis) {
+    const bins=[];
+    const sorted=[...pieces].sort((a,b)=>sortBy(b)-sortBy(a));
+    for(const {length,span} of sorted){
+      let best=null;
+      bins.forEach((free,bi)=>free.forEach((f,fi)=>{
+        if(f.l<length||f.w<span)return;
+        const score=f.l*f.w-length*span;
+        if(!best||score<best.score)best={f,fi,bi,score};
+      }));
+      if(!best){const f={l:STOCK_L,w:STOCK_W};bins.push([f]);best={f,fi:0,bi:bins.length-1};}
+      const {f,fi,bi}=best, dl=f.l-length-KERF, dw=f.w-span-KERF;
+      const next=cutAxis?
+        [{l:dl,w:f.w},{l:length,w:dw}]:[{l:f.l,w:dw},{l:dl,w:span}];
+      bins[bi].splice(fi,1,...next.filter(r=>r.l>=1&&r.w>=1));
+    }
+    return bins.length;
+  }
+  function stockPanels(p,widths,shares){
+    const regions=[];
+    widths.forEach((width,i)=>{
+      const clearW=width-200,clearH=p.h-200,share=shares[i];
+      if(!(clearW>0&&clearH>0&&share>0))return;
+      if(p.mode==='fold') {
+        for(const pos of ['top','bottom'])regions.push({i,pos,w:clearW,h:clearH*share/2});
+      } else regions.push({i,pos:'side',w:clearW*share,h:clearH});
+    });
+    const vertical=p.orientation==='vertical';
+    let best=null;
+    const used=regions.reduce((sum,r)=>sum+r.w*r.h,0)/FT**2;
+    if(!regions.length)return {count:0,regions:[],pieces:0,used,offcut:0,stockJoins:false};
+    for(let extra=0;extra<=7;extra++){
+      const pieces=[],layout=[];
+      let stockJoins=false;
+      for(const r of regions){
+        const main=vertical?r.h:r.w, across=vertical?r.w:r.h;
+        const runs=units(main,Math.floor(STOCK_L)),courses=units(across,Math.floor(STOCK_W))+extra;
+        if(runs>1)stockJoins=true;
+        for(let j=0;j<runs*courses;j++)pieces.push({length:Math.ceil(main/runs),span:Math.ceil(across/courses)});
+        layout.push({...r,runs,courses});
+      }
+      const count=Math.min(...[c=>c.length*c.span,c=>c.length,c=>c.span].flatMap(by=>[0,1].map(axis=>packCuts(pieces,by,axis))));
+      if(!best||count<best.count)best={count,regions:layout,pieces:pieces.length,used,offcut:Math.max(0,count*STOCK_PHYSICAL_SQFT-used),stockJoins};
+    }
+    return best;
+  }
   const splits={'1:1':1,'1:2':1,'2:1':1,'1:3':2,'3:1':2,'1:4':2,'4:1':2,'2:2':2,'2:3':2,'3:2':2,'3:3':2};
   const units=(a,b)=>Math.max(0,Math.ceil(a/b-1e-10));
   const tubeKgM=(a,b,t)=>(a*b-(a-2*t)*(b-2*t))*.00785;
@@ -23,7 +72,9 @@
     const a=w*h/FT**2, coverage=mode==='swing'?1:covered/100;
     const coverageByLeaf=mode==='combo'?[1,(w*coverage-widths[0])/widths[1]]:widths.map(()=>coverage);
     if(coverageByLeaf.some(x=>x<0||x>1))return null;
-    const coveredSqft=a*coverage, count=units(a,SHEET_SQFT);
+    const stock=stockPanels(p,widths,coverageByLeaf), coveredSqft=stock.used, count=stock.count;
+    const opposite=p.orientation==='vertical'?'horizontal':'vertical';
+    const alternate=stockPanels({...p,orientation:opposite},widths,coverageByLeaf).count;
     let totalSteel=0, estimatedSlideKg=0, supports=0;
     for(let i=0;i<widths.length;i++) {
       const width=widths[i], span=p.orientation==='vertical'?h-200:width-200;
@@ -32,7 +83,7 @@
       // Nominal hollow sections plus existing 3 ft both-face handle allowance.
       const steel=hasWalls?(2*(width+h)*tubeKgM(100,50,ot)+bars*length*tubeKgM(25,25,it))/1000+7.5:null;
       if(steel!==null)totalSteel+=steel;
-      if(mode==='combo'&&i===1&&steel!==null)estimatedSlideKg=steel+width*h/FT**2*coverageByLeaf[i]*SHEET_KG/STOCK_PHYSICAL_SQFT;
+      if(mode==='combo'&&i===1&&steel!==null)estimatedSlideKg=steel+stock.regions.filter(r=>r.i===i).reduce((sum,r)=>sum+r.w*r.h,0)/FT**2*SHEET_KG/STOCK_PHYSICAL_SQFT;
     }
     const purchasedKg=count*SHEET_KG, installedKg=coveredSqft*SHEET_KG/STOCK_PHYSICAL_SQFT;
     const projectedSlideWeight=mode==='combo'&&hasWalls?estimatedSlideKg:null;
@@ -61,7 +112,7 @@
     }
     const sheetPrice=count*SHEET_SQFT*SHEET_RATE;
     const steelAmount=hasWalls&&rate>0?totalSteel*rate:null;
-    return {a,coveredSqft,count,purchasedKg,installedKg,sheetPrice,widths,coverageByLeaf,supports,
+    return {a,coveredSqft,count,stock,alternate,opposite,purchasedKg,installedKg,sheetPrice,widths,coverageByLeaf,supports,
       totalSteel:hasWalls?totalSteel:null,steelAmount,projectedSlideWeight,wheelLoad,wheelSets,extraWheels,hardware,
       // Open decorative grille work, fitting, coatings, and GST excluded.
       subtotal:steelAmount===null||hardware.some(([,v])=>v===null)?null:sheetPrice+steelAmount+hardware.reduce((s,[,v])=>s+v,0)};
@@ -73,13 +124,24 @@
     let left=0, shapes='', pivot=[], folds=[], sliders=[];
     const [l]=p.mode==='fold'?p.split.split(':').map(Number):[0];
     q.widths.forEach((width,i)=>{
-      const sid='h'+i,a=x+left*k,b=width*k, h=p.h*k, j=Math.min(10,Math.max(3,50*k));
+      const sid='h'+i,a=x+left*k,b=width*k, h=p.h*k, j=100*k;
       const fx=a+j, fy=y+j, fw=b-2*j, fh=h-2*j;
       const fill='url(#hplwood)', share=q.coverageByLeaf[i];
+      const panels=q.stock.regions.filter(r=>r.i===i);
+      const trim=(x,y,w,h,layout)=>{
+        if(!(w>0&&h>0&&layout))return '';
+        let body=rect(x,y,w,h,fill);
+        const v=p.orientation==='vertical';
+        for(let t=1;t<layout.courses;t++)body+=v?line(x+w*t/layout.courses,y,x+w*t/layout.courses,y+h,'#573020',1.1)
+          :line(x,y+h*t/layout.courses,x+w,y+h*t/layout.courses,'#573020',1.1);
+        for(let t=1;t<layout.runs;t++)body+=!v?line(x+w*t/layout.runs,y,x+w*t/layout.runs,y+h,'#573020',1.1)
+          :line(x,y+h*t/layout.runs,x+w,y+h*t/layout.runs,'#573020',1.1);
+        return body;
+      };
       let s=rect(a,y,b,h,'#353936')+rect(fx,fy,fw,fh,'#eeeae1');
       if(p.mode==='fold') {
         const band=fh*share/2, cy=fy+fh/2, cx=fx+fw/2, half=Math.min(fw,fh-2*band)*.29;
-        s+=rect(fx,fy,fw,band,fill)+rect(fx,fy+fh-band,fw,band,fill);
+        s+=trim(fx,fy,fw,band,panels.find(r=>r.pos==='top'))+trim(fx,fy+fh-band,fw,band,panels.find(r=>r.pos==='bottom'));
         if(half>0)s+=line(fx,cy,fx+fw,cy,'#333834',3)+rect(cx-half,cy-half,2*half,2*half,'none','#333834',3)+rect(cx-half*.52,cy-half*.52,half*1.04,half*1.04,'#eeeae1','#333834',3);
         folds.push([sid,left,left+width,i<l?'L':'R'].join(' '));
       } else {
@@ -89,9 +151,8 @@
         }
         const band=fw*share;
         if(band>0){
-          const ax=fx+fw-band, vertical=p.orientation==='vertical';
-          s+=rect(ax,fy,band,fh,fill);
-          for(let t=1;t<6;t++)s+=vertical?line(ax+band*t/6,fy,ax+band*t/6,fy+fh,'#573020',1.25):line(ax,fy+fh*t/6,ax+band,fy+fh*t/6,'#573020',1.25);
+          const ax=fx+fw-band;
+          s+=trim(ax,fy,band,fh,panels[0]);
         }
         if(p.mode==='swing'||i===0)pivot.push([sid,n(a),n(a+b),n(y),n(bottom),i?'R':'L'].join(' '));
         if(p.mode==='combo')sliders.push([sid,left,left+width,i?Math.min(width,96/k):0,0].join(' '));
@@ -109,7 +170,7 @@
       rect(0,0,720,bottom+69,'#f9f6ed','none')+shapes+line(x,bottom+8,xEnd+(p.mode==='combo'?100:0),bottom+8,'#686d67',p.mode==='combo'?3:1)+
       '<text x="'+n((x+xEnd)/2)+'" y="'+n(bottom+61)+'" text-anchor="middle" font-size="15" fill="#41382f">'+p.w+' × '+p.h+' mm opening · illustrative</text></svg>';
   }
-  if(typeof module!=='undefined')module.exports={estimate,drawing,SHEET_SQFT};
+  if(typeof module!=='undefined')module.exports={estimate,drawing,stockPanels,packCuts,SHEET_SQFT};
   const doc=env.document, root=doc?.querySelector('[data-wm-hpl-gate]');
   if(!root)return;
   root.innerHTML='<form class="hpl-gate-fields" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:.7rem">'+
@@ -126,7 +187,7 @@
     '<label>Steel fabrication rate (₹/kg)<input name="rate" type="number" min="1" max="10000" step="0.01" placeholder="Enter verified rate"></label>'+
     '<label>Extra sliding grille weight (kg)<input name="grilleKg" type="number" min="0" max="2000" step="0.01" placeholder="Confirm gate weight"></label></form>'+
     '<img alt="HPL iron gate operation preview" style="width:100%;height:auto;max-height:440px;object-fit:contain"><p role="status"></p><dl aria-label="Gate budget breakdown"></dl>'+
-    '<p>Budget only. On-site hardware and fit must be confirmed. Decorative grille, coating, site fitting, freight, GST and civil work are excluded; HPL sheet allowance uses the whole opening area on one face. Final stock count depends on cutting and grain direction.</p>'+
+    '<p>Budget only. On-site hardware and fit must be confirmed. Decorative grille, coating, site fitting, freight, GST and civil work are excluded; Each started stock sheet is billed in full. The planner tries cuts with the same grain direction and reuses offcuts within this gate. Final cutting and fixing must be verified.</p>'+
     '<a href="/contact?product=hpl-iron-gate" data-hpl-enquiry>Request a measured gate quotation</a>';
   const form=root.querySelector('form'), img=root.querySelector('img'), list=root.querySelector('dl'), status=root.querySelector('[role="status"]');
   for(const el of form.elements)el.style.cssText='display:block;width:100%;max-width:100%;min-width:0;min-height:44px;box-sizing:border-box;font-size:16px';
@@ -143,13 +204,17 @@
     const p=Object.fromEntries(new FormData(form));
     p.w=+p.w;p.h=+p.h;if(mode==='swing')p.covered=100;
     const q=form.checkValidity()?estimate(p):null;
-    if(!q){list.replaceChildren();img.hidden=true;env.WoodenMaxOpening?.mount(img,null);status.textContent='Check your dimensions, leaf widths and HPL coverage.';return;}
+    if(!q||!q.stock.count){list.replaceChildren();img.hidden=true;env.WoodenMaxOpening?.mount(img,null);status.textContent='Check your dimensions, leaf widths and HPL coverage.';return;}
     const svg=drawing(p,q);img.hidden=false;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
     env.WoodenMaxOpening?.mount(img,svg);
     status.textContent=q.subtotal===null?'HPL and available hardware below. Confirm the missing inputs to show a partial budget.':'Partial budget below, before GST and exclusions.';
-    const rows=[['Gate opening area · HPL billing basis',measure(q.a)+' sq ft'],['HPL covered area · one face',measure(q.coveredSqft)+' sq ft'],
-      ['Full HPL sheets',q.count+' × '+SHEET_SQFT+' sq ft billed @ ₹'+SHEET_RATE+'/sq ft'],
-      ['HPL sheet cost',money(q.sheetPrice)],['Purchased HPL weight, including offcuts',measure(q.purchasedKg)+' kg'],
+    const rows=[['Gate opening area',measure(q.a)+' sq ft'],['HPL covered area · one face',measure(q.coveredSqft)+' sq ft'],
+      ['Stock size used for cut planning','8 ft × 3 ft 4 in'],['Full HPL sheets',q.count+' × '+SHEET_SQFT+' sq ft billed @ ₹'+SHEET_RATE+'/sq ft'],
+      ['HPL sheet cost',money(q.sheetPrice)],
+      ...(q.alternate<q.count?[['Lower-waste option',q.opposite+' grain needs '+q.alternate+' full '+(q.alternate===1?'sheet':'sheets')+' if the other direction suits your design.']]:[]),
+      ['Planned HPL pieces',q.stock.pieces+' pcs · '+measure(q.stock.offcut)+' sq ft remaining stock'],
+      ...(q.stock.stockJoins?[['Long panels','Additional sheet joints shown. Confirm support and seam positions before manufacture.']]:[]),
+      ['Purchased HPL weight, including offcuts',measure(q.purchasedKg)+' kg'],
       ['Estimated installed HPL weight',measure(q.installedKg)+' kg'],
       ['25 × 25 mm supports at up to 1.5 ft centres',q.supports+' pcs'],
       ['Nominal steel and handles',q.totalSteel===null?'Confirm wall thickness':measure(q.totalSteel)+' kg'],
