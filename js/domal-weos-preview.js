@@ -85,7 +85,7 @@
   const FOUR_TRACK_GLASS = new Set(['5mm_clear_toughened','6mm_toughened','8mm_toughened']);
   const fourTrackReview = id => fourTrackBudget && ['10mm_toughened','12mm_toughened'].includes(id) && !FOUR_TRACK_GLASS.has(id);
   const FINISH = new Set(['black','white','oak']);
-  let timer, active, serial = 0, marketSerial = 0, blobUrl, requested = false, latest = null, waiting = false;
+  let timer, active, serial = 0, marketSerial = 0, blobUrl, requested = false, latest = null;
 
   function optionRecords(select, records, preferred) {
     if (!select) return;
@@ -285,14 +285,24 @@
     } : {})} : {}),
     ...(fourTrackBudget ? {stackSide: field('stack_side')?.value === 'left' ? 'left' : 'right'} : {})
   });
-  const estimateReady = () => !catalogue || !!latest?.amountInr || !!latest?.savedDrawing;
+  let catalogueLoading = !!root.dataset.cataloguePage;
+  let pendingEstimate;
+  function savedPending(selection = input()) {
+    if (!pendingEstimate || pendingEstimate.key !== JSON.stringify(selection)) return null;
+    const row = store()?.get(pendingEstimate.itemId);
+    return row?.pricePending && row.weosWindow?.page === key &&
+      JSON.stringify(row.weosWindow.selection) === pendingEstimate.key ? row : null;
+  }
+  const estimateReady = () => !catalogueLoading;
   function syncButtonAndQuoteLink() {
     const valid = form.checkValidity();
-    add.disabled = !valid || waiting || !store() || !estimateReady();
     const edit = store()?.get(store()?.getEditing());
     const quoted = latest?.amountInr != null;
-    add.textContent = edit?.weosWindow?.page === key ? 'Update in My Estimate'
-      : page && !quoted && !waiting ? 'Save for a custom quote' : 'Add to My Estimate';
+    const pending = valid && savedPending();
+    add.disabled = !valid || !store() || !estimateReady() || (!!pending && !quoted);
+    add.textContent = pending ? (quoted ? 'Update price in My Estimate' : 'Saved in My Estimate')
+      : edit?.weosWindow?.page === key ? 'Update in My Estimate'
+      : 'Add to My Estimate';
     const url = new URL(quote);
     if (valid) {
       const x = input();
@@ -359,44 +369,15 @@
       {label:'Shutter interlock', value:'Three overlapping joints when closed; all four glass shutters move on separate tracks'}
     ];
   }
-  let initialLayout;
-  function quickLayoutSource() {
-    const width = +field('width').value, height = +field('height').value;
-    const opening = casement ? field('opening')?.value || (starting.page === 'top-hung-casement-window' ? 'top_hung' : 'side_hung_left') : '';
-    return opening === 'custom' ? '' : window.woodenMaxQuickWindowLayout?.({
-      width,height,opening,glassCount:configuration?.glass_count ?? (tracks === 4 ? 4 : 2),
-      meshCount:configuration?.mesh_count ?? (tracks === 3 ? 1 : 0),stackSide:field('stack_side')?.value, shade:selectedShade()
-    });
-  }
-  function paintQuickLayout() {
-    if (!drawing) return false;
-    const width = +field('width').value, height = +field('height').value;
-    const src = quickLayoutSource();
-    if (!src) {
-      drawing.hidden=true;
+  function hideWindowDrawing(current) {
+    if (drawing) {
+      drawing.hidden = true;
       drawing.removeAttribute('src');
-      return false;
+      drawing.removeAttribute('data-wm-preview-stage');
     }
-    const alt = 'Layout preview for a '+width+' × '+height+' mm opening';
-    if (drawing.src !== src) drawing.src = src;
-    drawing.alt = alt;
-    drawing.setAttribute('data-wm-preview-stage','layout');
-    drawing.hidden = false;
-    if (root.hidden && root.dataset.keepLegacy && !initialLayout) {
-      initialLayout = document.createElement('figure');
-      initialLayout.className = 'wm-fast-window-example';
-      const image = document.createElement('img');
-      image.src = src;
-      image.alt = alt;
-      image.setAttribute('data-wm-preview-stage','layout');
-      const label = document.createElement('figcaption');
-      label.textContent = 'Example layout · '+width+' × '+height+' mm';
-      initialLayout.append(image,label);
-      root.before(initialLayout);
-    }
-    return true;
+    if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
+    showOperation(null,current);
   }
-
   function schedule() {
     active?.abort();
     clearTimeout(timer);
@@ -405,26 +386,21 @@
     latest = null;
     showSpecs([]);
     updatePresetCard();
-    waiting = false;
     setPrice(null);
     const valid = page && form.checkValidity() && !(casement && field('opening').value === 'custom');
-    const detailed = valid && drawing?.dataset?.wmPreviewStage === 'cad';
-    if (detailed) window.WoodenMaxOpening?.pending(drawing);
-    else showOperation(null,current);
-    const layoutReady = detailed || paintQuickLayout();
+    hideWindowDrawing(current);
     if (!valid) {
       syncButtonAndQuoteLink();
       status.textContent = !form.checkValidity() ? 'Enter valid opening dimensions and quantity.' : casement ? 'Save your custom layout to My Estimate for a matching quotation.' : 'Add the actual four-track opening to My Estimate. Price and panel layout need a custom quote.';
       return;
     }
-    waiting = true;
     syncButtonAndQuoteLink();
-    status.textContent = detailed ? 'Last detailed drawing shown while the updated layout loads…' : layoutReady ? 'Layout ready. Checking the detailed drawing and price…' : 'Updating window drawing and price…';
+    status.textContent = 'Loading the exact WEOS drawing and price… You can save your selection with price pending.';
     timer = setTimeout(async () => {
       const controller = new AbortController();
       active = controller;
       const slow = setTimeout(() => {
-        if (current === serial) status.textContent = layoutReady ? 'Layout ready. Detailed drawing and price are still loading.' : 'Still loading your drawing and price. Keep this size selected.';
+        if (current === serial && !savedPending()) status.textContent = 'Still checking the detailed drawing and price. You can save this configuration now.';
       }, 6500);
       const selection = input();
       const reviewGlass = fourTrackReview(selection.glass) && !FOUR_TRACK_GLASS.has(selection.glass);
@@ -490,7 +466,10 @@
             config_key:JSON.stringify([page, series, selection.width, selection.height, selection.qty, selection.glass,
               selection.finish, selection.opening, selection.stackSide, data.trackCount, data.glassShutters, data.meshShutters])});
         }
-        status.textContent = finishShade
+        const pending = savedPending(selection);
+        status.textContent = pending
+          ? (latest.amountInr != null ? 'Live price ready. Use Update price in My Estimate to update the saved item.' : 'Saved in My Estimate. Price requires confirmation for this selection.')
+          : finishShade
           ? 'Selected colour and finish need a confirmed quote. Save the configuration to My Estimate.'
           : reviewGlass
           ? 'Layout preview only. Save this configuration to My Estimate to confirm glass fit and price.'
@@ -507,24 +486,17 @@
         if (current === serial) {
           const rejected = [400,404,422].includes(error.status);
           retry.hidden = rejected;
-          // Compute the current selection independently; the visible drawing might still be the previous size.
-          const quick = quickLayoutSource();
-          const prefix = 'data:image/svg+xml;charset=UTF-8,';
-          if (quick?.startsWith(prefix)) {
-            const svg = decodeURIComponent(quick.slice(prefix.length));
-            showOperation(null,current);
-            paintQuickLayout();
-            latest = {savedDrawing:toSafeImage(svg), layoutOnly:true,
-              specs:fourTrackBudget ? fourTrackSpecs(selection) : [],
-              serviceScope:catalogue && market !== 'IN' ? 'supply_only' : undefined};
-          }
-          status.textContent = latest?.savedDrawing ? 'Save this layout to My Estimate. The detailed drawing and price need confirmation.' : reviewGlass ? 'Send your size to check the fit and quote this glass.' : rejected
-            ? 'This selection needs a quote. Send the opening size and options.'
-            : detailed ? 'Last detailed drawing shown. Retry to update the size and price.' : layoutReady ? 'Layout preview shown. Live price is unavailable right now. Retry without changing your size.' : 'The preview service hasn’t responded. Retry without changing your size.';
+          latest = null;
+          hideWindowDrawing(current);
+          setPrice(null);
+          status.textContent = savedPending(selection)
+            ? 'Saved in My Estimate. The detailed drawing and price still need confirmation.'
+            : rejected ? 'This selection needs a quote. You can save your size and options with price pending.'
+            : 'The detailed drawing or price is unavailable. Retry without changing size, or save with price pending.';
         }
       } finally {
         clearTimeout(slow);
-        if (current === serial) { waiting = false; syncButtonAndQuoteLink(); }
+        if (current === serial) syncButtonAndQuoteLink();
       }
     }, 250);
   }
@@ -590,10 +562,17 @@
   sizes.forEach(wireSize);
   add.addEventListener('click', () => {
     const s = store();
-    if (!s || waiting || !form.checkValidity() || !estimateReady()) return;
-    const sel = input(), price = latest?.amountInr ?? null;
-    const activeEdit = s.get(s.getEditing());
+    if (!s || !form.checkValidity() || !estimateReady()) return;
+    const sel = input();
+    const price = latest?.amountInr ?? null;
+    const pending = savedPending(sel);
+    if (pending && price == null) return;
+    const activeEdit = pending || s.get(s.getEditing());
     const edit = activeEdit?.weosWindow?.page === key;
+    // A quick front-elevation or previous on-screen CAD is not the current detailed drawing.
+    const record = latest || { specs:fourTrackBudget ? fourTrackSpecs(sel) : [],
+      serviceScope:sel.market !== 'IN' ? 'supply_only' : undefined };
+    const savedDrawing = record.layoutOnly ? '' : (record.savedDrawing || '');
     const productUrl = new URL('/products/aluminium-windows/' + key, location.origin).href + '#' +
       (root.closest('[id^="price-calculator-"]')?.id || root.id || 'price-calculator-seo-4track');
     const actualProductUrl = document.querySelector('link[rel="canonical"]')?.href;
@@ -608,24 +587,35 @@
       {label:'Glass',value:chosen('glass')},
       {label:'Exterior finish',value:chosen('finish')},
       ...(casement && sel.extras !== 'none' ? [{label:'Selected add-on',value:chosen('extras')}] : []),
-      ...(latest?.specs || []),
-      ...(!latest?.specs?.some(row => /assembly weight|window weight|unit weight/i.test(row.label)) ? [{label:'Assembly weight',value:'To be confirmed for the selected size and specification'}] : []),
-      ...(latest?.serviceScope === 'supply_only' ? [{label:'Scope',value:'Export supply only · installation not included'}] : []),
+      ...(record?.specs || []),
+      ...(!record?.specs?.some(row => /assembly weight|window weight|unit weight/i.test(row.label)) ? [{label:'Assembly weight',value:'To be confirmed for the selected size and specification'}] : []),
+      ...(record?.serviceScope === 'supply_only' ? [{label:'Scope',value:'Export supply only · installation not included'}] : []),
       ...(fourTrackBudget && price != null ? [{label:'Estimate basis',value:'4-track budget amount. Drawing is for layout only. Confirm clear opening, glass fit and price before manufacture.'}] : []),
-      {label:'Price status',value:price == null ? 'Confirmation required' : latest.basis === 'indicative' ? 'WEOS budget estimate' : 'WEOS package amount'},
-      ...(latest?.notes || []).map(value => ({label:'Estimate note',value})),
-      ...(latest?.layoutOnly || (price == null && latest?.svg && (casement || fourTrackBudget)) ? [{label:'Drawing note',value:'Base layout only; selected glass or add-ons need confirmation.'}] : [])
+      {label:'Price status',value:price == null ? 'Confirmation required' : record.basis === 'indicative' ? 'WEOS budget estimate' : 'WEOS package amount'},
+      ...(record?.notes || []).map(value => ({label:'Estimate note',value})),
+      ...(!savedDrawing ? [{label:'Drawing status',value:'Current detailed drawing to be confirmed'}] : price == null && (casement || fourTrackBudget) ? [{label:'Drawing note',value:'Base layout only; selected glass or add-ons need confirmation.'}] : [])
     ];
     const row = {
       productName:name, savedProductName:name, productType:'Aluminium Windows', category:'Aluminium Windows',
       productId:series || key, calculatorId:key, pageUrl, area:`${sel.width} × ${sel.height} mm`,
       qty:sel.qty, pricePending:price == null, exactAmount:price ?? 0, amount:price == null ? 'Price pending' : format(price),
       range:{min:price ?? 0,max:price ?? 0}, details,
-      weosWindow:{page:key,selection:sel,basis:price == null ? 'pending' : latest.basis, drawing:latest?.savedDrawing || '', serviceScope:latest?.serviceScope, localQuote:latest?.localQuote || null}
+      weosWindow:{page:key,selection:sel,basis:price == null ? 'pending' : record.basis, drawing:savedDrawing, serviceScope:record?.serviceScope, localQuote:record?.localQuote || null}
     };
-    if (edit) { s.update(activeEdit.itemId,row); s.clearEditing(); } else s.add(row);
+    let saved;
+    try {
+      saved = edit ? s.update(activeEdit.itemId,row) : s.add(row);
+      if (saved && edit && !pending) s.clearEditing();
+    } catch { /* keep the current selection available to retry */ }
+    if (!saved?.itemId) {
+      status.textContent = 'Could not save to My Estimate in this browser. Try again or send your size for a quote.';
+      return;
+    }
+    if (price == null) pendingEstimate = {itemId:saved.itemId,key:JSON.stringify(sel)};
+    else if (pending) pendingEstimate = null;
     syncButtonAndQuoteLink();
-    status.textContent = edit ? 'Window updated in My Estimate.' : 'Window added to My Estimate.';
+    status.textContent = price == null ? 'Window saved in My Estimate. Price pending.'
+      : edit ? 'Window updated in My Estimate.' : 'Window added to My Estimate.';
   });
   document.addEventListener('wm-weos-edit-window', () => { if (editFromStore()) schedule(); });
   migrateDrafts();
@@ -645,8 +635,10 @@
   }
   if (root.dataset.cataloguePage) {
     add.disabled = true;
-    status.textContent = paintQuickLayout() ? 'Layout ready. Loading window options and price…' : 'Loading window series and prices…';
-    Promise.all([loadCatalogue(), window.woodenMaxWindowCountry?.() || Promise.resolve('IN')]).then(([loaded,country]) => {
+    hideWindowDrawing(serial);
+    status.textContent = 'Loading available window options…';
+    Promise.all([loadCatalogue(), Promise.resolve().then(() => window.woodenMaxWindowCountry?.() || 'IN').catch(() => 'IN')]).then(([loaded,country]) => {
+      catalogueLoading = false;
       if (loaded) {
         marketCountry = country || 'IN';
         const marketField = field('market');
@@ -657,8 +649,6 @@
         const previous = root.parentElement.querySelector('[data-wm-legacy-window]');
         if (previous) { previous.hidden = true; root.parentElement.classList.add('wm-window-catalogue-active'); }
         root.hidden = false;
-        initialLayout?.remove();
-        initialLayout = null;
       }
       if (loaded) connectWindowCards();
       start();
