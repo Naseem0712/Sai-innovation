@@ -56,7 +56,7 @@
   }
   const drawing = root.querySelector('img');
   const openingModule = drawing && typeof drawing.after === 'function'
-    ? import('/js/woodenmax-opening.js?v=20261218-relief2').catch(()=>null) : null;
+    ? import('/js/woodenmax-opening.js?v=20261218-flush3').catch(()=>null) : null;
   const showOperation = (svg,generation) => openingModule?.then(() => {
     if (generation===serial) window.WoodenMaxOpening?.mount(drawing,svg);
   });
