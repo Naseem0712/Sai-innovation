@@ -4,6 +4,7 @@
   // Billing and nominal surface mass are separate: the workshop's 32 sq ft
   // billing unit is not the same as its 8 ft × 3 ft 4 in physical stock reference.
   const STOCK_L=8*FT, STOCK_W=(3+4/12)*FT, KERF=3;
+  const PANEL_WIDTHS=[9,12,15,16,18,24];
   const STOCK_PHYSICAL_SQFT=STOCK_L*STOCK_W/FT**2;
   // Guillotine cuts preserve grain. Keep both residual rectangles so another
   // piece of this gate can use the offcut. Compare alternate cut orders.
@@ -38,18 +39,23 @@
     let best=null;
     const used=regions.reduce((sum,r)=>sum+r.w*r.h,0)/FT**2;
     if(!regions.length)return {count:0,regions:[],pieces:0,used,offcut:0,stockJoins:false};
-    for(let extra=0;extra<=7;extra++){
+    const selected=Number(p.panelWidth);
+    const options=PANEL_WIDTHS.includes(selected)?[selected]:PANEL_WIDTHS;
+    const split=(size,step)=>Array.from({length:units(size,step)},(_,i)=>Math.min(step,size-i*step));
+    for(const inches of options){
       const pieces=[],layout=[];
       let stockJoins=false;
       for(const r of regions){
         const main=vertical?r.h:r.w, across=vertical?r.w:r.h;
-        const runs=units(main,Math.floor(STOCK_L)),courses=units(across,Math.floor(STOCK_W))+extra;
-        if(runs>1)stockJoins=true;
-        for(let j=0;j<runs*courses;j++)pieces.push({length:Math.ceil(main/runs),span:Math.ceil(across/courses)});
-        layout.push({...r,runs,courses});
+        const runs=split(main,Math.floor(STOCK_L)),courses=split(across,inches*25.4);
+        if(runs.length>1)stockJoins=true;
+        for(const l of runs)for(const w of courses)pieces.push({length:Math.ceil(l),span:Math.ceil(w)});
+        layout.push({...r,runs,courses,main,across});
       }
       const count=Math.min(...[c=>c.length*c.span,c=>c.length,c=>c.span].flatMap(by=>[0,1].map(axis=>packCuts(pieces,by,axis))));
-      if(!best||count<best.count)best={count,regions:layout,pieces:pieces.length,used,offcut:Math.max(0,count*STOCK_PHYSICAL_SQFT-used),stockJoins};
+      if(!best||count<best.count||(count===best.count&&pieces.length<best.pieces)){
+        best={count,regions:layout,pieces:pieces.length,used,offcut:Math.max(0,count*STOCK_PHYSICAL_SQFT-used),stockJoins,inches};
+      }
     }
     return best;
   }
@@ -132,10 +138,18 @@
         if(!(w>0&&h>0&&layout))return '';
         let body=rect(x,y,w,h,fill);
         const v=p.orientation==='vertical';
-        for(let t=1;t<layout.courses;t++)body+=v?line(x+w*t/layout.courses,y,x+w*t/layout.courses,y+h,'#573020',1.1)
-          :line(x,y+h*t/layout.courses,x+w,y+h*t/layout.courses,'#573020',1.1);
-        for(let t=1;t<layout.runs;t++)body+=!v?line(x+w*t/layout.runs,y,x+w*t/layout.runs,y+h,'#573020',1.1)
-          :line(x,y+h*t/layout.runs,x+w,y+h*t/layout.runs,'#573020',1.1);
+        let at=0;
+        for(const course of layout.courses.slice(0,-1)){
+          at+=course;
+          const f=at/layout.across;
+          body+=v?line(x+w*f,y,x+w*f,y+h,'#573020',1.1):line(x,y+h*f,x+w,y+h*f,'#573020',1.1);
+        }
+        at=0;
+        for(const run of layout.runs.slice(0,-1)){
+          at+=run;
+          const f=at/layout.main;
+          body+=!v?line(x+w*f,y,x+w*f,y+h,'#573020',1.1):line(x,y+h*f,x+w,y+h*f,'#573020',1.1);
+        }
         return body;
       };
       let s=rect(a,y,b,h,'#353936')+rect(fx,fy,fw,fh,'#eeeae1');
@@ -170,7 +184,7 @@
       rect(0,0,720,bottom+69,'#f9f6ed','none')+shapes+line(x,bottom+8,xEnd+(p.mode==='combo'?100:0),bottom+8,'#686d67',p.mode==='combo'?3:1)+
       '<text x="'+n((x+xEnd)/2)+'" y="'+n(bottom+61)+'" text-anchor="middle" font-size="15" fill="#41382f">'+p.w+' × '+p.h+' mm opening · illustrative</text></svg>';
   }
-  if(typeof module!=='undefined')module.exports={estimate,drawing,stockPanels,packCuts,SHEET_SQFT};
+  if(typeof module!=='undefined')module.exports={estimate,drawing,stockPanels,packCuts,SHEET_SQFT,PANEL_WIDTHS};
   const doc=env.document, root=doc?.querySelector('[data-wm-hpl-gate]');
   if(!root)return;
   root.innerHTML='<form class="hpl-gate-fields" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:.7rem">'+
@@ -181,6 +195,7 @@
     '<label>Folding hardware<select name="foldMode"><option value="hinged">Hinged bifold</option><option value="overhead">Top-track folding-sliding</option></select></label>'+
     '<label>Folding split<select name="split">'+Object.keys(splits).map(s=>'<option value="'+s+'" '+(s==='2:2'?'selected':'')+'>'+s.replace(':',' + ')+'</option>').join('')+'</select></label>'+
     '<label>HPL coverage on one face (%)<input name="covered" type="number" min="1" max="100" value="65"></label>'+
+    '<label>HPL panel width<select name="panelWidth"><option value="auto">Auto · fewer sheets</option>'+PANEL_WIDTHS.map(n=>'<option value="'+n+'">'+n+' in</option>').join('')+'</select></label>'+
     '<label>HPL sheet direction<select name="orientation"><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option></select></label>'+
     '<label>100 × 50 wall (mm)<input name="outer" type="number" min="1" max="6" step="0.1" placeholder="Confirm on quote"></label>'+
     '<label>25 × 25 wall (mm)<input name="inner" type="number" min="1" max="4" step="0.1" placeholder="Confirm on quote"></label>'+
@@ -212,7 +227,7 @@
       ['Stock size used for cut planning','8 ft × 3 ft 4 in'],['Full HPL sheets',q.count+' × '+SHEET_SQFT+' sq ft billed @ ₹'+SHEET_RATE+'/sq ft'],
       ['HPL sheet cost',money(q.sheetPrice)],
       ...(q.alternate<q.count?[['Lower-waste option',q.opposite+' grain needs '+q.alternate+' full '+(q.alternate===1?'sheet':'sheets')+' if the other direction suits your design.']]:[]),
-      ['Planned HPL pieces',q.stock.pieces+' pcs · '+measure(q.stock.offcut)+' sq ft remaining stock'],
+      ['Chosen nominal panel width',q.stock.inches+' in · last panel trimmed to fit'],['Planned HPL pieces',q.stock.pieces+' pcs · '+measure(q.stock.offcut)+' sq ft remaining stock'],
       ...(q.stock.stockJoins?[['Long panels','Additional sheet joints shown. Confirm support and seam positions before manufacture.']]:[]),
       ['Purchased HPL weight, including offcuts',measure(q.purchasedKg)+' kg'],
       ['Estimated installed HPL weight',measure(q.installedKg)+' kg'],

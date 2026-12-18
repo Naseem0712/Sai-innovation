@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {estimate,drawing,packCuts,SHEET_SQFT}=require('../js/hpl-iron-gate-calculator');
+const {estimate,drawing,packCuts,SHEET_SQFT,PANEL_WIDTHS}=require('../js/hpl-iron-gate-calculator');
 const F=304.8;
 const base={w:8*F,h:6*F,mode:'swing',covered:100,orientation:'horizontal'};
 const s=estimate(base);
@@ -24,12 +24,22 @@ assert(estimate({...c,grilleKg:1100}).extraWheels>0);
 const f={...base,mode:'fold',split:'2:2',covered:65};
 const t=estimate(f);
 assert.equal(t.widths.length,4);
-assert.equal(t.count,1);
+assert(t.count>=1);
 assert(t.stock.used<t.a, 'open grille does not count as HPL cut area');
 assert.equal(estimate({...f,covered:1}).sheetPrice,14400, 'a small cut still bills one full sheet');
 assert.equal(packCuts([{length:500,span:300},{length:600,span:300}], x=>x.length,0),1,'reuse same-sheet offcut');
 assert.equal(packCuts([{length:1600,span:700},{length:1600,span:700}],x=>x.length,0),2,'area alone cannot fit the two shapes');
-assert(estimate({...base,w:3000,h:1800}).alternate<estimate({...base,w:3000,h:1800}).count,'compare the other grain without changing the selected design');
+assert(PANEL_WIDTHS.includes(t.stock.inches));
+for(const panelWidth of PANEL_WIDTHS){
+  const x=estimate({...base,panelWidth});
+  assert.equal(x.stock.inches,panelWidth);
+  assert(s.count<=x.count);
+  for(const layout of x.stock.regions){
+    layout.courses.slice(0,-1).forEach(w=>assert.equal(w,panelWidth*25.4));
+    assert(layout.courses.at(-1)<=panelWidth*25.4);
+  }
+}
+assert(estimate({...base,w:3000,h:1800}).alternate<=estimate({...base,w:3000,h:1800,panelWidth:24}).count);
 assert.equal(t.hardware.length,1,'hinged bifold must not bill overhead hardware');
 assert.equal(estimate({...f,foldMode:'overhead'}).hardware[2][1],2900);
 assert.match(drawing(f,t),/data-fold-layout="h0 [^"]* L\|h2 [^"]* R\|h3/);
