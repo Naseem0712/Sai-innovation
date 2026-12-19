@@ -663,7 +663,7 @@
  meta = meta || readProductMeta();
  var qty = r.qty || 1;
  var colorName = r.colorName || (inst && inst.selectedColor ? inst.selectedColor.name : '');
- var coating = r.coatingFinish || '';
+ var coating = r.coatingDetail || r.coatingFinish || '';
  var finishSel = document.getElementById('grill-coating-finish');
  if (!coating && inst && finishSel && finishSel.options && finishSel.selectedIndex >= 0) {
  coating = cleanLabel(finishSel.options[finishSel.selectedIndex].textContent) || coating;
@@ -1236,7 +1236,7 @@
  category: 'Safety Grills',
  grillDrawing: safeGrillDrawing(it.grillDrawing),
  amount: it.pricePending ? 'Quote required' : fmtINR(it.grandTotal),
- exactAmount: it.pricePending ? 0 : Math.round(it.grandTotal),
+ exactAmount: it.pricePending ? 0 : Math.round(it.grandTotal * 100) / 100,
  pricePending: it.pricePending === true,
  grillSnapshot: Object.assign({},it,{grillDrawing:undefined}),
  material:it.material, totalWeight:it.totalWeight, perKgRate:it.perKgRate, serviceScope:it.serviceScope,
@@ -1258,7 +1258,8 @@
  innerThickness: it.innerThickness,
  pattern: it.pattern,
  gapType: it.gapType,
- coatingFinish: it.coatingFinish,
+ coatingFinish: it.coatingDetail || it.coatingFinish,
+ coatingDetail:it.coatingDetail,
  colorName: it.colorName,
  rodSize: it.rodSize,
  hasDividers: it.hasDividers,

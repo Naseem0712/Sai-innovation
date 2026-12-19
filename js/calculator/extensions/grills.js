@@ -199,6 +199,10 @@
         if (field.tagName === 'SELECT' && !Array.from(field.options).some(function(o) { return o.value === String(spec[key]); })) return;
         field.value = spec[key];
       });
+      var coat = self.el('grill-powder-apply');
+      if (coat && (Object.hasOwn(spec,'coatingApplied') || Object.hasOwn(spec,'coatingFinish'))) {
+        coat.checked = spec.coatingApplied === true;
+      }
       var color = spec.colorName;
       if (color) self.selectedColor = PLAIN_TEXTURE_COLORS.concat(WOODEN_COLORS).find(function(c){return c.name===color;}) || null;
       else if (spec.coatingFinish) self.selectedColor = null;
@@ -294,6 +298,15 @@
     var finishSel = this.el('grill-coating-finish');
     if (!finishSel || !finishSel.parentNode) return;
 
+    var control = document.createElement('label');
+    control.className = 'grill-service-scope';
+    control.innerHTML = '<span><input id="grill-powder-apply" type="checkbox"> Apply powder coating</span>';
+    finishSel.before(control);
+    var info = document.createElement('p');
+    info.id = 'grill-coat-summary';
+    info.setAttribute('aria-live','polite');
+    info.style.cssText = 'font-size:.9rem;color:#344257;margin:.45rem 0;line-height:1.4';
+    finishSel.after(info);
     var wrap = document.createElement('div');
     wrap.id = 'grill-color-swatches';
     wrap.style.cssText = 'margin-top:0.75rem;';
@@ -302,12 +315,22 @@
     this.renderSwatches();
 
     var self = this;
+    this.el('grill-powder-apply').addEventListener('change', function() {
+      self.renderSwatches();
+      self.calculate();
+    });
     finishSel.addEventListener('change', function() { self.renderSwatches(); });
   };
 
   GrillsCalculator.prototype.renderSwatches = function() {
     var wrap = this.container.querySelector('#grill-color-swatches');
     if (!wrap) return;
+    var finishSel = this.el('grill-coating-finish');
+    var applied = !!this.el('grill-powder-apply')?.checked;
+    finishSel.disabled = !applied;
+    finishSel.style.display = applied ? '' : 'none';
+    wrap.style.display = applied ? '' : 'none';
+    if (!applied) return;
     var finish = this.val('grill-coating-finish') || 'plain';
     var colors = finish === 'wooden' ? WOODEN_COLORS : PLAIN_TEXTURE_COLORS;
     var self = this;
@@ -387,7 +410,7 @@
     if (divEl) divEl.addEventListener('change', function() { self.toggleDividerInputs(); self.calculate(); });
 
     var finishEl = this.el('grill-coating-finish');
-    if (finishEl) finishEl.addEventListener('change', function() { self.selectedColor = null; self.renderSwatches(); });
+    if (finishEl) finishEl.addEventListener('change', function() { self.selectedColor = null; self.renderSwatches(); self.renderSVG(); });
 
     this.toggleGapInputs();
     this.toggleDividerInputs();
@@ -469,7 +492,8 @@
     var hasDividers = this.val('grill-dividers') === 'yes';
     var dividerCount = hasDividers ? Math.max(1, this.numVal('grill-divider-count') || 1) : 0;
     var dividerLayout = this.val('grill-divider-layout') || 'equal';
-    var coatingFinish = this.val('grill-coating-finish') || 'plain';
+    var coatingApplied = !!this.el('grill-powder-apply')?.checked;
+    var coatingFinish = coatingApplied ? (this.val('grill-coating-finish') || 'plain') : 'none';
 
     var MM_TO_IN = 1/25.4;
     var mult = UNIT_MULTIPLIERS[unit] || 1;
@@ -635,7 +659,9 @@
     innerPieces = innerPieces.concat(crossPieces);
     var totalAreaSqFt = (wInches * hInches) / 144;
     var maxPiece = Math.max.apply(null, outerPieces.concat(innerPieces));
-    var pricePending = ms || maxPiece > 192 || (outerPieces.length + innerPieces.length) * qty > 8000;
+    var largerSection = Math.max(outerP.face,innerP.face)>25 || Math.max(outerP.depth,innerP.depth)>50;
+    var coatingNeedsQuote = coatingApplied && (coatingFinish === 'wooden' || (!ms && largerSection));
+    var pricePending = ms || coatingNeedsQuote || maxPiece > 192 || (outerPieces.length + innerPieces.length) * qty > 8000;
 
     // ── BOTTOM-UP COSTING — exact from Calculator.tsx lines 513-636 ──
     var allOuterLengths = [], allInnerLengths = [];
@@ -665,11 +691,23 @@
     var cost16ft = calcAluCostForStdLength(192);
     var bestAluCost = maxPiece > 144 ? cost16ft : cost12ft;
 
-    // Powder Coating
-    var maxPipeSize = Math.max(outerP.w, outerP.h, innerP.w, innerP.h);
-    var baseCoatingRate = maxPipeSize >= 20 ? 50 : 35;
-    var finishExtra = coatingFinish === 'texture' ? 15 : coatingFinish === 'wooden' ? 30 : 0;
-    var totalCoatingCost = totalAreaSqFt * qty * (baseCoatingRate + finishExtra);
+    // Coat the installed frame and infill, including dividers and cross cuts.
+    // Offcuts and uncoated threaded hardware are outside the coating quantity.
+    var coatingPerGrillBasis = ms ? outerWeightTotal + innerWeightTotal : (outerLengthInches + innerLengthInches) / 12;
+    var coatingRate = ms ? 30 : 4;
+    var coatingUnit = ms ? 'kg' : 'rft';
+    var coatingPerGrill = coatingApplied && !coatingNeedsQuote ? coatingPerGrillBasis * coatingRate : 0;
+    var coatingCharge = Math.round(coatingPerGrill * qty * 100) / 100;
+    var coatingLabel = !coatingApplied ? 'Not included' : coatingFinish === 'wooden' ? 'Wood-look finish' : coatingFinish === 'texture' ? 'Texture powder coat' : 'Plain powder coat';
+    var coatingDetail = coatingNeedsQuote ? coachingQuoteLabel() : coatingApplied ?
+      coatingLabel + ' · ₹' + coatingRate + '/' + coatingUnit + ' × ' + coatingPerGrillBasis.toFixed(2) + ' ' + coatingUnit +
+      ' · ₹' + coatingPerGrill.toFixed(2) + ' per grill' : 'Not included';
+    function coachingQuoteLabel() {return coatingLabel + ' · by quote';}
+    var coatHelp = this.el('grill-coat-summary');
+    if (coatHelp) coatHelp.textContent = !coatingApplied ?
+      (ms ? 'Optional · ₹30/kg of MS frame and infill.' : 'Optional · ₹4/rft of profiles used, up to 25 × 50 mm.') :
+      coatingNeedsQuote ? coatingDetail : 'Powder coating: ₹' + coatingCharge.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}) +
+      ' · ' + (coatingPerGrillBasis * qty).toFixed(2) + ' ' + coatingUnit + ' × ₹' + coatingRate + '/' + coatingUnit;
 
     // Labour
     var makingCost = 50 * totalAreaSqFt * qty;
@@ -688,7 +726,7 @@
     }
 
     // Total
-    var totalManufacturingCost = bestAluCost.totalAluCost + totalCoatingCost + makingCost + totalRodCost + totalNutsCost;
+    var totalManufacturingCost = bestAluCost.totalAluCost + makingCost + totalRodCost + totalNutsCost;
     var profit = totalManufacturingCost * 0.30;
     var baseSellingPrice = totalManufacturingCost + profit;
     var finalSellingPrice = baseSellingPrice;
@@ -699,7 +737,7 @@
     var grandTotal = finalSellingPrice + installationCost + bestAluCost.wastageCost;
 
     var grillPriceMultiplier = 1.1;
-    finalSellingPrice = Math.round(finalSellingPrice * grillPriceMultiplier);
+    finalSellingPrice = Math.round((Math.round(finalSellingPrice * grillPriceMultiplier) + coatingCharge) * 100) / 100;
     installationCost = Math.round(installationCost * grillPriceMultiplier);
     bestAluCost.wastageCost = Math.round(bestAluCost.wastageCost * grillPriceMultiplier);
     grandTotal = finalSellingPrice + installationCost + bestAluCost.wastageCost;
@@ -727,7 +765,7 @@
       rodQty: rodQty, nutsCount: nutsCount, rodSize: rodSize,
       outerProfile: outerProfile, outerThickness: outerThickness,
       innerProfile: innerProfile, innerThickness: innerThickness, innerShape: innerShape,
-      pattern: pattern, gapType: gapType, coatingFinish: coatingFinish,
+      pattern: pattern, gapType: gapType, coatingFinish: coatingFinish, coatingApplied:coatingApplied, coatingDetail:coatingDetail, coatingCharge:coatingCharge, coatingBasis:coatingPerGrillBasis, coatingUnit:coatingUnit, coatingRate:coatingRate,
       hasDividers: hasDividers, sectionSpaces: sectionSpacesInches, exactGaps: exactGaps
     };
 
@@ -764,7 +802,7 @@
     var uid = this.containerId;
     var sw = Math.max(r.wInches, r.hInches) * 0.001;
     var stops;
-    if (this.selectedColor) {
+    if (r.coatingApplied && this.selectedColor) {
       stops = this.selectedColor.svgStops;
     } else if (r.coatingFinish === 'wooden') {
       stops = ['#78350f','#92400e','#b45309'];
@@ -911,7 +949,7 @@
       lines.push('Supports: ' + it.sectionSpaces.length + ' sections');
     }
     if (it.rodSize > 0) lines.push('Iron Rods: ' + it.rodSize + 'mm');
-    lines.push('Finish: ' + it.coatingFinish + (it.colorName ? ' \u2014 ' + it.colorName : ''));
+    lines.push('Finish: ' + (it.coatingDetail || it.coatingFinish) + (it.colorName ? ' \u2014 ' + it.colorName : ''));
     return lines.join('\n');
   };
 
@@ -1312,12 +1350,12 @@
   };
 
   GrillsCalculator.prototype._snapshotItemFromR = function(r) {
-    var colorName = this.selectedColor ? this.selectedColor.name : '';
+    var colorName = r.coatingApplied && this.selectedColor ? this.selectedColor.name : '';
     return {
       width: r.width, height: r.height, unit: r.unit, qty: r.qty,
       outerProfile: r.outerProfile, outerThickness: r.outerThickness,
       innerProfile: r.innerProfile, innerShape: r.innerShape, innerThickness: r.innerThickness,
-      pattern: r.pattern, gapType: r.gapType, coatingFinish: r.coatingFinish,
+      pattern: r.pattern, gapType: r.gapType, coatingFinish: r.coatingFinish, coatingApplied:r.coatingApplied, coatingDetail:r.coatingDetail, coatingCharge:r.coatingCharge, coatingBasis:r.coatingBasis, coatingUnit:r.coatingUnit, coatingRate:r.coatingRate,
       gap1:r.gap1, gap2:r.gap2, gap3:r.gap3, dividerCount:r.dividerCount, dividerLayout:r.dividerLayout,
       material:r.material, pricePending:r.pricePending, serviceScope:r.serviceScope, totalWeight:r.totalWeight, perKgRate:r.perKgRate,
       exactGaps:r.exactGaps, crossClearGaps:r.crossClearGaps, crossCounts:r.crossCounts,
@@ -1410,6 +1448,7 @@
         var ex = items[i];
         ex.qty += snap.qty;
         ex.grandTotal += snap.grandTotal;
+        ex.coatingCharge = (ex.coatingCharge || 0) + (snap.coatingCharge || 0);
         ex.finalSellingPrice += snap.finalSellingPrice;
         ex.wastageCost += snap.wastageCost;
         ex.installationCost += snap.installationCost;
@@ -1571,7 +1610,7 @@
         lines.push('Outer: ' + it.outerProfile + 'mm (' + it.outerThickness + 'mm)');
         lines.push('Inner: ' + it.innerProfile + 'mm ' + it.innerShape + ' (' + it.innerThickness + 'mm)');
         lines.push('Pattern: ' + it.pattern + ' | Gaps: ' + it.gapType);
-        lines.push('Finish: ' + it.coatingFinish + (it.colorName ? ' — ' + it.colorName : ''));
+        lines.push('Finish: ' + (it.coatingDetail || it.coatingFinish) + (it.colorName ? ' — ' + it.colorName : ''));
         if (it.rodSize > 0) lines.push('Rod: ' + it.rodSize + 'mm');
         lines.push('Area: ' + it.totalAreaSqFt.toFixed(2) + ' sqft');
         lines.push('Rate: ' + fmtINR(it.perSqftRate) + '/sqft');
@@ -1585,7 +1624,7 @@
       lines.push('Outer: ' + r.outerProfile + 'mm (' + r.outerThickness + 'mm)');
       lines.push('Inner: ' + r.innerProfile + 'mm ' + r.innerShape + ' (' + r.innerThickness + 'mm)');
       lines.push('Pattern: ' + r.pattern + ' | Gaps: ' + r.gapType);
-      lines.push('Finish: ' + r.coatingFinish + (this.selectedColor ? ' — ' + this.selectedColor.name : ''));
+      lines.push('Finish: ' + (r.coatingDetail || r.coatingFinish) + (r.coatingApplied && this.selectedColor ? ' — ' + this.selectedColor.name : ''));
       if (r.rodSize > 0) lines.push('Rod: ' + r.rodSize + 'mm');
       lines.push('Area: ' + r.totalAreaSqFt.toFixed(2) + ' sqft');
       lines.push('Rate: ' + fmtINR(r.perSqftRate) + '/sqft');
