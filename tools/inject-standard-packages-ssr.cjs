@@ -256,6 +256,7 @@ function ensureCssLink(html) {
 }
 
 function resolveCalcJob(html, absFile) {
+  if (/telescopic-slim-sliding-door-weos\.js/i.test(html)) return null;
   // Mirror catalog pages
   const mir = findOpenById(html, 'wmCatalogCalc');
   if (mir && /mirror/i.test(absFile)) {
@@ -366,7 +367,7 @@ function injectJob(html, job, absFile) {
     relForTarget === 'products/shower-partitions/frameless-shower-partition.html' ||
     relForTarget === 'products/pergola/aluminium-pergola.html';
   const current = verifyFileContent(html, absFile);
-  // --force rebuilds cards (e.g. Buy Now → Book Now ₹1,000 Path B CTA)
+  // --force rebuilds estimate-only cards and their ItemList.
   if (!FORCE && current.ok && (!target || /\bdata-pricing-revision=["'][^"']+["']/.test(html))) {
     return { html, changed: false, cardCount: job.packages.length, sectionId: job.sectionId, productId: job.product.id };
   }
@@ -405,10 +406,9 @@ function verifyFileContent(html, abs) {
   const btnCount = (html.match(/data-action=["']pkg-/g) || []).length;
   const hasCss = /standard-size-packages\.css/i.test(html);
   const hasSsr = /data-ssr=["']1["']/.test(html);
-  const quoteOnlyWindow = /^\/products\/aluminium-windows\//.test(new URL(pageUrlFromHtml(html, abs)).pathname);
-  const cleanQuoteCards = /^\/products\/(?:shower-partitions|mirror-profiles|telescope-windows|iron-gates|grills)(?:\/|\.html$|$)/.test(new URL(pageUrlFromHtml(html, abs)).pathname);
-  const minButtons = job.packages.length * (cleanQuoteCards ? 1 : quoteOnlyWindow ? 2 : 3);
-  const ok = hasSection && cardCount >= job.packages.length && btnCount >= minButtons && hasCss && hasSsr;
+  const scope = /<section\b[^>]*\bid=["']wm-standard-packages(?:-[\w-]+)?["'][^>]*>[\s\S]*?<\/section>/i.exec(html);
+  const badActions = scope && /data-action=["']pkg-(?:buy|custom|custom-top)["']|data-booking-price|Booking deposit charged online/i.test(scope[0]);
+  const ok = hasSection && cardCount >= job.packages.length && btnCount >= job.packages.length && hasCss && hasSsr && !badActions;
   return {
     rel,
     skip: false,

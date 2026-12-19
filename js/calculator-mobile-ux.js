@@ -52,8 +52,6 @@
  addMore: '+ Add configuration',
  toastSaved: 'Saved to your project estimate.',
  toastOpenEstimate: 'Tap <strong>View My Project Estimate</strong> → Download PDF or WhatsApp.',
- bookSlotLabel: 'Request a Project Assessment Slot — ₹1,000 hold',
- bookSlotNote: 'Optional when you are ready — not required for your PDF estimate. Refundable before production starts.'
  };
 
  var lastTrackedLiveInr = 0;
@@ -1226,6 +1224,7 @@
  productName: productNameFromCalc(null, meta),
  name: productNameFromCalc(null, meta),
  category: 'Safety Grills',
+ grillDrawing: safeGrillDrawing(it.grillDrawing),
  amount: fmtINR(it.grandTotal),
  exactAmount: Math.round(it.grandTotal),
  grillPerAreaSqFt: perArea,
@@ -1430,24 +1429,6 @@
  viewBtn.addEventListener('click', function () {
  openSheet();
  });
- }
-
- function buildBookSlotFooterHtml () {
- return (
- '<div class="cart-slot-footer">' +
- '<p class="cart-slot-footer-note">' + UI.bookSlotNote + '</p>' +
- '<button type="button" class="cart-action-btn cart-action-btn--slot cart-action-btn--full cart-action-btn--muted" data-cart-action="book-order" data-pay-choice="booking">' +
- '<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>' +
- '<span>₹1,000 Booking</span>' +
- '</button>' +
- '<button type="button" class="cart-action-btn cart-action-btn--buy cart-action-btn--full" data-cart-action="book-order" data-pay-choice="order_full">' +
- '<span>Pay Full Amount</span>' +
- '</button>' +
- '<button type="button" class="cart-action-btn cart-action-btn--slot cart-action-btn--full cart-action-btn--muted" data-cart-action="book-order" data-pay-choice="custom">' +
- '<span>Custom Advance</span>' +
- '</button>' +
- '</div>'
- );
  }
 
  function cleanLabel (txt) {
@@ -1716,12 +1697,30 @@
  return rows;
  }
 
+ function grillDrawingData (calc) {
+ try {
+ var svg = calc?.querySelector('.grill-svg-preview-wrap--calc .grill-svg-container svg');
+ if (!svg) return '';
+ var value = new XMLSerializer().serializeToString(svg);
+ if (value.length > 65000 || /<(?:script|foreignObject|image)\b|\bon\w+\s*=|(?:href|src)\s*=/i.test(value)) return '';
+ var bytes = new TextEncoder().encode(value);
+ return 'data:image/svg+xml;base64,' + btoa(Array.from(bytes, function (byte) {
+   return String.fromCharCode(byte);
+ }).join(''));
+ } catch (_) { return ''; }
+ }
+
+ function safeGrillDrawing (value) {
+ return typeof value === 'string' && value.length < 100000 &&
+   /^data:image\/svg\+xml;base64,[A-Za-z0-9+/]+={0,2}$/.test(value) ? value : '';
+ }
+
  function readGrillQuoteSnapshot () {
  var calc = document.querySelector('[data-grill-calculator]');
  if (!calc || !calc._wmGrillsCalc) return null;
  var inst = calc._wmGrillsCalc;
  var r = inst.lastResults;
- if (!r || !(r.grandTotal > 0)) return null;
+ if (!r || !(r.grandTotal > 0) || (inst.hasValidOrderSelection && !inst.hasValidOrderSelection())) return null;
 
  var meta = readProductMeta();
  var qty = r.qty || 1;
@@ -1747,6 +1746,7 @@
  productName: productNameFromCalc(calc, meta),
  name: productNameFromCalc(calc, meta),
  category: 'Safety Grills',
+ grillDrawing: grillDrawingData(calc),
  amount: fmtINR(r.grandTotal),
  exactAmount: Math.round(r.grandTotal),
  grillPerAreaSqFt: perArea,
@@ -2096,18 +2096,35 @@
  return hm && ho;
  }
 
- function getCartPaymentPlan (cart, payChoice, customAmountInr) {
- if (window.WoodenMaxRazorpay && typeof window.WoodenMaxRazorpay.buildPaymentPlan === 'function') {
- return window.WoodenMaxRazorpay.buildPaymentPlan(cart, payChoice || 'booking', customAmountInr);
+ // Checkout is optional and only applies to a complete, positively priced set.
+ function canPayFull (rows) {
+ return Array.isArray(rows) && rows.length > 0 && !isCartMixed(rows) &&
+   !windowEstimateCart(rows) && !hasTelescopicEstimate(rows) &&
+   rows.every(function (it) {
+     return it && !isExplicitPricePending(it) && !it.localQuote &&
+       !/iron-safety-grills(?:[/?#-]|$)/i.test(String(it.pageUrl || it.key || "")) &&
+       Number.isFinite(it.exactAmount) && it.exactAmount > 0 &&
+       Number.isSafeInteger(Math.round(it.exactAmount * 100));
+   }) && Number.isSafeInteger(Math.round(cartGrandTotal(rows).exact * 100)) &&
+   Math.round(cartGrandTotal(rows).exact) >= 1;
  }
- return {
- mode: 'booking',
- amountInr: 1000,
- amountPaise: 100000,
- label: 'Book order — Pay ₹1,000',
- description: 'Order confirmation — ₹1,000 booking',
- cartKind: 'other'
- };
+
+ function fullPaymentMode (rows) {
+ return isCartAllMirror(rows) ? 'mirror_full' : 'order_full';
+ }
+
+ function getCartPaymentPlan (rows, choice) {
+ if (!canPayFull(rows)) return { mode: null, amountInr: 0 };
+ var mode = fullPaymentMode(rows);
+ if (mode !== choice) return { mode: null, amountInr: 0 };
+ var provider = window.WoodenMaxRazorpay;
+ if (provider && typeof provider.buildPaymentPlan === 'function') {
+ var plan = provider.buildPaymentPlan(rows, mode);
+ if (plan.mode !== mode || plan.amountInr !== Math.round(cartGrandTotal(rows).exact)) return { mode: null, amountInr: 0 };
+ return plan;
+ }
+ var subtotal = Math.round(cartGrandTotal(rows).exact);
+ return { mode: mode, amountInr: subtotal, amountPaise: subtotal * 100 };
  }
 
  function sumMirrorPackingInr (items) {
@@ -2134,6 +2151,14 @@
  { label: 'Dispatch', value: 'Typically 10–15 days from order date — pack & dispatch from factory, then transit to your city' },
  { label: 'Refund', value: 'Full order amount: non-refundable after 3 days (processing starts). Only products supplied — no cash refund after that.' },
  { label: 'GST', value: '18% on basic value — extra unless already included in paid amount' }
+ ];
+ }
+
+ if (paymentMode === 'order_full') {
+ return [
+ { label: 'Order', value: 'Full payment received for the priced configurations' },
+ { label: 'Before production', value: 'Confirm final sizes, options and dispatch schedule' },
+ { label: 'GST and freight', value: 'Shown separately where applicable' }
  ];
  }
 
@@ -2213,7 +2238,7 @@
 
  /** Cancellation & refund — booking returnable; full order non-refundable after 3 days. */
  function buildRefundPolicyRows (paymentMode) {
- var isFullOrder = paymentMode === 'mirror_full';
+ var isFullOrder = paymentMode === 'mirror_full' || paymentMode === 'order_full';
  if (!isFullOrder) {
  return [
  { label: '₹1,000 booking fee', value: 'RETURNABLE — refundable if you cancel before WoodenMax starts order processing / production for your project. Quote Payment ID when requesting refund.' },
@@ -2324,7 +2349,8 @@
  if (!bar) return;
  migrateStickyBarLayout(bar);
  var addSticky = bar.querySelector('[data-action="add-to-cart-sticky"]');
- var buySticky = bar.querySelector('[data-action="buy-booking"]');
+ var obsoleteBooking = bar.querySelector('[data-action="buy-booking"]');
+ if (obsoleteBooking) obsoleteBooking.remove();
  var price = readPrice();
  var isGrill = isGrillCalcPage();
  var measured = getCalcContainer()?.telescopicEstimateStatus === 'measured_quote';
@@ -2339,10 +2365,8 @@
  var addLabel = addSticky.querySelector('span');
  if (addLabel) addLabel.textContent = UI.saveSticky;
  }
- if (buySticky) buySticky.hidden = measured || isGrill || getCalcKind() !== 'catalog';
  } else {
  if (addSticky) addSticky.hidden = true;
- if (buySticky) buySticky.hidden = true;
  }
 
  updateStickyViewEstimate(bar, livePriceText);
@@ -2358,11 +2382,19 @@
  function syncGrillAddButton () {
  var btn = document.getElementById('grill-add-to-quote');
  if (!btn) return;
- var hasPrice = readPrice() !== null;
+ var hasPrice = readPrice() !== null && !!readGrillQuoteSnapshot();
  btn.disabled = !hasPrice;
  btn.setAttribute('aria-disabled', hasPrice ? 'false' : 'true');
  btn.style.opacity = hasPrice ? '' : '0.55';
  btn.style.pointerEvents = hasPrice ? '' : 'none';
+ var panel = document.querySelector('.grill-order-actions');
+ var pay = panel?.querySelector('[data-grill-action="order-full"]');
+ var pdf = panel?.querySelector('[data-grill-action="export-pdf"]');
+ if (pay) {
+ pay.hidden = !hasPrice || !canPayFull(currentSelectedRows());
+ pay.style.display = pay.hidden ? 'none' : '';
+ }
+ if (pdf) pdf.disabled = !hasPrice;
  }
 
  // ---------- Cart ----------
@@ -2529,7 +2561,7 @@
  var allMirror = isCartAllMirror(cart);
  var mixed = isCartMixed(cart);
  var hasUnpriced = cart.some(isExplicitPricePending);
- var canMirrorPay = allMirror && !mixed && !hasWeosWindow(cart) && !hasUnpriced && subExact > 0;
+ var canMirrorPay = canPayFull(cart);
  var orderEstimate = domesticOrderEstimate(cart);
  var estimateOnly = windowEstimateCart(cart);
  var orderButton = '<button type="button" class="cart-action-btn cart-action-btn--buy" data-cart-action="request-order" aria-describedby="cartOrderReviewNote">' +
@@ -2554,9 +2586,9 @@
 
  if (canMirrorPay) {
  html +=
- '<button type="button" class="cart-action-btn cart-action-btn--buy" data-cart-action="book-order" data-pay-choice="mirror_full">' +
+ '<button type="button" class="cart-action-btn cart-action-btn--buy" data-cart-action="book-order" data-pay-choice="' + fullPaymentMode(cart) + '">' +
  '<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>' +
- '<span>Continue to Payment</span>' +
+ '<span>Pay Full Amount</span>' +
  '</button>' +
  '</div>';
  } else {
@@ -2680,16 +2712,8 @@
  '</p>' +
  '</div>';
 
- html += '<p class="cart-foot-note">' +
- (mixed
- ? '<strong>Mixed estimate:</strong> only ₹1,000 booking online — site assessment &amp; BOQ for all items. '
- : (allMirror
- ? '<strong>Mirror:</strong> full order pay (no refund after 3 days) or ₹1,000 booking (<em>returnable</em> before production). Dispatch 10–15 days. '
- : '<strong>₹1,000 booking</strong> returnable before production — balance non-refundable after 3 days once factory starts. ')) +
- 'Receipt + timeline emailed to you &amp; WoodenMax. ' +
+ html += '<p class="cart-foot-note">GST and transport charges are shown separately. ' +
  '<a href="/policies/gst-transport-policy" target="_blank" rel="noopener">Policy →</a></p>';
-
- html += buildBookSlotFooterHtml();
  } else {
  var exports = cart.some(function (it) { return it.weosWindow && it.weosWindow.serviceScope === 'supply_only'; });
  html += '<p class="cart-foot-note">' + (exports
@@ -2804,78 +2828,23 @@
  payHelp.classList.toggle('calc-pay-help--test', mode === 'test');
  }
 
- function syncBookOrderFormUi (payChoice) {
+ function syncBookOrderFormUi (items) {
  var modal = $('#calcFormModal');
- var cart = readCart();
- var mixed = isCartMixed(cart);
- var allMirror = isCartAllMirror(cart);
- var choice = mixed ? 'booking' : (payChoice || 'booking');
- if (modal) modal.setAttribute('data-pay-choice', choice);
-
- var block = $('#calcPayChoiceBlock');
- var customWrap = $('#calcPayCustomWrap');
- var customInput = $('#calcPayCustomAmount');
- var customAmt = customInput ? parseInt(customInput.value, 10) : 0;
- if (block) {
- // Show for every non-mixed cart: booking / full / custom
- block.hidden = !!mixed || !cart.length;
- if (!block.hidden) {
- var titleEl = block.querySelector('.calc-pay-choice-title');
- if (titleEl) titleEl.textContent = allMirror ? 'Mirror payment option' : 'Payment option';
- var fullRadio = block.querySelector('input[name="pay_choice"][value="order_full"]');
- var mirrorFull = block.querySelector('input[name="pay_choice"][value="mirror_full"]');
- if (fullRadio) fullRadio.closest('label').hidden = !!allMirror;
- if (mirrorFull) mirrorFull.closest('label').hidden = !allMirror;
- var radios = block.querySelectorAll('input[name="pay_choice"]');
- Array.prototype.forEach.call(radios, function (r) {
- if (allMirror && r.value === 'order_full') return;
- if (!allMirror && r.value === 'mirror_full') return;
- r.checked = r.value === choice;
- });
- }
- }
- if (customWrap) {
- customWrap.hidden = mixed || choice !== 'custom';
- }
-
- var plan = getCartPaymentPlan(cart, choice, customAmt);
+ var plan = getCartPaymentPlan(items, fullPaymentMode(items));
+ if (!modal || !plan.mode) return false;
  var title = $('#calcFormTitle');
  var intro = $('#calcFormIntro');
+ var submitLabel = $('#calcFormSubmit')?.querySelector('.calc-form-submit-label');
  var payHelp = $('#calcPayHelp');
+ if (title) title.textContent = 'Review Full Payment';
+ if (intro) intro.textContent = items.length + ' configuration' + (items.length === 1 ? '' : 's') +
+   ' · ' + fmtINR(plan.amountInr) + ' before GST and transport. Review the details before continuing.';
+ if (submitLabel) submitLabel.textContent = 'Pay ' + fmtINR(plan.amountInr);
  if (payHelp) {
  payHelp.hidden = false;
- // Do not claim test mode before the payment API confirms it.
  syncPayHelpContent('pending');
- if (window.WoodenMaxRazorpay && typeof window.WoodenMaxRazorpay.fetchPaymentsHealth === 'function') {
- window.WoodenMaxRazorpay.fetchPaymentsHealth().then(function (h) {
- var mode = h && h.razorpay_mode;
- if (mode === 'live' || mode === 'test') syncPayHelpContent(mode);
- }).catch(function () { /* Keep neutral help when payment status cannot be verified. */ });
  }
- }
- var submitLabel = $('#calcFormSubmit') && $('#calcFormSubmit').querySelector('.calc-form-submit-label');
-
- if (plan.mode === 'mirror_full' || plan.mode === 'order_full') {
- if (title) title.textContent = plan.mode === 'mirror_full' ? 'Confirm Mirror Order' : 'Confirm Order — Full Payment';
- if (intro) intro.textContent = 'Pay ' + fmtINR(plan.amountInr) + ' for your configured sizes. Refund: not possible after 3 days once factory processing starts. GST & transport extra. Receipt + policy emailed to you & WoodenMax.';
- if (submitLabel) submitLabel.textContent = 'Pay ' + fmtINR(plan.amountInr) + ' & Get Receipt';
- } else if (plan.mode === 'custom') {
- if (title) title.textContent = 'Pay Custom Amount — ' + fmtINR(plan.amountInr);
- if (intro) intro.textContent = 'Pay ' + fmtINR(plan.amountInr) + ' as custom advance / part payment. Balance after site assessment & approval. Non-refundable after 3 days once processing starts.';
- if (submitLabel) submitLabel.textContent = 'Pay ' + fmtINR(plan.amountInr);
- } else if (allMirror) {
- if (title) title.textContent = 'Book Mirror Order — ₹1,000';
- if (intro) intro.textContent = '₹1,000 booking is RETURNABLE if you cancel before production starts. Balance + GST before factory. Full order amount: non-refundable after 3 days once processing begins.';
- if (submitLabel) submitLabel.textContent = 'Pay ₹1,000 Booking';
- } else if (mixed) {
- if (title) title.textContent = 'Book Order (Mixed Estimate) — ₹1,000';
- if (intro) intro.textContent = 'Mixed estimate: ₹1,000 booking only (RETURNABLE before production). Site assessment & BOQ for all items. Full order payments: non-refundable after 3 days once processing starts.';
- if (submitLabel) submitLabel.textContent = 'Pay ₹1,000 Booking';
- } else {
- if (title) title.textContent = 'Book Order — Pay ₹1,000';
- if (intro) intro.textContent = 'Pay ₹1,000 to confirm your slot. Or choose full payment / custom advance above. Balance after site assessment & final approval.';
- if (submitLabel) submitLabel.textContent = 'Pay ₹1,000 & Confirm Order';
- }
+ return true;
  }
 
  // Attach the unified city/area/pincode autocomplete to the lead form's city
@@ -2901,13 +2870,20 @@
  });
  }
 
- function openForm (intent, payChoice) {
- if (intent === 'book-order' && hasWeosWindow(readCart())) {
- showToast('warn', 'Confirm the WEOS window measurements and quotation before booking.');
- return;
- }
+ function openForm (intent, payChoice, selectedItems) {
  var modal = $('#calcFormModal');
  if (!modal) return;
+ var items = selectedItems;
+ if (!items && (intent === 'export-pdf' || intent === 'book-order')) items = snapshotItems(intent);
+ if (intent === 'book-order' && !canPayFull(items)) {
+ showToast('warn', 'This configuration needs a confirmed price before online payment. You can save it or download a PDF.');
+ return;
+ }
+ if (intent === 'export-pdf' && (!items || !items.length)) {
+ showToast('warn', 'Enter valid sizes before downloading a quote PDF.');
+ return;
+ }
+ modal._wmSelectedItems = items ? JSON.parse(JSON.stringify(items)) : null;
  var title = $('#calcFormTitle');
  var intro = $('#calcFormIntro');
  var submit = $('#calcFormSubmit');
@@ -2924,7 +2900,7 @@
  if (intro) intro.textContent = 'Share quick details and we will reveal the exact price for your configuration. No spam, we promise.';
  if (submitLabel) submitLabel.textContent = 'Show Exact Price';
  } else if (intent === 'book-order') {
- syncBookOrderFormUi(payChoice);
+ if (!syncBookOrderFormUi(modal._wmSelectedItems)) return;
  } else {
  var payBlock2 = $('#calcPayChoiceBlock');
  if (payBlock2) payBlock2.hidden = true;
@@ -2968,6 +2944,7 @@
  function closeForm () {
  var modal = $('#calcFormModal');
  if (!modal) return;
+ modal._wmSelectedItems = null;
  modal.classList.remove(MODAL_OPEN);
  releaseDialogFocus(modal);
  modal.setAttribute('aria-hidden', 'true');
@@ -3599,7 +3576,7 @@
  localQuote: localWindowAmount(it),
  pricePending: isExplicitPricePending(it),
  pending: isExplicitPricePending(it) || !!it.telescopicEstimate || !!(it.weosWindow && it.weosWindow.basis === 'pending'),
- drawing: it.foldingEstimate ? it.foldingEstimate.drawing : it.telescopicEstimate ? it.telescopicEstimate.drawing : it.gateEstimate ? it.gateEstimate.drawing : it.weosWindow && it.weosWindow.drawing,
+ drawing: safeGrillDrawing(it.grillDrawing) || (it.foldingEstimate ? it.foldingEstimate.drawing : it.telescopicEstimate ? it.telescopicEstimate.drawing : it.gateEstimate ? it.gateEstimate.drawing : it.weosWindow && it.weosWindow.drawing),
  referencePhoto: it.gateEstimate && it.gateEstimate.photo,
  isGate: !!it.gateEstimate, isFolding: !!it.foldingEstimate
  };
@@ -3894,19 +3871,21 @@
  }
 
  function handleBookOrderPayment (lead, items, submit) {
+ if (submit) submit.disabled = true;
  ensureRazorpayModule().then(function () {
  runBookOrderPayment(lead, items, submit);
  }).catch(function () {
- if (submit) submit.classList.remove('is-loading');
+ if (submit) { submit.disabled = false; submit.classList.remove('is-loading'); }
  showToast('warn', 'Payment module not loaded. Refresh the page (Ctrl+F5) or call <strong>+91 78953 28080</strong>.');
  });
  }
 
  function resetPaySubmitButton (submit, payChoice, customAmountInr) {
  if (!submit) return;
+ submit.disabled = false;
  submit.classList.remove('is-loading');
  try {
- syncBookOrderFormUi(payChoice || 'booking');
+ syncBookOrderFormUi($('#calcFormModal')?._wmSelectedItems || []);
  } catch (e) {
  var label = submit.querySelector('.calc-form-submit-label');
  if (label) label.textContent = 'Try payment again';
@@ -3920,30 +3899,13 @@
  return;
  }
 
- var checkoutFn = window.WoodenMaxRazorpay.startCheckout || window.WoodenMaxRazorpay.startBookingCheckout;
- var modal = $('#calcFormModal');
- var payChoice = 'booking';
+ var checkoutFn = window.WoodenMaxRazorpay.startCheckout;
+ var payChoice = fullPaymentMode(items);
  var customAmountInr = 0;
- if (modal) {
- payChoice = modal.getAttribute('data-pay-choice') || 'booking';
- var picked = modal.querySelector('input[name="pay_choice"]:checked');
- if (picked && !isCartMixed(items)) payChoice = picked.value;
- var customInput = modal.querySelector('#calcPayCustomAmount');
- if (customInput) customAmountInr = parseInt(customInput.value, 10) || 0;
- }
- if (isCartMixed(items)) payChoice = 'booking';
-
- if (payChoice === 'custom' && (customAmountInr < 1 || customAmountInr > 500000)) {
- resetPaySubmitButton(submit, payChoice, customAmountInr);
- showToast('warn', '<strong>Custom amount</strong> must be ₹1–₹5,00,000 (e.g. ₹1 for a test pay).');
- return;
- }
-
- // Defensive: checkout + Worker both require a real array of line items.
- if (!Array.isArray(items)) items = items ? [items] : [];
- if (!items.length) {
- resetPaySubmitButton(submit, payChoice, customAmountInr);
- showToast('warn', '<strong>Estimate is empty.</strong> Save configurations from the calculator, then pay.');
+ var planForSelection = getCartPaymentPlan(items, payChoice);
+ if (typeof checkoutFn !== 'function' || !planForSelection.mode) {
+ if (submit) { submit.disabled = false; submit.classList.remove('is-loading'); }
+ showToast('warn', 'Could not verify the full payment amount. No payment was started.');
  return;
  }
 
@@ -4044,7 +4006,7 @@
  function handleFormSubmit (e) {
  e.preventDefault();
  var form = e.target;
- if (form._wmExactPending || !form.reportValidity()) return;
+ if (form._wmExactPending || $('#calcFormSubmit')?.disabled || !form.reportValidity()) return;
 
  var lead = collectLead(form);
  writeLead(lead);
@@ -4054,7 +4016,7 @@
  var submit = $('#calcFormSubmit');
  if (submit) submit.classList.add('is-loading');
 
- var items = snapshotItems(intent);
+ var items = modal?._wmSelectedItems || snapshotItems(intent);
 
  if (intent === 'book-order') {
  if (hasGateEstimate(items) || hasTelescopicEstimate(items)) {
@@ -4291,17 +4253,6 @@
  '</div>' +
  '<form id="calcLeadForm" class="calc-form-body" onsubmit="return false;">' +
  '<p class="calc-form-intro" id="calcFormIntro">Fill your details to download a branded quote PDF. We will email a copy too if you share it.</p>' +
- '<div class="calc-pay-choice-block" id="calcPayChoiceBlock" hidden>' +
- '<p class="calc-pay-choice-title">Payment option</p>' +
- '<label class="calc-pay-choice-opt"><input type="radio" name="pay_choice" value="booking" checked> ₹1,000 booking — <strong>returnable</strong> before production starts</label>' +
- '<label class="calc-pay-choice-opt"><input type="radio" name="pay_choice" value="order_full"> Pay full order (exact total) — <strong>non-refundable after 3 days</strong></label>' +
- '<label class="calc-pay-choice-opt"><input type="radio" name="pay_choice" value="mirror_full"> Pay full mirror order (exact total) — <strong>non-refundable after 3 days</strong></label>' +
- '<label class="calc-pay-choice-opt"><input type="radio" name="pay_choice" value="custom"> Custom advance amount</label>' +
- '<div class="calc-pay-custom-wrap" id="calcPayCustomWrap" hidden>' +
- '<label for="calcPayCustomAmount">Enter amount (₹)</label>' +
- '<input type="number" id="calcPayCustomAmount" name="custom_amount" min="1" max="500000" step="1" placeholder="e.g. 1 or 5000" inputmode="numeric">' +
- '</div>' +
- '</div>' +
  '<div class="calc-pay-help calc-pay-help--loading" id="calcPayHelp" hidden>Loading payment mode…</div>' +
  '<div class="calc-form-grid">' +
  '<div class="calc-form-row"><label>Name <em>*</em></label><input type="text" name="name" placeholder="Your full name" required autocomplete="name"></div>' +
@@ -4398,10 +4349,6 @@
  '<span class="calc-sticky-view-meta is-placeholder">Nothing saved yet</span>' +
  '</span>' +
  '</button>' +
- (grillPage ? '' :
- '<button type="button" class="calc-sticky-buy" data-action="buy-booking" hidden title="Buy online with Razorpay">' +
- '<span>Buy — ₹1,000</span>' +
- '</button>') +
  '<button type="button" class="calc-sticky-add calc-sticky-add--cart" data-action="add-to-cart-sticky" hidden title="Save to your project estimate">' +
  cartSvg +
  '<span>' + UI.saveSticky + '</span>' +
@@ -4495,19 +4442,7 @@
  if (hasGateEstimate(estimate) || hasTelescopicEstimate(estimate)) downloadProjectQuote({}, estimate, t, true);
  else openForm('export-pdf');
  } else if (action === 'book-order') {
- var cartItems = readCart();
- if (!cartItems.length) {
- showToast('warn', '<strong>Estimate is empty.</strong> Configure the calculator and save configurations first.');
- return;
- }
- if (isCartMixed(cartItems)) {
- openForm('book-order', 'booking');
- return;
- }
- var choice = t.getAttribute('data-pay-choice') || 'booking';
- if (choice === 'order_full' && isCartAllMirror(cartItems)) choice = 'mirror_full';
- if (choice === 'mirror_full' && !isCartAllMirror(cartItems)) choice = 'order_full';
- openForm('book-order', choice);
+ openForm('book-order', fullPaymentMode(readCart()));
  } else if (action === 'request-order') {
  var orderCart = readCart();
  if (orderCart.length) window.open('https://wa.me/917895328080?text=' +
@@ -4550,21 +4485,6 @@
  if (form && !form._wmLeadBound) {
  form._wmLeadBound = true;
  form.addEventListener('submit', handleFormSubmit);
- }
- var payRadios = modal && modal.querySelectorAll('input[name="pay_choice"]');
- if (payRadios && !modal._wmPayChoiceBound) {
- modal._wmPayChoiceBound = true;
- Array.prototype.forEach.call(payRadios, function (r) {
- r.addEventListener('change', function () {
- syncBookOrderFormUi(r.value);
- });
- });
- var customInput = modal.querySelector('#calcPayCustomAmount');
- if (customInput) {
- customInput.addEventListener('input', function () {
- syncBookOrderFormUi('custom');
- });
- }
  }
  }
 
@@ -4669,16 +4589,6 @@
  });
  var addSticky = bar.querySelector('[data-action="add-to-cart-sticky"]');
  bindAddToCartClick(addSticky, bar);
-
- var buySticky = bar.querySelector('[data-action="buy-booking"]');
- if (buySticky && !buySticky._wmBuyBound) {
- buySticky._wmBuyBound = true;
- buySticky.addEventListener('click', function () {
- if (window.WoodenMaxQuote && window.WoodenMaxQuote.openBookOrder) {
- window.WoodenMaxQuote.openBookOrder('booking');
- }
- });
- }
 
  bindStickyViewEstimate(bar);
  configureGrillStickyBar(bar);
@@ -4961,24 +4871,31 @@
  }
  }
 
+ function currentSelectedRows () {
+ var rows = readAllRowSnapshots();
+ if (!rows.length) {
+ var live = snapshotLiveCalc();
+ if (live) rows = [live];
+ }
+ return rows.map(enrichCartItemForPrint);
+ }
+
  window.WoodenMaxQuote = {
  addCurrent: addCurrentToCart,
  readCart: readCart,
  syncGrillQuotation: syncGrillQuotationToCart,
+ captureGrillDrawing: grillDrawingData,
  openCart: openSheet,
  openExactForm: function () { openForm('exact'); },
- openPdfForm: function () { openForm('export-pdf'); },
+ openPdfForm: function (scope) {
+ if (scope === 'current') openForm('export-pdf', null, currentSelectedRows());
+ else openForm('export-pdf');
+ },
+ canPayCurrent: function () { return canPayFull(currentSelectedRows()); },
  openBookOrder: function (payChoice) {
- var cart = readCart();
- if (!cart.length) {
- var added = addCurrentToCart();
- if (!added) {
- showToast('warn', '<strong>Add sizes first.</strong> Configure the calculator, then tap Save to My Estimate.');
- return;
- }
- syncCartBadges();
- }
- openForm('book-order', payChoice || 'booking');
+ if (payChoice !== 'mirror_full' && payChoice !== 'order_full') return;
+ var rows = currentSelectedRows();
+ openForm('book-order', fullPaymentMode(rows), rows);
  },
  readSnapshot: readQuoteSnapshot,
  refresh: function () {
@@ -5001,7 +4918,7 @@
  };
 
  /** Bump with standard-size-packages.js when package loader contract changes. */
- var STD_PKG_SCRIPT_V = '20261217-standard-quote';
+ var STD_PKG_SCRIPT_V = '20261219-priced-estimate';
 
  /** Live standard-size package cards (windows + showers) — rates from products.json */
  function loadStandardSizePackages (onReady) {

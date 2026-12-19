@@ -88,7 +88,12 @@
   function pricingUnavailable(section) {
     if (!section) return;
     section.setAttribute('data-pricing-available', '0');
-    var actions = section.querySelectorAll('[data-action="pkg-quote"], [data-action="pkg-buy"]');
+    section.querySelectorAll('[data-package-price]').forEach(function (el) {
+      el.textContent = 'Estimate temporarily unavailable';
+      el.removeAttribute('data-price');
+      el.removeAttribute('data-amount');
+    });
+    var actions = section.querySelectorAll('[data-action="pkg-quote"]');
     Array.prototype.forEach.call(actions, function (button) { button.disabled = true; button.setAttribute('aria-disabled', 'true'); });
     if (!section.querySelector('[data-pricing-unavailable]')) {
       var status = document.createElement('p');
@@ -952,7 +957,8 @@
     }, 2600);
   }
 
-  function addPackageToQuote(product, pkg, calcEl, thenBook) {
+  function addPackageToQuote(product, pkg, calcEl) {
+    if (!Number.isFinite(pkg.amount) || pkg.amount <= 0) return null;
     var snap = buildSnap(product, pkg, calcEl);
     var store = root.WoodenMaxQuoteStore;
     if (!store || typeof store.add !== 'function') {
@@ -964,9 +970,6 @@
       try { root.WoodenMaxQuote.refresh(); } catch (e) { /* ignore */ }
     }
     showPkgToast('ok', '<strong>Added to Project Estimate.</strong> ' + escapeHtml(pkg.title) + ' \u2014 ' + escapeHtml(fmtINR(pkg.amount)));
-    if (thenBook && root.WoodenMaxQuote && typeof root.WoodenMaxQuote.openBookOrder === 'function') {
-      if (!windowPackagePage()) root.WoodenMaxQuote.openBookOrder('booking');
-    }
     return created;
   }
 
@@ -1090,50 +1093,11 @@
     setTimeout(function () { calcEl.classList.remove('wm-std-pkg-calc-flash'); }, 1400);
   }
 
-  function windowPackagePage (pageUrl) {
-    if (pageUrl) {
-      try { return /^\/products\/aluminium-windows\//.test(new URL(pageUrl,'https://woodenmax.in/').pathname); }
-      catch (_) { /* no usable path */ }
-    }
-    return typeof location !== 'undefined' && /^\/products\/aluminium-windows\//.test(location.pathname);
-  }
-
-  // These product families have quote cards until fixed-price SKU checkout is verified.
-  function standardQuoteCardsOnly(pageUrl) {
-    try {
-      var value = pageUrl || (typeof location !== 'undefined' ? location.href : '');
-      return /^\/products\/(?:shower-partitions|mirror-profiles|telescope-windows|iron-gates|grills)(?:\/|\.html$|$)/.test(new URL(value, 'https://woodenmax.in').pathname);
-    } catch (_) { return false; }
-  }
-
   function buildPackageJsonLd(product, packages, sectionId, pageUrl) {
-    var BOOKING = 1000;
     var cap = (packages || []).slice(0, 24);
     var hash = '#' + (sectionId || 'wm-standard-packages');
     var itemList = cap.map(function (pkg, i) {
-      if (windowPackagePage(pageUrl) || standardQuoteCardsOnly(pageUrl)) return {
-        '@type':'ListItem', position:i+1, item:{'@type':'Thing',name:pkg.title,url:(pageUrl || '')+hash}
-      };
-      var fab = Math.max(1, Math.round(pkg.amount));
-      return {
-        '@type': 'ListItem',
-        position: i + 1,
-        item: {
-          '@type': 'Offer',
-          name: 'Booking ₹1,000 — ' + pkg.title,
-          price: String(BOOKING),
-          priceCurrency: 'INR',
-          availability: 'https://schema.org/InStock',
-          url: (pageUrl || '') + hash,
-          description:
-            'Online booking deposit ₹1,000 (Razorpay). Estimated fabrication before GST: ₹' +
-            fab +
-            '. ' +
-            (pkg.specs || '') +
-            ' Balance after site assessment and approval.',
-          seller: { '@type': 'Organization', name: 'WoodenMax', url: 'https://woodenmax.in' }
-        }
-      };
+      return {'@type':'ListItem', position:i+1, item:{'@type':'Thing',name:pkg.title,url:(pageUrl || '')+hash}};
     });
     return {
       '@context': 'https://schema.org',
@@ -1148,7 +1112,7 @@
     if (typeof document === 'undefined' || !packages || !packages.length) return;
     var existing = document.getElementById('wm-std-pkg-jsonld');
     if (existing) {
-      /* Wave C2: SSR Offer JSON-LD is authoritative — never rewrite at runtime. */
+      /* Wave C2: SSR package ItemList is authoritative — never rewrite at runtime. */
       return;
     }
     var pageUrl = (typeof location !== 'undefined' ? location.href : '').split('#')[0];
@@ -1160,7 +1124,8 @@
     document.head.appendChild(script);
   }
 
-  function cardHtml(pkg, i, quoteOnly, compactQuoteCards) {
+  function cardHtml(pkg, i) {
+    if (!pkg || !Number.isFinite(pkg.amount) || pkg.amount <= 0) return '';
     return (
       '<article class="wm-std-pkg-card" data-pkg-index="' + i + '"' +
         (pkg.kind ? ' data-pkg-kind="' + escapeHtml(pkg.kind) + '"' : '') +
@@ -1174,17 +1139,12 @@
           '<h3 class="wm-std-pkg-title">' + escapeHtml(pkg.title) + '</h3>' +
           '<p class="wm-std-pkg-specs">' + escapeHtml(pkg.specs) + '</p>' +
         '</div>' +
-        (quoteOnly ? '' : '<p class="wm-std-pkg-booking-price" data-booking-price="1000"><span class="wm-std-pkg-booking-label">Online booking</span> \u20b91,000</p>') +
         '<p class="wm-std-pkg-price" data-package-price data-price="' + escapeHtml(Math.round(pkg.amount)) + '" data-amount="' + escapeHtml(Math.round(pkg.amount)) + '">' +
           '<span class="wm-std-pkg-price-label">Est. fabrication</span> ' + escapeHtml(fmtINR(pkg.amount)) +
         '</p>' +
-        '<p class="wm-std-pkg-note">' + (quoteOnly
-          ? (compactQuoteCards ? 'Fabrication estimate before GST · Delivery quoted separately' : 'Whole-window fabrication estimate before GST · Freight shown separately')
-          : 'Booking deposit charged online · Fabrication estimate before GST · Balance after site assessment') + '</p>' +
+        '<p class="wm-std-pkg-note">Indicative package estimate before GST · Delivery quoted separately</p>' +
         '<div class="wm-std-pkg-actions">' +
-          '<button type="button" class="wm-std-pkg-btn wm-std-pkg-btn--quote" data-action="pkg-quote">Add to Quotations</button>' +
-          (quoteOnly ? '' : '<button type="button" class="wm-std-pkg-btn wm-std-pkg-btn--buy" data-action="pkg-buy" data-booking-inr="1000">Book Now \u2014 \u20b91,000</button>') +
-          (compactQuoteCards ? '' : '<button type="button" class="wm-std-pkg-btn wm-std-pkg-btn--custom" data-action="pkg-custom">Try Custom Size</button>') +
+          '<button type="button" class="wm-std-pkg-btn wm-std-pkg-btn--quote" data-action="pkg-quote">Save to My Estimate</button>' +
         '</div>' +
       '</article>'
     );
@@ -1199,9 +1159,7 @@
     var scrollCls = packages.length > 12 ? ' wm-std-pkg--scroll-grid' : '';
     var productAttr = product && product.id ? ' data-product-id="' + escapeHtml(product.id) + '"' : '';
     var revision = opts.pricingRevision ? ' data-pricing-revision="' + escapeHtml(opts.pricingRevision) + '"' : '';
-    var compactQuoteCards = standardQuoteCardsOnly(opts.pageUrl);
-    var quoteOnly = windowPackagePage(opts.pageUrl) || compactQuoteCards;
-    var gridHtml = packages.map(function(pkg,i){ return cardHtml(pkg,i,quoteOnly,compactQuoteCards); }).join('');
+    var gridHtml = packages.map(function(pkg,i){ return cardHtml(pkg,i); }).join('');
     return (
       '<section id="' + escapeHtml(sectionId) + '" class="wm-std-pkg wm-std-pkg--premium' + scrollCls + '"' +
         productAttr +
@@ -1214,7 +1172,6 @@
               '<h2 class="wm-std-pkg-h2">' + escapeHtml(heading) + '</h2>' +
               '<p class="wm-std-pkg-sub">' + escapeHtml(sub) + '</p>' +
             '</div>' +
-            (compactQuoteCards ? '' : '<button type="button" class="wm-std-pkg-btn wm-std-pkg-btn--custom-top" data-action="pkg-custom-top">Try Custom Size</button>') +
           '</header>' +
           '<div class="wm-std-pkg-grid">' + gridHtml + '</div>' +
         '</div>' +
@@ -1229,11 +1186,15 @@
       var card = cards[i];
       var idx = parseInt(card.getAttribute('data-pkg-index'), 10);
       var pkg = packages[idx];
-      if (!pkg) continue;
+      if (!pkg || !Number.isFinite(pkg.amount) || pkg.amount <= 0) {
+        card.hidden = true;
+        var save = card.querySelector('[data-action="pkg-quote"]');
+        if (save) save.disabled = true;
+        continue;
+      }
       var priceEl = card.querySelector('[data-package-price], [data-price]');
       if (priceEl) {
         var rounded = String(Math.round(pkg.amount));
-        // Keep Est. fabrication label so Path B booking ₹1,000 stays the clear online price
         priceEl.innerHTML = '<span class="wm-std-pkg-price-label">Est. fabrication</span> ' + escapeHtml(fmtINR(pkg.amount));
         priceEl.setAttribute('data-amount', rounded);
         priceEl.setAttribute('data-price', rounded);
@@ -1259,18 +1220,12 @@
       var state = sectionState[sectionId];
       if (!state) return;
       var action = btn.getAttribute('data-action');
-      if (standardQuoteCardsOnly() && action !== 'pkg-quote') return;
-      if (action === 'pkg-custom-top') {
-        goToCustomSize(state.anchorEl, state.product, null);
-        return;
-      }
+      if (action !== 'pkg-quote' || btn.disabled) return;
       var card = btn.closest('.wm-std-pkg-card');
       if (!card) return;
       var pkg = state.packages[parseInt(card.getAttribute('data-pkg-index'), 10)];
       if (!pkg) return;
-      if (action === 'pkg-quote') addPackageToQuote(state.product, pkg, state.anchorEl, false);
-      else if (action === 'pkg-buy') addPackageToQuote(state.product, pkg, state.anchorEl, true);
-      else if (action === 'pkg-custom') goToCustomSize(state.anchorEl, state.product, pkg);
+      addPackageToQuote(state.product, pkg, state.anchorEl);
     });
   }
 
@@ -1297,8 +1252,6 @@
     card.style.outline = '3px solid #1677c8';
     card.style.outlineOffset = '3px';
     card.setAttribute('tabindex', '-1');
-    var buy = card.querySelector('[data-action="pkg-buy"]');
-    if (buy) buy.setAttribute('aria-label', 'Book selected package: ' + packages[idx].title + ' — ₹1,000 deposit');
     if (!card.querySelector('[data-wm-package-link]')) {
       var link = document.createElement('a');
       link.setAttribute('data-wm-package-link', '1');
@@ -1408,6 +1361,7 @@
     if (!calcEl || calcEl.hasAttribute('data-wm-live-quote-only') || calcEl.getAttribute('data-std-pkg-mounted') === '1') return;
     var productId = resolveProductId(calcEl);
     if (!productId) return;
+    if (productId === 'telescopic-slim-sliding-door' && document.querySelector('script[src*="telescopic-slim-sliding-door-weos.js"]')) return;
     calcEl.setAttribute('data-std-pkg-mounted', '1');
     Promise.resolve(ensureRates()).then(function () {
       return fetchProduct(productId);

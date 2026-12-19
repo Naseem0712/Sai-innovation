@@ -1,0 +1,50 @@
+/* Grills: one clear opening sequence, without the old gallery-first theme. */
+body.grills-product-page .grills-product-hero{background:#faf9f5!important;color:#1e293b;padding:0.8rem 0 .3rem!important}
+body.grills-product-page .grills-product-hero h1{font-size:clamp(1.5rem,4.5vw,2.25rem);line-height:1.15;color:#172637!important}
+body.grills-product-page .grills-hero-intro{color:#334155!important;max-height:none;overflow:visible}
+body.grills-product-page .grills-hero-intro strong{color:#172637!important}
+body.grills-product-page .grills-breadcrumb{margin-bottom:.6rem!important;color:#476178}
+body.grills-product-page .grills-breadcrumb a{color:#325875}
+body.grills-product-page .grills-breadcrumb a:hover,body.grills-product-page .grills-breadcrumb [aria-current=page]{color:#263a48}
+body.grills-product-page .grills-breadcrumb span:not([aria-current]){color:#64748b!important}
+body.grills-product-page .grills-calc-section{background:#faf9f5!important;padding:.3rem 0 1rem!important}
+body.grills-product-page .grills-calc-section .price-calculator-container{background:#fff!important;border:1px solid #dde4e8;box-shadow:0 3px 16px rgba(38,58,72,.05)}
+body.grills-product-page .grill-preview-head h3{color:#263a48!important}
+body.grills-product-page .grill-preview-badge,body.grills-product-page .grill-dim-labels span{color:#455972!important;background:#eff4f6}
+body.grills-product-page #grills-hero-preview-slot{display:none}
+body.grills-product-page #grills-hero-preview-slot:has(.grill-svg-preview-wrap--hero){display:block;margin:.8rem 0 .35rem;padding:.5rem .75rem;background:#fff;border:1px solid #dfe7e9;border-radius:12px}
+body.grills-product-page #grills-hero-preview-slot .grill-svg-container{min-height:0;height:clamp(9rem,30vw,15rem)}
+body.grills-product-page .grills-hub-banner{background:#edf5f4;border-color:#d1e5e2;color:#344859}
+body.grills-product-page .grills-hub-banner a{color:#155772}
+body.grills-product-page .wm-grill-after-calculator{padding-top:1rem;padding-bottom:1rem}
+body.grills-product-page .wm-grill-reference-photo img{display:block;max-height:420px;width:100%;height:auto;object-fit:contain;background:#f6f8f9;border-radius:.75rem}
+body.grills-product-page .wm-grill-reference-content .grills-hero-two-col{color:#334155}
+body.grills-hub-page .grills-hero{background:#faf9f5!important;color:#172637;padding:.9rem 0!important}
+body.grills-hub-page .grills-hero-grid{grid-template-columns:minmax(0,1fr)}
+body.grills-hub-page .grills-hero h1,body.grills-hub-page .grills-hero-desc{color:#172637!important}
+body.grills-hub-page .grills-hero-features{display:none}
+body.grills-hub-page .wm-grill-hub-photo{padding-top:.8rem;padding-bottom:.8rem}
+@media(max-width:767px){
+ body.grills-product-page .grills-product-hero{padding:.6rem 0 .2rem!important}
+ body.grills-product-page .grills-calc-section .price-calculator-container{padding:.65rem .65rem .85rem!important}
+}
+/* Compact touch controls: retain a 44px minimum tap target. */
+@media(max-width:767px){
+ body.grills-product-page #grill-add-to-quote,
+ body.grills-product-page .grill-cart-cta-stack > button{
+  min-height:44px!important;padding:.42rem .62rem!important;
+  font-size:.8rem!important;line-height:1.2!important;border-radius:9px!important
+ }
+ body.grills-product-page .grill-cart-cta-stack{
+  flex-direction:row;flex-wrap:wrap;gap:.4rem
+ }
+ body.grills-product-page .grill-cart-cta-stack > button{
+  flex:1 1 125px;width:auto;min-width:0;white-space:normal
+ }
+ body.grills-product-page .calc-sticky-bar :is(.calc-sticky-view-estimate,.calc-sticky-add){
+  min-height:44px!important;padding:.36rem .52rem!important;
+  gap:.3rem!important;border-radius:9px!important;font-size:.73rem!important
+ }
+ body.grills-product-page .calc-sticky-view-stack span{font-size:.7rem!important}
+ body.grills-product-page .grill-cart-foot-note{font-size:.73rem!important;line-height:1.35}
+}

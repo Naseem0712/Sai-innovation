@@ -133,3 +133,10 @@
 /js/standard-size-packages.js
   ! Cache-Control
   Cache-Control: public, max-age=300, must-revalidate
+
+/js/standard-size-packages.js
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
+/js/calculator/extensions/grills.js
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate

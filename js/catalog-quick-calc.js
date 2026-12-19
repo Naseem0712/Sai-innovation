@@ -249,7 +249,7 @@
       return;
     }
     whenQuoteReady(function () {
-      window.WoodenMaxQuote.openBookOrder(payChoice || 'booking');
+      window.WoodenMaxQuote.openBookOrder('mirror_full');
     });
   }
 
@@ -262,22 +262,20 @@
       box.id = 'catalogBuyActions';
       box.className = 'catalog-buy-actions';
       box.setAttribute('role', 'group');
-      box.setAttribute('aria-label', 'Book online');
+      box.setAttribute('aria-label', 'Your mirror configuration');
       box.innerHTML =
-        '<p class="catalog-buy-lead"><strong>Book Now — ₹1,000</strong> booking deposit via Razorpay (UPI, card, netbanking). ' +
-        'This is the online purchase amount; full mirror order can also be paid from cart after sizes are set.</p>' +
         '<div class="catalog-buy-btns">' +
-          '<button type="button" class="catalog-buy-btn catalog-buy-btn--primary" data-catalog-pay="booking">' +
-            'Book Now — Pay ₹1,000' +
-          '</button>' +
           '<button type="button" class="catalog-buy-btn" data-catalog-pay="mirror_full">' +
-            'Buy now — pay full calculator total' +
+            'Pay Full Amount' +
           '</button>' +
           '<button type="button" class="catalog-buy-btn catalog-buy-btn--ghost" data-catalog-pay="cart">' +
-            'Add to cart' +
+            'Save Configuration' +
+          '</button>' +
+          '<button type="button" class="catalog-buy-btn catalog-buy-btn--ghost" data-catalog-pay="pdf">' +
+            'Download Quote PDF' +
           '</button>' +
         '</div>' +
-        '<p class="catalog-buy-policy">Booking deposit · Refund before production · <a href="/policies/cancellation-refund-policy">Cancellation policy</a></p>';
+        '<p class="catalog-buy-policy"><a href="/policies/cancellation-refund-policy">Cancellation policy</a></p>';
       result.insertAdjacentElement('afterend', box);
       box.addEventListener('click', function (e) {
         var btn = e.target.closest && e.target.closest('[data-catalog-pay]');
@@ -291,7 +289,9 @@
           });
           return;
         }
-        openCatalogCheckout(mode === 'mirror_full' ? 'mirror_full' : 'booking');
+        if (mode === 'pdf') {
+          whenQuoteReady(function () { window.WoodenMaxQuote.openPdfForm?.('current'); });
+        } else if (mode === 'mirror_full') openCatalogCheckout('mirror_full');
       });
     }
     return box;
@@ -303,30 +303,14 @@
     var ready = !!(root && root._lastCalc && (root._lastCalc.orderTotal || root._lastCalc.perPiece));
     box.hidden = !ready;
     var fullBtn = box.querySelector('[data-catalog-pay="mirror_full"]');
-    if (fullBtn) {
+    if (fullBtn && ready) {
       var tot = root._lastCalc.orderTotal || root._lastCalc.perPiece;
-      fullBtn.textContent = 'Buy now — Pay ' + fmt(tot);
+      fullBtn.textContent = 'Pay Full Amount · ' + fmt(tot);
       fullBtn.hidden = !(tot >= 1);
     }
     try {
       document.dispatchEvent(new CustomEvent('wm-catalog-calc-updated'));
     } catch (err) { /* optional */ }
-  }
-
-  function injectHeroBuyCta() {
-    var heroCta = document.querySelector('.cluster-hero-cta');
-    if (!heroCta || heroCta.querySelector('[data-catalog-hero-buy]')) return;
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'cluster-cta-primary catalog-hero-buy';
-    btn.setAttribute('data-catalog-hero-buy', '1');
-    btn.textContent = 'Book Now — Pay ₹1,000';
-    heroCta.insertBefore(btn, heroCta.firstChild);
-    btn.addEventListener('click', function () {
-      var calc = document.getElementById('wmCatalogCalc');
-      if (calc) calc.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      openCatalogCheckout('booking');
-    });
   }
 
   function runCalc(root) {
@@ -518,7 +502,6 @@
 
   function initMirror(root) {
     ensureCatalogBuyActions(root);
-    injectHeroBuyCta();
     bindLive(root);
     try {
       if (typeof window.trackCalculatorPageView === 'function') {
@@ -532,7 +515,7 @@
     if (btn) btn.addEventListener('click', function () { submitInquiry(root); });
   }
 
-  var STD_PKG_SCRIPT_V = '20261217-standard-quote';
+  var STD_PKG_SCRIPT_V = '20261219-priced-estimate';
 
   function loadStandardSizePackages(onReady) {
     function mount() {

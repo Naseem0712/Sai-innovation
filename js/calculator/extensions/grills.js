@@ -781,7 +781,7 @@
     /* Mobile: branded print dialog (full A4 width) — not jsPDF file download */
     if (isMobilePdfContext()) {
       if (!silent && window.WoodenMaxQuote && typeof window.WoodenMaxQuote.openPdfForm === 'function') {
-        window.WoodenMaxQuote.openPdfForm();
+        window.WoodenMaxQuote.openPdfForm('current');
       }
       return;
     }
@@ -1170,6 +1170,7 @@
       innerProfile: r.innerProfile, innerShape: r.innerShape, innerThickness: r.innerThickness,
       pattern: r.pattern, gapType: r.gapType, coatingFinish: r.coatingFinish,
       colorName: colorName,
+      grillDrawing: window.WoodenMaxQuote?.captureGrillDrawing?.(this.container) || '',
       rodSize: r.rodSize, hasDividers: r.hasDividers,
       totalAreaSqFt: r.totalAreaSqFt, grandTotal: r.grandTotal,
       perSqftRate: r.perSqftRate, finalSellingPrice: r.finalSellingPrice,
@@ -1194,7 +1195,15 @@
     }
   };
 
+  GrillsCalculator.prototype.hasValidOrderSelection = function() {
+    return ['grill-width', 'grill-height', 'grill-qty'].every(function(id) {
+      var field = this.el(id);
+      return !field || (field.checkValidity() && Number.isFinite(Number(field.value)) && Number(field.value) > 0);
+    }, this);
+  };
+
   GrillsCalculator.prototype.addToQuotationAndGlobalCart = function() {
+    if (!this.hasValidOrderSelection() || !(this.lastResults?.grandTotal > 0)) return;
     this.addToQuotation();
     this._syncGlobalCartFromQuotation();
     notifyGrillQuoteUi();
@@ -1209,15 +1218,6 @@
     } catch (eGa) { /* optional */ }
   };
 
-  GrillsCalculator.prototype._ensureGlobalCartForAction = function(cb) {
-    var cart = window.WoodenMaxQuote && window.WoodenMaxQuote.readCart
-      ? window.WoodenMaxQuote.readCart() : [];
-    if (!cart.length) {
-      this.addToQuotationAndGlobalCart();
-    }
-    if (typeof cb === 'function') cb();
-  };
-
   GrillsCalculator.prototype.injectGrillOrderActions = function() {
     var cartWrap = this.container.querySelector('#grill-quotation-cart');
     if (!cartWrap || cartWrap.querySelector('.grill-order-actions')) return;
@@ -1225,40 +1225,28 @@
     var panel = document.createElement('div');
     panel.className = 'grill-order-actions';
     panel.innerHTML =
-      '<p class="grill-order-actions-title">Next step — same as Project Estimate panel</p>' +
+      '<p class="grill-order-actions-title">This configuration</p>' +
       '<div class="cart-cta-stack grill-cart-cta-stack">' +
         '<button type="button" class="cart-cta-primary" data-grill-action="export-pdf">' +
           '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="M9 15l3 3 3-3"/></svg>' +
           'Download Quote PDF' +
         '</button>' +
-        '<button type="button" class="cart-cta-book" data-grill-action="order-full">' +
+        '<button type="button" class="cart-cta-book" data-grill-action="order-full" hidden style="display:none">' +
           '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>' +
-          'Order Now — Full Amount' +
-        '</button>' +
-        '<button type="button" class="cart-cta-book cart-cta-book--alt" data-grill-action="book-slot">' +
-          'Book Slot — Pay ₹1,000' +
+          'Pay Full Amount' +
         '</button>' +
       '</div>' +
-      '<p class="cart-foot-note grill-cart-foot-note">Saves to project estimate if empty · form opens on click · GST extra on full pay</p>';
+      '<p class="cart-foot-note grill-cart-foot-note">PDF and payment use the design and price currently shown. Save Configuration adds it to your project estimate.</p>';
 
     cartWrap.appendChild(panel);
 
-    var self = this;
     panel.querySelectorAll('[data-grill-action]').forEach(function(btn) {
       btn.addEventListener('click', function() {
+        var quote = window.WoodenMaxQuote;
+        if (!quote) return;
         var action = this.getAttribute('data-grill-action');
-        self._ensureGlobalCartForAction(function() {
-          if (!window.WoodenMaxQuote) return;
-          if (action === 'export-pdf' && window.WoodenMaxQuote.openPdfForm) {
-            window.WoodenMaxQuote.openPdfForm();
-          } else if (action === 'order-full' && window.WoodenMaxQuote.openBookOrder) {
-            window.WoodenMaxQuote.openBookOrder('order_full');
-          } else if (action === 'book-slot' && window.WoodenMaxQuote.openBookOrder) {
-            window.WoodenMaxQuote.openBookOrder('booking');
-          } else if (window.WoodenMaxQuote.openCart) {
-            window.WoodenMaxQuote.openCart();
-          }
-        });
+        if (action === 'export-pdf') quote.openPdfForm?.('current');
+        else if (action === 'order-full' && quote.canPayCurrent?.()) quote.openBookOrder?.('order_full');
       });
     });
   };
