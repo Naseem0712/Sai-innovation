@@ -1,0 +1,15 @@
+/* Keep guide photos and card links readable without changing the hub layout. */
+body.silo-shower .catalog-hub-card--square .catalog-hub-card-media{aspect-ratio:3/2}
+body.silo-shower .catalog-hub-card--square .catalog-hub-card-media img{position:absolute;inset:0;width:100%;height:100%!important;max-height:none!important;object-fit:cover}
+body.silo-shower .catalog-hub-card--square .catalog-hub-card-body strong{display:block;overflow:visible;font-weight:700}
+body.silo-shower .catalog-hub-card--square .catalog-hub-card-body span,
+#mirror-product-lines a span{white-space:normal;overflow-wrap:break-word}
+#mirror-product-lines a strong{display:block;white-space:normal;overflow:visible}
+body.silo-mirror-profiles .cluster-hero-sub:has(strong){max-height:none!important;overflow:visible;display:block}
+.wm-card-details summary{padding:.6rem 0;cursor:pointer;font-weight:600}
+.wm-card-details .cluster-table-wrap{overflow-x:auto}
+.wm-mirror-estimate-only [data-catalog-hero-buy],
+.wm-mirror-estimate-only [data-action="buy-booking"],
+.wm-mirror-estimate-only [data-catalog-pay="booking"],
+.wm-mirror-estimate-only .catalog-buy-lead,
+.wm-mirror-estimate-only .catalog-buy-policy{display:none!important}
