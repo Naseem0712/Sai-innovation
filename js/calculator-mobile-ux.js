@@ -665,7 +665,7 @@
  var colorName = r.colorName || (inst && inst.selectedColor ? inst.selectedColor.name : '');
  var coating = r.coatingFinish || '';
  var finishSel = document.getElementById('grill-coating-finish');
- if (finishSel && finishSel.options && finishSel.selectedIndex >= 0) {
+ if (!coating && inst && finishSel && finishSel.options && finishSel.selectedIndex >= 0) {
  coating = cleanLabel(finishSel.options[finishSel.selectedIndex].textContent) || coating;
  }
  if (!coating && inst && inst.val) coating = inst.val('grill-coating-finish') || '';
@@ -687,19 +687,30 @@
  },
  {
  label: 'Pattern',
- value: (r.pattern || '—') + ' · ' + grillGapTypeLabel(r.gapType)
+ value: (r.pattern === 'mixed' ? 'Vertical + horizontal' : r.pattern || '—') + ' · ' + grillGapTypeLabel(r.gapType)
  }
  ];
+ if (r.material) rows.push({label:'Material',value:r.material});
+ if (r.serviceScope) rows.push({label:'Service',value:r.serviceScope==='supply' ? 'Supply only' : 'Supply + bracket fixing in Telangana'});
+ if (r.totalWeight > 0) rows.push({label:'Weight',value:r.totalWeight.toFixed(2) + ' kg each · ' + (r.totalWeight * qty).toFixed(2) + ' kg total'});
+ if (r.perKgRate > 0) rows.push({label:'Rate per kg',value:fmtINR(r.perKgRate) + '/kg'});
  var gapSp = grillGapSpacingLine(r, inst);
- if (gapSp) rows.push({ label: 'Gap spacing', value: gapSp });
+ if (gapSp) rows.push({ label: 'Selected gaps', value: gapSp });
+ function gapSeries(gaps) {
+   var mult = {in:1,ft:12,mm:1/25.4,cm:1/2.54,m:39.3700787}[r.unit] || 1;
+   var span = (r.gapType === 'alternating3' ? 3 : r.gapType === 'alternating2' ? 2 : 1);
+   return gaps.slice(0,span).map(function(g) {return Number((g/mult).toFixed(3));}).join(' / ');
+ }
+ if (r.exactGaps?.length) rows.push({label:'Fitted gaps between ' + (r.pattern === 'horizontal' ? 'horizontal' : 'vertical') + ' bars',value:gapSeries(r.exactGaps) + ' ' + r.unit});
+ if (r.crossClearGaps?.length) rows.push({label:'Fitted gaps between cross bars',value:Array.from(new Set(r.crossClearGaps.map(gapSeries))).join('; ') + ' ' + r.unit});
  if (r.sectionSpaces && r.sectionSpaces.length > 1) {
  rows.push({ label: 'Sections', value: r.sectionSpaces.length + ' vertical section(s)' });
  }
  if (hasDiv) {
- var divTxt = 'Horizontal dividers — yes';
- if (inst && inst.numVal) {
- var dc = inst.numVal('grill-divider-count');
- var dl = inst.val('grill-divider-layout');
+ var divTxt = (r.pattern === 'horizontal' ? 'Vertical' : 'Horizontal') + ' dividers';
+ if (r.dividerCount || (inst && inst.numVal)) {
+ var dc = r.dividerCount || inst.numVal('grill-divider-count');
+ var dl = r.dividerLayout || inst?.val('grill-divider-layout');
  if (dc > 0) {
  divTxt += ' (' + dc + ' · ' + (dl === 'center' ? 'center grouped' : 'equal spacing') + ')';
  }
@@ -736,19 +747,16 @@
  /** Same size + profile + pattern on grill pages → one cart/print line */
  function grillCartFingerprint (it) {
  if (!it || !isGrillCartItem(it)) return null;
- var size = '';
- var outer = '';
- var inner = '';
- var pattern = '';
- var coating = '';
- (it.details || []).forEach(function (d) {
- if (d.label === 'Size') size = d.value;
- if (d.label === 'Outer frame') outer = d.value;
- if (d.label === 'Inner pipes') inner = d.value;
- if (d.label === 'Pattern') pattern = d.value;
- if (d.label === 'Coating') coating = d.value;
- });
- return [it.key || '', size, outer, inner, pattern, coating].join('\u00A6');
+ if (it.grillSnapshot) {
+ var r = it.grillSnapshot;
+ var inputs = [Number(r.wInches.toFixed(4)), Number(r.hInches.toFixed(4)),
+  r.outerProfile,r.outerThickness,r.innerProfile,r.innerShape,r.innerThickness,r.pattern,r.gapType,
+  r.gap1,r.gapType === 'uniform' ? null : r.gap2,r.gapType === 'alternating3' ? r.gap3 : null,
+  r.unit,r.coatingFinish,r.colorName,r.material,r.rodSize,r.dividerCount,r.dividerLayout,r.serviceScope];
+ return JSON.stringify([it.key || '',inputs]);
+ }
+ var labels = ['Opening size','Size','Outer frame','Inner section','Inner pipes','Pattern','Gap spacing','Dividers','Coating finish','Coating','Threaded rod (iron)'];
+ return JSON.stringify([it.key || '',(it.details || []).filter(function(d){return labels.indexOf(d.label) >= 0;})]);
  }
 
  function grillCartQty (it) {
@@ -829,7 +837,7 @@
  var calc = document.querySelector('[data-grill-calculator]');
  if (calc && calc._wmGrillsCalc) inst = calc._wmGrillsCalc;
  var fields = grillCartFieldsFromItem(copy);
- var baseDetails = buildGrillSpecDetails(fields, meta, inst);
+ var baseDetails = buildGrillSpecDetails(fields, meta, copy.grillSnapshot ? null : inst);
  var qty = grillCartQty(copy);
  var perA = resolveGrillPerAreaSqFt(copy);
  if (perA > 0) {
@@ -1134,7 +1142,8 @@
  var merged = Object.assign({}, existing);
  merged.id = existing.id;
  merged.exactAmount = (existing.exactAmount || 0) + (incoming.exactAmount || 0);
- merged.amount = fmtINR(merged.exactAmount);
+ merged.amount = isExplicitPricePending(merged) ? 'Quote required' : fmtINR(merged.exactAmount);
+ merged.qty = qty;
  var perArea = existing.grillPerAreaSqFt || incoming.grillPerAreaSqFt || 0;
  var perSqft = existing.grillPerSqftRate || incoming.grillPerSqftRate || 0;
  merged.grillPerAreaSqFt = perArea;
@@ -1143,6 +1152,7 @@
  var sizeVal = '';
  merged.details = (existing.details || []).map(function (d) {
  if (d.label === 'Quantity') return { label: 'Quantity', value: String(qty) };
+ if (d.label === 'Weight' && existing.totalWeight > 0) return {label:'Weight',value:existing.totalWeight.toFixed(2) + ' kg each · ' + (existing.totalWeight * qty).toFixed(2) + ' kg total'};
  if (d.label === 'Size') sizeVal = d.value;
  return d;
  });
@@ -1225,8 +1235,14 @@
  name: productNameFromCalc(null, meta),
  category: 'Safety Grills',
  grillDrawing: safeGrillDrawing(it.grillDrawing),
- amount: fmtINR(it.grandTotal),
- exactAmount: Math.round(it.grandTotal),
+ amount: it.pricePending ? 'Quote required' : fmtINR(it.grandTotal),
+ exactAmount: it.pricePending ? 0 : Math.round(it.grandTotal),
+ pricePending: it.pricePending === true,
+ grillSnapshot: Object.assign({},it,{grillDrawing:undefined}),
+ material:it.material, totalWeight:it.totalWeight, perKgRate:it.perKgRate, serviceScope:it.serviceScope,
+ gap1:it.gap1, gap2:it.gap2, gap3:it.gap3,
+ exactGaps:it.exactGaps, crossClearGaps:it.crossClearGaps,
+ dividerCount:it.dividerCount, dividerLayout:it.dividerLayout,
  grillPerAreaSqFt: perArea,
  grillPerSqftRate: it.perSqftRate || 0,
  grillTotalAreaSqFt: perArea * qty,
@@ -1256,29 +1272,38 @@
  }, meta, null);
  }
 
- /**
- * Mirror the grill calculator's own quotation list into the shared estimate.
- *
- * This used to delete every grill row in the cart and rebuild from the page
- * on screen, which silently destroyed grills the customer had saved on other
- * grill pages. Now it reconciles: rows are upserted by fingerprint, and only
- * this page's grill rows that the calculator no longer lists get removed.
- */
- function syncGrillQuotationToCart (quotationItems) {
+ // Apply only the just-added design, never replay or remove existing saved rows.
+ function addGrillConfiguration(it) {
+ var s = store();
+ if (!s) return null;
+ var snap = cartSnapFromGrillQuotationItem(it);
+ var editing = pendingEditTarget();
+ if (editing && isGrillCartItem(editing)) {
+   var item = s.update(editing.itemId, snap);
+   s.clearEditing();
+   syncCartBadges();
+   return item;
+ }
+ var saved = addGrillSnapToStore(snap);
+ syncCartBadges();
+ return saved;
+ }
+
+ function removeGrillConfiguration(it) {
  var s = store();
  if (!s) return;
- var meta = readProductMeta();
- var pagePath = livePagePath();
- var kept = {};
- (quotationItems || []).forEach(function (it) {
- var saved = addGrillSnapToStore(cartSnapFromGrillQuotationItem(it, meta));
- if (saved && saved.itemId) kept[saved.itemId] = true;
- });
- s.removeWhere(function (item) {
- return isGrillCartItem(item) &&
- !kept[item.itemId] &&
- cartItemPagePath(item) === pagePath;
- });
+ var snap = cartSnapFromGrillQuotationItem(it);
+ var fp = grillCartFingerprint(snap);
+ var row = s.list().find(function(x) {return cartItemPagePath(x) === livePagePath() && grillCartFingerprint(x) === fp;});
+ if (!row) return;
+ var qty = grillCartQty(row) - grillCartQty(snap);
+ if (qty <= 0) s.remove(row.itemId);
+ else {
+  var exact = Math.max(0, row.exactAmount - snap.exactAmount);
+  var updated = Object.assign({},row,{qty:qty,exactAmount:exact,amount:row.pricePending ? 'Quote required' : fmtINR(exact)});
+  updated.details = (row.details || []).map(function(d){return d.label === 'Quantity' ? {label:'Quantity',value:String(qty)} : d;});
+  s.update(row.itemId,enrichGrillCartItem(updated));
+ }
  syncCartBadges();
  }
 
@@ -1699,7 +1724,7 @@
 
  function grillDrawingData (calc) {
  try {
- var svg = calc?.querySelector('.grill-svg-preview-wrap--calc .grill-svg-container svg');
+ var svg = calc?._wmGrillsCalc?._previewWrap?.querySelector('.grill-svg-container svg') || calc?.querySelector('.grill-svg-container svg');
  if (!svg) return '';
  var value = new XMLSerializer().serializeToString(svg);
  if (value.length > 65000 || /<(?:script|foreignObject|image)\b|\bon\w+\s*=|(?:href|src)\s*=/i.test(value)) return '';
@@ -1717,52 +1742,10 @@
 
  function readGrillQuoteSnapshot () {
  var calc = document.querySelector('[data-grill-calculator]');
- if (!calc || !calc._wmGrillsCalc) return null;
- var inst = calc._wmGrillsCalc;
- var r = inst.lastResults;
- if (!r || !(r.grandTotal > 0) || (inst.hasValidOrderSelection && !inst.hasValidOrderSelection())) return null;
-
- var meta = readProductMeta();
- var qty = r.qty || 1;
- var perArea = r.totalAreaSqFt || 0;
- if (!(perArea > 0) && r.wInches > 0 && r.hInches > 0) {
- perArea = (r.wInches * r.hInches) / 144;
- }
- var specR = Object.assign({}, r, {
- colorName: inst.selectedColor ? inst.selectedColor.name : '',
- gap1: inst.numVal('grill-gap1'),
- gap2: inst.numVal('grill-gap2'),
- gap3: inst.numVal('grill-gap3')
- });
- var details = injectGrillAreaIntoDetails(
- buildGrillSpecDetails(specR, meta, inst),
- perArea,
- qty,
- r.perSqftRate || 0
- );
-
- return attachCartItemIdentity({
- key: (location.pathname || 'grill').replace(/[^\w-]+/g, '-'),
- productName: productNameFromCalc(calc, meta),
- name: productNameFromCalc(calc, meta),
- category: 'Safety Grills',
- grillDrawing: grillDrawingData(calc),
- amount: fmtINR(r.grandTotal),
- exactAmount: Math.round(r.grandTotal),
- grillPerAreaSqFt: perArea,
- grillPerSqftRate: r.perSqftRate || 0,
- grillTotalAreaSqFt: perArea * qty,
- wInches: r.wInches,
- hInches: r.hInches,
- width: r.width,
- height: r.height,
- unit: r.unit,
- area: grillAreaSummaryLine(perArea, qty) || grillSizeLine(r.width, r.height, r.unit, qty),
- details: details,
- specs: details.map(function (d) { return d.label + ': ' + d.value; }),
- pageUrl: typeof location !== 'undefined' ? location.href : '',
- ts: Date.now()
- }, meta, calc);
+ var inst = calc?._wmGrillsCalc;
+ var r = inst?.lastResults;
+ if (!r || (!r.pricePending && !(r.grandTotal > 0)) || (inst.hasValidOrderSelection && !inst.hasValidOrderSelection())) return null;
+ return cartSnapFromGrillQuotationItem(inst._snapshotItemFromR(r));
  }
 
  function readPriceInr () {
@@ -2353,7 +2336,8 @@
  if (obsoleteBooking) obsoleteBooking.remove();
  var price = readPrice();
  var isGrill = isGrillCalcPage();
- var measured = getCalcContainer()?.telescopicEstimateStatus === 'measured_quote';
+ var measured = getCalcContainer()?.telescopicEstimateStatus === 'measured_quote' ||
+   (isGrill && document.querySelector('[data-grill-calculator]')?._wmGrillsCalc?.lastResults?.pricePending === true);
  var livePriceText = measured ? 'By quote' : price ? (typeof price === 'string' ? price : fmtINR(price)) : '';
 
  if (isGrill) configureGrillStickyBar(bar);
@@ -2382,7 +2366,7 @@
  function syncGrillAddButton () {
  var btn = document.getElementById('grill-add-to-quote');
  if (!btn) return;
- var hasPrice = readPrice() !== null && !!readGrillQuoteSnapshot();
+ var hasPrice = !!readGrillQuoteSnapshot();
  btn.disabled = !hasPrice;
  btn.setAttribute('aria-disabled', hasPrice ? 'false' : 'true');
  btn.style.opacity = hasPrice ? '' : '0.55';
@@ -2415,6 +2399,7 @@
  if (item.gateEstimate) { document.dispatchEvent(new CustomEvent('wm-edit-gate-estimate')); return; }
  if (item.weosWindow) document.dispatchEvent(new CustomEvent('wm-weos-edit-window'));
  if (item.telescopicEstimate) document.dispatchEvent(new CustomEvent('wm-telescopic-edit', {detail:item.telescopicEstimate.selection}));
+ if (item.grillSnapshot) document.querySelector('[data-grill-calculator]')?._wmGrillsCalc?.applyDesign?.(Object.assign({},item.grillSnapshot,{qty:grillCartQty(item),dividers:item.hasDividers?'yes':'no'}));
  var c = item.weosWindow ? document.querySelector('#domal-weos-preview, [data-estimate-only]') : getCalcContainer();
  if (c) setTimeout(function () { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250);
  return;
@@ -4189,10 +4174,7 @@
  var grillEl = document.querySelector('[data-grill-calculator]');
  var grillInst = grillEl && grillEl._wmGrillsCalc;
  if (grillInst && typeof grillInst.addToQuotationAndGlobalCart === 'function') {
- grillInst.addToQuotationAndGlobalCart();
- if (readCart().length > before) {
- item = readCart()[readCart().length - 1];
- }
+ item = grillInst.addToQuotationAndGlobalCart();
  } else {
  item = addCurrentToCart();
  }
@@ -4883,7 +4865,8 @@
  window.WoodenMaxQuote = {
  addCurrent: addCurrentToCart,
  readCart: readCart,
- syncGrillQuotation: syncGrillQuotationToCart,
+ addGrillConfiguration: addGrillConfiguration,
+ removeGrillConfiguration: removeGrillConfiguration,
  captureGrillDrawing: grillDrawingData,
  openCart: openSheet,
  openExactForm: function () { openForm('exact'); },

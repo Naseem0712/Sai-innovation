@@ -1186,4 +1186,24 @@
     <loc>https://woodenmax.in/products/iron-gates/hpl-iron-gate</loc>
     <lastmod>2026-12-18</lastmod>
   </url>
+  <url>
+    <loc>https://woodenmax.in/products/grills/box-type-balcony-grill</loc>
+    <lastmod>2026-12-19</lastmod>
+    <image:image>
+      <image:loc>https://woodenmax.in/images/products/aluminium-iron-grills-design/box-type-iron-balcony-grills.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://woodenmax.in/images/products/aluminium-iron-grills-design/balcony-iron-grill-design-4.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://woodenmax.in/products/grills/mixed-bar-aluminium-window-grill</loc>
+    <lastmod>2026-12-19</lastmod>
+    <image:image>
+      <image:loc>https://woodenmax.in/images/products/aluminium-iron-grills-design/horizontal-aluminium-grill-design-2.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://woodenmax.in/images/products/aluminium-iron-grills-design/vertical-aluminium-window-grill-design-2.webp</image:loc>
+    </image:image>
+  </url>
 </urlset>

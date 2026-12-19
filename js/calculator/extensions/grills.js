@@ -84,6 +84,14 @@
     return (Math.PI/4) * d * d * 0.00785;
   }
 
+  function msTubeWeight(shape,w,h,t) {
+    var area;
+    if (shape === 'round') area = Math.PI/4 * (w*w - Math.pow(Math.max(0,w-2*t),2));
+    else if (shape === 'oval') area = Math.max(0,h-w) * (w-Math.max(0,w-2*t)) + Math.PI/4 * (w*w-Math.pow(Math.max(0,w-2*t),2));
+    else area = w*h - Math.max(0,w-2*t)*Math.max(0,h-2*t);
+    return area * 0.00785;
+  }
+
   // 1D Bin Packing (First Fit Decreasing) — exact from Calculator.tsx
   function calculateBins(lengths, binSize) {
     var sorted = lengths.slice().sort(function(a,b){return b-a;});
@@ -139,7 +147,84 @@
     this.bindHeroPreviewSwap();
     this.bindPreviewResize();
     this.updateInnerProfiles();
+    this.setupDesignPresets();
     this.calculate();
+  };
+
+  GrillsCalculator.prototype.setupDesignPresets = function() {
+    var self = this;
+    var keys = { unit:'unit', width:'width', height:'height', qty:'qty', outerProfile:'outer-profile',
+      outerThickness:'outer-thickness', innerShape:'inner-shape', innerProfile:'inner-profile',
+      innerThickness:'inner-thickness', rodSize:'rod-size', pattern:'pattern', gapType:'gap-type',
+      gap1:'gap1', gap2:'gap2', gap3:'gap3', dividers:'dividers', dividerCount:'divider-count',
+      dividerLayout:'divider-layout', coatingFinish:'coating-finish', serviceScope:'service-scope' };
+    var patternField = this.el('grill-pattern');
+    if (patternField && !patternField.querySelector('option[value="mixed"]')) {
+      patternField.add(new Option('Vertical + horizontal', 'mixed'));
+    }
+    var pricePanel = this.container.querySelector('.calc-price-display');
+    if (pricePanel && !this.el('grill-service-scope')) {
+      var scopeWrap = document.createElement('label');
+      scopeWrap.className = 'grill-service-scope';
+      scopeWrap.innerHTML = '<span>Supply or fitting</span><select id="grill-service-scope" class="calc-select"><option value="install">Supply + bracket fixing (Telangana)</option><option value="supply">Supply only</option></select>';
+      pricePanel.before(scopeWrap);
+      var scope = this.el('grill-service-scope');
+      scope.addEventListener('change', function(){ self.calculate(); });
+    }
+    var areaRate = this.el('grill-result-per-sqft');
+    if (areaRate && !this.el('grill-result-per-kg')) {
+      var row = areaRate.closest('.calc-price-row');
+      var rateRow = row.cloneNode(true);
+      rateRow.querySelector('.calc-price-label').textContent = 'Rate per kg:';
+      rateRow.querySelector('.calc-price-value').id = 'grill-result-per-kg';
+      row.after(rateRow);
+    }
+    if (this.container.dataset.grillMaterial === 'ms') {
+      var aluLabel = this.el('grill-result-alu-weight')?.parentElement.querySelector('.grills-calc-stat-label,.calc-result-label,span:first-child');
+      if (aluLabel && aluLabel.id !== 'grill-result-alu-weight') aluLabel.textContent = 'MS frame & infill';
+      var save = document.createElement('button');
+      save.className = 'calc-add-cart-btn grill-add-cart-btn';
+      save.type = 'button';
+      save.textContent = 'Save design to estimate';
+      save.addEventListener('click', function() { self.addToQuotationAndGlobalCart(); });
+      this.container.append(save);
+    }
+    function apply(spec) {
+      if (!spec || typeof spec !== 'object') return;
+      Object.keys(keys).forEach(function(key) {
+        if (!Object.prototype.hasOwnProperty.call(spec,key)) return;
+        var field = self.el('grill-' + keys[key]);
+        if (!field) return;
+        if (key === 'innerProfile') self.updateInnerProfiles();
+        if (field.tagName === 'SELECT' && !Array.from(field.options).some(function(o) { return o.value === String(spec[key]); })) return;
+        field.value = spec[key];
+      });
+      var color = spec.colorName;
+      if (color) self.selectedColor = PLAIN_TEXTURE_COLORS.concat(WOODEN_COLORS).find(function(c){return c.name===color;}) || null;
+      else if (spec.coatingFinish) self.selectedColor = null;
+      self.renderSwatches();
+      self.activeUnit = self.val('grill-unit') || 'in';
+      self.toggleGapInputs(); self.toggleDividerInputs();
+      self.calculate();
+    }
+    this.applyDesign = apply;
+    var defaultSpec = this.container.dataset.grillDefault;
+    if (defaultSpec) { try { apply(JSON.parse(defaultSpec)); } catch (_) {} }
+    this.activeUnit = this.val('grill-unit') || 'in';
+    document.querySelectorAll('button[data-grill-preset]').forEach(function(b) {
+      b.addEventListener('click', function() {
+        try {
+          apply(JSON.parse(b.dataset.grillPreset));
+          var saved = b.hasAttribute('data-grill-add') && self.addToQuotationAndGlobalCart();
+          if (saved) {
+            var label = b.textContent;
+            b.textContent = 'Saved to estimate';
+            setTimeout(function() { b.textContent = label; }, 1200);
+          }
+          if (!b.hasAttribute('data-grill-add')) document.getElementById('grills-hero-preview-slot')?.scrollIntoView({block:'center'});
+        } catch (_) {}
+      });
+    });
   };
 
   GrillsCalculator.prototype.bindPreviewResize = function() {
@@ -190,26 +275,18 @@
       '<div class="grill-dim-labels"></div>';
   };
 
-  // ── Inject SVG preview (hero + calculator — same as original bottom placement) ──
+  // One drawing above the controls; inline fallback only for embeds.
   GrillsCalculator.prototype.injectPreviewAndActions = function() {
-    if (this.container.querySelector('.grill-svg-preview-wrap--calc')) return;
-
-    var priceDisplay = this.container.querySelector('.calc-price-display');
-    if (!priceDisplay) return;
-
-    var calcWrap = document.createElement('div');
-    calcWrap.className = 'grill-svg-preview-wrap grill-svg-preview-wrap--calc';
-    calcWrap.style.cssText = 'margin-bottom:1rem;padding:0;';
-    calcWrap.innerHTML = this._buildPreviewWrapHtml();
-    priceDisplay.parentNode.insertBefore(calcWrap, priceDisplay);
-
+    if (this._previewWrap) return;
     var heroSlot = document.getElementById('grills-hero-preview-slot');
-    if (heroSlot && !heroSlot.querySelector('.grill-svg-preview-wrap--hero')) {
-      var heroWrap = document.createElement('div');
-      heroWrap.className = 'grill-svg-preview-wrap grill-svg-preview-wrap--hero';
-      heroWrap.innerHTML = this._buildPreviewWrapHtml();
-      heroSlot.appendChild(heroWrap);
-    }
+    var priceDisplay = this.container.querySelector('.calc-price-display');
+    if (!heroSlot && !priceDisplay) return;
+    var wrap = document.createElement('div');
+    wrap.className = 'grill-svg-preview-wrap grill-svg-preview-wrap--' + (heroSlot ? 'hero' : 'calc');
+    wrap.innerHTML = this._buildPreviewWrapHtml();
+    if (heroSlot) heroSlot.appendChild(wrap);
+    else priceDisplay.parentNode.insertBefore(wrap, priceDisplay);
+    this._previewWrap = wrap;
   };
 
   // ── Inject color swatches ──
@@ -270,7 +347,7 @@
   GrillsCalculator.prototype.bindEvents = function() {
     var self = this;
     var ids = [
-      'grill-unit','grill-width','grill-height','grill-qty',
+      'grill-width','grill-height','grill-qty',
       'grill-outer-profile','grill-outer-thickness',
       'grill-inner-shape','grill-inner-profile','grill-inner-thickness',
       'grill-rod-size','grill-pattern','grill-gap-type',
@@ -284,6 +361,20 @@
         e.addEventListener('change', function(){ self.calculate(); });
         e.addEventListener('input', function(){ self.calculate(); });
       }
+    });
+
+    var unitEl = this.el('grill-unit');
+    if (unitEl) unitEl.addEventListener('change', function() {
+      var ratio = (UNIT_MULTIPLIERS[self.activeUnit] || 1) / (UNIT_MULTIPLIERS[unitEl.value] || 1);
+      ['width','height','gap1','gap2','gap3'].forEach(function(k) {
+        var field = self.el('grill-' + k);
+        if (!field) return;
+        field.min = '0.0001';
+        field.step = 'any';
+        if (field.value !== '' && Number.isFinite(Number(field.value))) field.value = Number((Number(field.value) * ratio).toFixed(6));
+      });
+      self.activeUnit = unitEl.value;
+      self.calculate();
     });
 
     var shapeEl = this.el('grill-inner-shape');
@@ -331,6 +422,7 @@
     var sel = this.el('grill-inner-profile');
     if (!sel) return;
     var profiles = shape === 'round' ? INNER_ROUND_PROFILES : shape === 'oval' ? INNER_OVAL_PROFILES : INNER_RECT_PROFILES;
+    var prev = sel.value;
     sel.innerHTML = '';
     profiles.forEach(function(p) {
       var opt = document.createElement('option');
@@ -338,6 +430,7 @@
       opt.textContent = p + (shape === 'round' ? 'mm Round' : 'mm');
       sel.appendChild(opt);
     });
+    if (profiles.indexOf(prev) >= 0) sel.value = prev;
   };
 
   GrillsCalculator.prototype.toggleGapInputs = function() {
@@ -367,6 +460,8 @@
     var innerThickness = this.numVal('grill-inner-thickness') || 1.2;
     var rodSize = this.numVal('grill-rod-size') || 0;
     var pattern = this.val('grill-pattern') || 'vertical';
+    var verticalPrimary = pattern !== 'horizontal';
+    var ms = this.container.dataset.grillMaterial === 'ms';
     var gapType = this.val('grill-gap-type') || 'uniform';
     var gap1 = this.numVal('grill-gap1') || 2;
     var gap2 = this.numVal('grill-gap2') || 3;
@@ -393,9 +488,19 @@
     var outerLengthInches = (wInches * 2) + (hInches * 2);
 
     // 2. Dividers & Section spaces
-    var pipeDirSpaceInches = (pattern === 'vertical' ? wInches : hInches) - (2 * outerFaceInches);
-    var supportDirSpaceInches = (pattern === 'vertical' ? hInches : wInches) - (2 * outerFaceInches);
+    var pipeDirSpaceInches = (verticalPrimary ? wInches : hInches) - (2 * outerFaceInches);
+    var supportDirSpaceInches = (verticalPrimary ? hInches : wInches) - (2 * outerFaceInches);
 
+    if (!(pipeDirSpaceInches > 0 && supportDirSpaceInches > 0) || !this.hasValidOrderSelection() ||
+        !(g1Inches>0 && g2Inches>0 && g3Inches>0) ||
+        qty > 100 || wInches > 480 || hInches > 480 || dividerCount > 20) {
+      this.lastResults = null;
+      this.setText('grill-result-grand', '—');
+      this.setText('grill-result-total', '—');
+      if (this._previewWrap) this._previewWrap.querySelector('.grill-svg-container').textContent = 'Enter a usable frame size.';
+      notifyGrillQuoteUi();
+      return;
+    }
     var sectionSpacesInches = [];
     var actualDividerCount = 0;
 
@@ -407,7 +512,7 @@
         var space = (supportDirSpaceInches - (actualDividerCount * outerFaceInches)) / (actualDividerCount + 1);
         for (var i = 0; i <= actualDividerCount; i++) sectionSpacesInches.push(Math.max(0, space));
       } else {
-        var centerGapInches = 2 * mult;
+        var centerGapInches = 2;
         var totalCenterGaps = (actualDividerCount - 1) * centerGapInches;
         var sideSpace = (supportDirSpaceInches - (actualDividerCount * outerFaceInches) - totalCenterGaps) / 2;
         sectionSpacesInches.push(Math.max(0, sideSpace));
@@ -416,49 +521,56 @@
       }
     }
 
+    if (sectionSpacesInches.some(function(span){return span <= 0;})) {
+      this.lastResults = null;
+      this.setText('grill-result-grand', '—');
+      this.setText('grill-result-total', '—');
+      if (this._previewWrap) this._previewWrap.querySelector('.grill-svg-container').textContent = 'Reduce divider count to fit this size.';
+      notifyGrillQuoteUi();
+      return;
+    }
     outerLengthInches += actualDividerCount * pipeDirSpaceInches;
 
     var outerLengthMeters = outerLengthInches * 0.0254;
-    var outerWeightPerM = getAluWeightPerMeter('outer', outerP.w, outerP.h, outerThickness);
+    var outerWeightPerM = (ms ? msTubeWeight : getAluWeightPerMeter)('outer', outerP.w, outerP.h, outerThickness);
     var outerWeightTotal = outerLengthMeters * outerWeightPerM;
 
-    // 3. Inner Pipes — gap calculation
-    var pipeCount = 0;
-    var exactGaps = [];
-
-    if (gapType === 'uniform') {
-      pipeCount = Math.max(0, Math.round((pipeDirSpaceInches - g1Inches) / (innerFaceInches + g1Inches)));
-      var totalGapSpace = pipeDirSpaceInches - (pipeCount * innerFaceInches);
-      var exactGap = pipeCount >= 0 ? totalGapSpace / (pipeCount + 1) : pipeDirSpaceInches;
-      for (var i = 0; i <= pipeCount; i++) exactGaps.push(exactGap);
-    } else if (gapType === 'alternating2') {
-      var gAvg = (g1Inches + g2Inches) / 2;
-      pipeCount = Math.max(0, Math.round((pipeDirSpaceInches - gAvg) / (innerFaceInches + gAvg)));
-      var totalGapSpace = pipeDirSpaceInches - (pipeCount * innerFaceInches);
-      var sumNominal = 0;
-      for (var i = 0; i <= pipeCount; i++) sumNominal += (i%2===0) ? g1Inches : g2Inches;
-      var scale = sumNominal > 0 ? totalGapSpace / sumNominal : 0;
-      for (var i = 0; i <= pipeCount; i++) exactGaps.push(((i%2===0)?g1Inches:g2Inches)*scale);
-    } else {
-      var gAvg = (g1Inches + g2Inches + g3Inches) / 3;
-      pipeCount = Math.max(0, Math.round((pipeDirSpaceInches - gAvg) / (innerFaceInches + gAvg)));
-      var totalGapSpace = pipeDirSpaceInches - (pipeCount * innerFaceInches);
-      var sumNominal = 0;
-      for (var i = 0; i <= pipeCount; i++) sumNominal += (i%3===0)?g1Inches:(i%3===1)?g2Inches:g3Inches;
-      var scale = sumNominal > 0 ? totalGapSpace / sumNominal : 0;
-      for (var i = 0; i <= pipeCount; i++) exactGaps.push(((i%3===0)?g1Inches:(i%3===1)?g2Inches:g3Inches)*scale);
+    function distribute(span) {
+      var nominal = gapType === 'uniform' ? [g1Inches] : gapType === 'alternating2' ? [g1Inches,g2Inches] : [g1Inches,g2Inches,g3Inches];
+      var avg = nominal.reduce(function(a,b) { return a+b; },0) / nominal.length;
+      var count = Math.max(0, Math.round((span - avg) / (innerFaceInches + avg)));
+      var totalGap = Math.max(0, span - count * innerFaceInches);
+      var gaps = [], sum = 0;
+      for (var i=0; i<=count; i++) sum += nominal[i % nominal.length];
+      for (var k=0; k<=count; k++) gaps.push(nominal[k % nominal.length] * totalGap / sum);
+      return {count:count, gaps:gaps};
     }
+
+    var primary = distribute(pipeDirSpaceInches);
+    var pipeCount = primary.count;
+    var exactGaps = primary.gaps;
 
     // Build pipe & divider geometry — exact from Calculator.tsx lines 428-478
     var pipes = [], dividers = [];
     var currentSupportPos = outerFaceInches;
+    var crossPieces = [], crossCounts = [], crossClearGaps = [];
+    if (pattern === 'mixed' && sectionSpacesInches.reduce(function(total,span) {
+      return total + distribute(span).count * (pipeCount+1);
+    },0) > 1600) {
+      this.lastResults = null;
+      this.setText('grill-result-grand', '—');
+      this.setText('grill-result-total', '—');
+      if (this._previewWrap) this._previewWrap.querySelector('.grill-svg-container').textContent = 'Increase gap spacing to fit this design.';
+      notifyGrillQuoteUi();
+      return;
+    }
 
     for (var s = 0; s < sectionSpacesInches.length; s++) {
       var segmentLength = sectionSpacesInches[s];
       var currentPipePos = outerFaceInches + exactGaps[0];
 
       for (var i = 0; i < pipeCount; i++) {
-        if (pattern === 'vertical') {
+        if (verticalPrimary) {
           pipes.push({ x: currentPipePos, y: currentSupportPos, w: innerFaceInches, h: segmentLength, isRound: innerShape === 'round' });
         } else {
           pipes.push({ x: currentSupportPos, y: currentPipePos, w: segmentLength, h: innerFaceInches, isRound: innerShape === 'round' });
@@ -466,10 +578,29 @@
         currentPipePos += innerFaceInches + exactGaps[i + 1];
       }
 
+      if (pattern === 'mixed') {
+        var across = distribute(segmentLength);
+        crossCounts.push(across.count);
+        crossClearGaps.push(across.gaps);
+        var crossY = currentSupportPos + across.gaps[0];
+        for (var row=0; row<across.count; row++) {
+          var crossX = outerFaceInches;
+          for (var bay=0; bay<exactGaps.length; bay++) {
+            // Continuous primary bars carry the rods. Cross bars end at each bar face.
+            var clearLength = exactGaps[bay];
+            if (clearLength > 0) {
+              pipes.push({x:crossX,y:crossY,w:clearLength,h:innerFaceInches,isRound:innerShape === 'round',cross:true});
+              crossPieces.push(clearLength);
+            }
+            crossX += clearLength + innerFaceInches;
+          }
+          crossY += innerFaceInches + across.gaps[row+1];
+        }
+      }
       currentSupportPos += segmentLength;
 
       if (s < sectionSpacesInches.length - 1) {
-        if (pattern === 'vertical') {
+        if (verticalPrimary) {
           dividers.push({ x: outerFaceInches, y: currentSupportPos, w: pipeDirSpaceInches, h: outerFaceInches });
         } else {
           dividers.push({ x: currentSupportPos, y: outerFaceInches, w: outerFaceInches, h: pipeDirSpaceInches });
@@ -478,16 +609,16 @@
       }
     }
 
-    var totalPipeCount = pipeCount * sectionSpacesInches.length;
+    var totalPipeCount = pipes.length;
     var innerLengthInches = 0;
     for (var s = 0; s < sectionSpacesInches.length; s++) innerLengthInches += sectionSpacesInches[s];
-    innerLengthInches *= pipeCount;
+    innerLengthInches = innerLengthInches * pipeCount + crossPieces.reduce(function(a,b){return a+b;},0);
     var innerLengthMeters = innerLengthInches * 0.0254;
-    var innerWeightPerM = getAluWeightPerMeter(innerShape, innerP.w, innerP.h, innerThickness);
+    var innerWeightPerM = (ms ? msTubeWeight : getAluWeightPerMeter)(innerShape, innerP.w, innerP.h, innerThickness);
     var innerWeightTotal = innerLengthMeters * innerWeightPerM;
 
     // Threaded rods
-    var singleRodLengthInches = pattern === 'vertical' ? hInches : wInches;
+    var singleRodLengthInches = verticalPrimary ? hInches : wInches;
     var rodLengthMeters = (pipeCount * singleRodLengthInches) * 0.0254;
     var rodWeightPerM = getIronWeightPerMeter(rodSize);
     var rodWeightTotal = rodLengthMeters * rodWeightPerM;
@@ -501,11 +632,14 @@
       for (var i = 0; i < pipeCount; i++) innerPieces.push(sectionSpacesInches[s]);
     }
 
+    innerPieces = innerPieces.concat(crossPieces);
     var totalAreaSqFt = (wInches * hInches) / 144;
+    var maxPiece = Math.max.apply(null, outerPieces.concat(innerPieces));
+    var pricePending = ms || maxPiece > 192 || (outerPieces.length + innerPieces.length) * qty > 8000;
 
     // ── BOTTOM-UP COSTING — exact from Calculator.tsx lines 513-636 ──
     var allOuterLengths = [], allInnerLengths = [];
-    for (var q = 0; q < qty; q++) {
+    for (var q = 0; !pricePending && q < qty; q++) {
       allOuterLengths = allOuterLengths.concat(outerPieces);
       allInnerLengths = allInnerLengths.concat(innerPieces);
     }
@@ -529,7 +663,7 @@
 
     var cost12ft = calcAluCostForStdLength(144);
     var cost16ft = calcAluCostForStdLength(192);
-    var bestAluCost = cost12ft.totalAluCost <= cost16ft.totalAluCost ? cost12ft : cost16ft;
+    var bestAluCost = maxPiece > 144 ? cost16ft : cost12ft;
 
     // Powder Coating
     var maxPipeSize = Math.max(outerP.w, outerP.h, innerP.w, innerP.h);
@@ -539,7 +673,8 @@
 
     // Labour
     var makingCost = 50 * totalAreaSqFt * qty;
-    var installationCost = 30 * totalAreaSqFt * qty;
+    var serviceScope = this.val('grill-service-scope') === 'supply' ? 'supply' : 'install';
+    var installationCost = serviceScope === 'supply' ? 0 : 30 * totalAreaSqFt * qty;
 
     // Hardware
     var totalRodCost = 0, totalNutsCost = 0, rodQty = 0;
@@ -570,17 +705,23 @@
     grandTotal = finalSellingPrice + installationCost + bestAluCost.wastageCost;
     perSqftRate = totalAreaSqFt > 0 ? finalSellingPrice / (totalAreaSqFt * qty) : 0;
 
+    var totalWeight = totalAluWeight + totalIronWeight;
+    var perKgRate = totalWeight > 0 && !pricePending ? finalSellingPrice / (totalWeight * qty) : 0;
     this.lastResults = {
+      material: ms ? 'Mild steel' : 'Aluminium', pricePending: pricePending, serviceScope:serviceScope,
+      totalWeight: totalWeight, perKgRate: perKgRate, gap1:gap1, gap2:gap2, gap3:gap3,
+      dividerCount:actualDividerCount, dividerLayout:dividerLayout,
+      sectionWeight:totalAluWeight, rodWeight:totalIronWeight,
+      crossCounts:crossCounts, crossClearGaps:crossClearGaps,
       wInches: wInches, hInches: hInches, width: width, height: height, unit: unit, qty: qty,
       outerFaceInches: outerFaceInches, innerFaceInches: innerFaceInches,
       pipes: pipes, dividers: dividers, pipeCount: pipeCount,
       totalPipeCount: totalPipeCount, totalAreaSqFt: totalAreaSqFt,
       outerWeightTotal: outerWeightTotal, innerWeightTotal: innerWeightTotal,
-      totalAluWeight: totalAluWeight, totalIronWeight: totalIronWeight,
-      totalWeight: totalAluWeight + totalIronWeight,
-      finalSellingPrice: finalSellingPrice, baseSellingPrice: baseSellingPrice,
-      perSqftRate: perSqftRate, installationCost: installationCost,
-      wastageCost: bestAluCost.wastageCost, grandTotal: grandTotal,
+      totalAluWeight: ms ? 0 : totalAluWeight, totalIronWeight: ms ? totalWeight : totalIronWeight,
+      finalSellingPrice: pricePending ? 0 : finalSellingPrice, baseSellingPrice: pricePending ? 0 : baseSellingPrice,
+      perSqftRate: pricePending ? 0 : perSqftRate, installationCost: pricePending ? 0 : installationCost,
+      wastageCost: pricePending ? 0 : bestAluCost.wastageCost, grandTotal: pricePending ? 0 : grandTotal,
       outerBins: bestAluCost.outerBins, innerBins: bestAluCost.innerBins,
       stdLenInches: bestAluCost.stdLenInches,
       rodQty: rodQty, nutsCount: nutsCount, rodSize: rodSize,
@@ -592,19 +733,20 @@
 
     // Update DOM
     this.setText('grill-result-area', totalAreaSqFt.toFixed(2) + ' sq.ft');
-    this.setText('grill-result-pipes', pipeCount + ' pipes \u00d7 ' + sectionSpacesInches.length + ' section' + (sectionSpacesInches.length>1?'s':''));
+    this.setText('grill-result-pipes', pattern === 'mixed' ? pipeCount + ' vertical runs + ' + crossPieces.length + ' cross cuts' : pipeCount + ' pipes \u00d7 ' + sectionSpacesInches.length + ' section' + (sectionSpacesInches.length>1?'s':''));
     this.setText('grill-result-alu-weight', (totalAluWeight * qty).toFixed(2) + ' kg');
     this.setText('grill-result-iron-weight', (totalIronWeight * qty).toFixed(2) + ' kg');
     this.setText('grill-result-outer-qty', bestAluCost.outerBins + ' pcs (' + (bestAluCost.stdLenInches===144?'12ft':'16ft') + ')');
     this.setText('grill-result-inner-qty', bestAluCost.innerBins + ' pcs (' + (bestAluCost.stdLenInches===144?'12ft':'16ft') + ')');
-    this.setText('grill-result-rod-qty', rodQty > 0 ? rodQty + ' rods' : 'None');
+    this.setText('grill-result-rod-qty', rodQty > 0 ? (rodQty*qty) + ' rods' : 'None');
     this.setText('grill-result-nuts', nutsCount > 0 ? (nutsCount*qty) + ' nuts' : 'None');
-    this.setText('grill-result-total', fmtINR(finalSellingPrice));
-    this.setText('grill-result-per-sqft', fmtINR(perSqftRate) + '/sqft');
-    this.setText('grill-result-per-unit', fmtINR(finalSellingPrice/qty) + '/grill');
-    this.setText('grill-result-install', fmtINR(installationCost));
-    this.setText('grill-result-wastage', fmtINR(bestAluCost.wastageCost));
-    this.setText('grill-result-grand', fmtINR(grandTotal));
+    this.setText('grill-result-total', pricePending ? '—' : fmtINR(finalSellingPrice));
+    this.setText('grill-result-per-sqft', pricePending ? '—' : fmtINR(perSqftRate) + '/sqft');
+    this.setText('grill-result-per-unit', pricePending ? '—' : fmtINR(finalSellingPrice/qty) + '/grill');
+    this.setText('grill-result-install', pricePending ? '—' : fmtINR(installationCost));
+    this.setText('grill-result-wastage', pricePending ? '—' : fmtINR(bestAluCost.wastageCost));
+    this.setText('grill-result-per-kg', pricePending ? 'Quote required' : fmtINR(perKgRate) + '/kg');
+    this.setText('grill-result-grand', pricePending ? 'Quote required' : fmtINR(grandTotal));
 
     this.renderSVG();
     notifyGrillQuoteUi();
@@ -666,7 +808,12 @@
       var dv = r.dividers[d];
       svg.push('<rect x="'+dv.x+'" y="'+dv.y+'" width="'+dv.w+'" height="'+dv.h+'" fill="'+fill+'" filter="'+filter+'" stroke="#18181b" stroke-width="'+sw+'"/>');
     }
-    for (var p = 0; p < r.pipes.length; p++) {
+    if (r.pipes.length > 180) {
+      // Compact SVG keeps detailed designs below the estimate serialization cap.
+      function f(n) {return Number(n.toFixed(3));}
+      var d = r.pipes.map(function(p) {return 'M'+f(p.x)+','+f(p.y)+'h'+f(p.w)+'v'+f(p.h)+'h'+f(-p.w)+'z';}).join('');
+      svg.push('<path d="'+d+'" fill="'+fill+'" stroke="#27272a" stroke-width="'+sw+'"/>');
+    } else for (var p = 0; p < r.pipes.length; p++) {
       var pipe = r.pipes[p];
       var rx = (pipe.isRound || r.innerShape === 'oval') ? Math.min(pipe.w, pipe.h) / 2 : Math.max(r.wInches, r.hInches) * 0.002;
       svg.push('<rect x="'+pipe.x+'" y="'+pipe.y+'" width="'+pipe.w+'" height="'+pipe.h+'" rx="'+rx+'" fill="'+fill+'" filter="'+filter+'" stroke="#27272a" stroke-width="'+sw+'"/>');
@@ -674,9 +821,10 @@
     if (r.rodSize > 0) {
       for (var rp = 0; rp < r.pipes.length; rp++) {
         var rpPipe = r.pipes[rp];
+        if (rpPipe.cross) continue;
         var cx = rpPipe.x + rpPipe.w / 2;
         var cy = rpPipe.y + rpPipe.h / 2;
-        var isVert = r.pattern === 'vertical';
+        var isVert = r.pattern !== 'horizontal';
         svg.push('<line x1="'+(isVert?cx:rpPipe.x)+'" y1="'+(isVert?rpPipe.y:cy)+'" x2="'+(isVert?cx:rpPipe.x+rpPipe.w)+'" y2="'+(isVert?rpPipe.y+rpPipe.h:cy)+'" stroke="#18181b" stroke-width="'+(Math.max(r.wInches,r.hInches)*0.003)+'" stroke-dasharray="4 2" opacity="0.6"/>');
       }
     }
@@ -778,6 +926,7 @@
   GrillsCalculator.prototype.generatePDF = function(opts) {
     opts = opts || {};
     var silent = opts.silent === true;
+    if (this.lastResults?.pricePending) { if (!silent) window.WoodenMaxQuote?.openPdfForm?.('current'); return; }
     /* Mobile: branded print dialog (full A4 width) — not jsPDF file download */
     if (isMobilePdfContext()) {
       if (!silent && window.WoodenMaxQuote && typeof window.WoodenMaxQuote.openPdfForm === 'function') {
@@ -1055,7 +1204,7 @@
       };
     }
 
-    var svgEl = this.container.querySelector('.grill-svg-preview-wrap--calc .grill-svg-container svg') ||
+    var svgEl = this._previewWrap?.querySelector('.grill-svg-container svg') ||
       this.container.querySelector('.grill-svg-container svg');
     var fileName = 'WoodenMax_Grill_Quotation_' + lineItems.length + 'L_' + refNo + '.pdf';
 
@@ -1169,6 +1318,9 @@
       outerProfile: r.outerProfile, outerThickness: r.outerThickness,
       innerProfile: r.innerProfile, innerShape: r.innerShape, innerThickness: r.innerThickness,
       pattern: r.pattern, gapType: r.gapType, coatingFinish: r.coatingFinish,
+      gap1:r.gap1, gap2:r.gap2, gap3:r.gap3, dividerCount:r.dividerCount, dividerLayout:r.dividerLayout,
+      material:r.material, pricePending:r.pricePending, serviceScope:r.serviceScope, totalWeight:r.totalWeight, perKgRate:r.perKgRate,
+      exactGaps:r.exactGaps, crossClearGaps:r.crossClearGaps, crossCounts:r.crossCounts,
       colorName: colorName,
       grillDrawing: window.WoodenMaxQuote?.captureGrillDrawing?.(this.container) || '',
       rodSize: r.rodSize, hasDividers: r.hasDividers,
@@ -1186,13 +1338,7 @@
   /** Same design + size + profile → merge qty & amounts (unique lines in PDF) */
   GrillsCalculator.prototype._fingerprintItem = function(it) {
     var sec = it.sectionSpaces ? JSON.stringify(it.sectionSpaces) : '';
-    return [it.width, it.height, it.unit, it.outerProfile, it.outerThickness, it.innerProfile, it.innerShape, it.innerThickness, it.pattern, it.gapType, it.coatingFinish, it.colorName || '', it.rodSize, !!it.hasDividers, sec].join('\u00A6');
-  };
-
-  GrillsCalculator.prototype._syncGlobalCartFromQuotation = function() {
-    if (window.WoodenMaxQuote && typeof window.WoodenMaxQuote.syncGrillQuotation === 'function') {
-      window.WoodenMaxQuote.syncGrillQuotation(this.quotationItems || []);
-    }
+    return [it.width, it.height, it.unit, it.outerProfile, it.outerThickness, it.innerProfile, it.innerShape, it.innerThickness, it.pattern, it.gapType, it.gap1, it.gapType === 'uniform' ? '' : it.gap2, it.gapType === 'alternating3' ? it.gap3 : '', it.coatingFinish, it.colorName || '', it.rodSize, it.material, it.serviceScope, !!it.hasDividers, sec].join('\u00A6');
   };
 
   GrillsCalculator.prototype.hasValidOrderSelection = function() {
@@ -1203,9 +1349,12 @@
   };
 
   GrillsCalculator.prototype.addToQuotationAndGlobalCart = function() {
-    if (!this.hasValidOrderSelection() || !(this.lastResults?.grandTotal > 0)) return;
-    this.addToQuotation();
-    this._syncGlobalCartFromQuotation();
+    if (!this.hasValidOrderSelection() || !this.lastResults ||
+        (!this.lastResults.pricePending && !(this.lastResults.grandTotal > 0))) return null;
+    var snap = this._snapshotItemFromR(this.lastResults);
+    var saved = window.WoodenMaxQuote?.addGrillConfiguration?.(snap);
+    if (!saved) return null;
+    this.addToQuotation(snap);
     notifyGrillQuoteUi();
     try {
       if (typeof window.trackEstimateItemSaved === 'function' && window.WoodenMaxQuote) {
@@ -1216,6 +1365,7 @@
         });
       }
     } catch (eGa) { /* optional */ }
+    return saved;
   };
 
   GrillsCalculator.prototype.injectGrillOrderActions = function() {
@@ -1251,10 +1401,8 @@
     });
   };
 
-  GrillsCalculator.prototype.addToQuotation = function() {
-    var r = this.lastResults;
-    if (!r) return;
-    var snap = this._snapshotItemFromR(r);
+  GrillsCalculator.prototype.addToQuotation = function(snap) {
+    if (!snap) return;
     var fp = this._fingerprintItem(snap);
     var items = this.quotationItems;
     for (var i = 0; i < items.length; i++) {
@@ -1269,10 +1417,7 @@
         ex.innerBins += snap.innerBins;
         ex.rodQty += snap.rodQty;
         ex.nutsCount += snap.nutsCount;
-        ex.totalAluWeight += snap.totalAluWeight;
-        ex.totalIronWeight += snap.totalIronWeight;
         this.renderQuotationList();
-        this._syncGlobalCartFromQuotation();
         var addBtn = this.container.querySelector('#grill-add-to-quote');
         if (addBtn) {
           addBtn.classList.add('is-success');
@@ -1289,7 +1434,6 @@
     snap.id = this._qid;
     this.quotationItems.push(snap);
     this.renderQuotationList();
-    this._syncGlobalCartFromQuotation();
 
     var addBtn = this.container.querySelector('#grill-add-to-quote');
     if (addBtn) {
@@ -1303,9 +1447,10 @@
   };
 
   GrillsCalculator.prototype.removeFromQuotation = function(id) {
+    var row = this.quotationItems.find(function(item) { return item.id === id; });
+    if (row) window.WoodenMaxQuote?.removeGrillConfiguration?.(row);
     this.quotationItems = this.quotationItems.filter(function(item) { return item.id !== id; });
     this.renderQuotationList();
-    this._syncGlobalCartFromQuotation();
   };
 
   GrillsCalculator.prototype.renderQuotationList = function() {
@@ -1333,7 +1478,7 @@
       html += '<p class="grill-quote-item-spec">' + specLine + '</p>';
       html += '</div>';
       html += '<div class="grill-quote-item-side">';
-      html += '<div class="grill-quote-item-price">' + fmtINR(it.grandTotal) + '</div>';
+      html += '<div class="grill-quote-item-price">' + (it.pricePending ? 'Quote required' : fmtINR(it.grandTotal)) + '</div>';
       html += '<div class="grill-quote-item-area">' + it.totalAreaSqFt.toFixed(1) + ' sqft</div>';
       html += '<button type="button" class="grill-quote-item-remove" data-remove-qid="' + it.id + '" aria-label="Remove this size">';
       html += '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>';
@@ -1343,7 +1488,7 @@
 
     html += '<div class="grill-quote-total">';
     html += '<span class="grill-quote-total-label">Quotation Total</span>';
-    html += '<span class="grill-quote-total-value">' + fmtINR(totalGrand) + '</span>';
+    html += '<span class="grill-quote-total-value">' + (totalGrand > 0 ? fmtINR(totalGrand) : 'Quote required') + '</span>';
     html += '</div></div>';
 
     listDiv.innerHTML = html;
@@ -1430,7 +1575,7 @@
         if (it.rodSize > 0) lines.push('Rod: ' + it.rodSize + 'mm');
         lines.push('Area: ' + it.totalAreaSqFt.toFixed(2) + ' sqft');
         lines.push('Rate: ' + fmtINR(it.perSqftRate) + '/sqft');
-        lines.push('Grand Total: ' + fmtINR(it.grandTotal));
+        lines.push('Grand Total: ' + (it.pricePending ? 'Quote required' : fmtINR(it.grandTotal)));
         lines.push('');
       }
       lines.push('=== QUOTATION TOTAL: ' + fmtINR(totalGrand) + ' ===');

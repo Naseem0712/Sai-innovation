@@ -212,7 +212,7 @@
   }
   </script>
 <link rel="stylesheet" href="/css/wm-buying-summary.css?v=20261219-intro1">
-<link rel="stylesheet" href="/css/wm-grills-light.css?v=20261219a">
+<link rel="stylesheet" href="/css/wm-grills-light.css?v=20261219-single-preview">
 </head>
 <body class="grills-product-page">
   
@@ -240,12 +240,12 @@
   </section>
 <div class="grills-calc-section">
             <div class="grills-calculator-page-wrap">
-<div id="grill-calc-iron-safety" data-grill-calculator data-product-name="Iron Safety Grills" class="price-calculator-container wm-product-pilot-calculator">
+<div id="grill-calc-iron-safety" data-grill-calculator data-grill-material="ms" data-product-name="Iron Safety Grills" class="price-calculator-container wm-product-pilot-calculator">
         <div class="calc-header">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--gold-400);"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
           <h2 style="color: var(--gold-400); margin: 0; font-size: 1.5rem; font-weight: 700;">Grill Price Calculator</h2>
         </div>
-        <p style="margin:0 0 1rem;padding:0.75rem 1rem;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.35);border-radius:8px;color:#fde68a;font-size:0.85rem;line-height:1.45;"><strong>Iron / MS quote basis:</strong> budget with the published <strong>₹220–330/sqft</strong> band above (or a site ₹/kg quote). This shared tool is geometry &amp; design preview only — monetary rows from the aluminium costing engine are hidden here so they are not mistaken for an iron quote. Final MS price is confirmed separately.</p>
+        <p style="margin:0 0 1rem;padding:0.75rem 1rem;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.35);border-radius:8px;color:#fde68a;font-size:0.85rem;line-height:1.45;"><strong>Iron / MS quote basis:</strong> budget with the published <strong>₹220–330/sqft</strong> band above (or a site ₹/kg quote). Set your size and pattern to see estimated mild-steel weight and save the design. Exact MS pricing is confirmed separately.</p>
         <style>
           /* Page-local: keep geometry/preview; suppress aluminium-engine ₹ as iron quote */
           #grill-calc-iron-safety .grills-calc-price-rows,
@@ -351,7 +351,7 @@
             <div class="calc-price-row"><span class="calc-price-label">Grand Total:</span><span id="grill-result-grand" class="calc-price-value grills-grand-total">₹0</span></div>
           </div>
           <div style="margin-top:0.75rem;padding:0.85rem 1rem;background:rgba(5,150,105,0.12);border:1px solid rgba(16,185,129,0.35);border-radius:8px;color:#a7f3d0;font-size:0.9rem;line-height:1.45;">
-            <strong style="color:#ecfdf5;">Canonical iron price:</strong> published band <strong>₹220–330/sqft</strong> (see table above). Request a site quote for exact MS / ₹/kg pricing — this preview does not output an iron selling rate.
+            <strong style="color:#ecfdf5;">Canonical iron price:</strong> published planning band <strong>₹220–330/sqft</strong>. Save your design for an exact MS quote. Weight uses nominal section dimensions; actual stock can vary.
           </div>
         </div>
         
@@ -362,6 +362,8 @@
             </div>
           </div>
 <section class="container wm-grill-after-calculator" aria-label="Grill photos and specifications">
+<p class="wm-grill-related"><a href="/products/grills/box-type-balcony-grill">Projecting box-type balcony safety grill</a></p>
+
 <p class="grills-image-paths">For a different material, compare <a href="/products/grills/aluminium-window-grills">aluminium window grill designs</a>. For more security-focused layouts, explore <a href="/products/grills/window-safety-grills">window safety grill patterns</a> before finalising the iron grill size.</p>
 <p class="wm-grill-coating-note"><span data-wm-powder-spec>WoodenMax standard powder coat (when selected): <strong>45–65&nbsp;µm</strong> dry-film thickness on steelwork.</span></p><div class="wm-grill-reference-content">
 <div class="grills-visual-stage" id="grills-visual-stage">
@@ -462,9 +464,11 @@
     </div>
   </section>
 
-  <script defer src="/js/email-submitter.js"></script>
+  <section class="container wm-grill-material" aria-label="Grill specifications"><h2 class="cluster-h2">Material and fixing</h2><table aria-label="Grill material and fixing"><tr><th scope="row">Material</th><td>Mild-steel tube; optional threaded steel reinforcement.</td></tr><tr><th scope="row">Finish</th><td>Powder coating, 45–65 µm when selected; finishes vary by profile.</td></tr><tr><th scope="row">Fixing</th><td>Bracket fixing to a suitable surface; brackets and anchors are confirmed for the opening.</td></tr><tr><th scope="row">Service</th><td>Supply and fitting in Telangana. Supply only outside Telangana.</td></tr></table></section>
+<section class="container" aria-label="Explore more grill designs"><h2 class="cluster-h2">Explore more grill designs</h2><nav class="wm-grill-tags" aria-label="Related grill pages"><a href="/products/grills">All grill designs</a><a href="/products/grills/aluminium-window-grills">Aluminium window grills</a><a href="/products/grills/balcony-safety-grills">Balcony safety grills</a><a href="/products/grills/staircase-balustrade-grills">Staircase balustrades</a><a href="/products/grills/window-safety-grills">Window safety grills</a><a href="/products/grills/mixed-bar-aluminium-window-grill">Mixed-bar window grill</a><a href="/products/grills/box-type-balcony-grill">Box-type balcony grill</a></nav></section>
+<script defer src="/js/email-submitter.js"></script>
   <script defer src="/js/main.js?v=20261216-gsc-pricing"></script>
-  <script src="/js/calculator/extensions/grills.js?v=20261219-full-order" defer></script>
+  <script src="/js/calculator/extensions/grills.js?v=20261219-grill-grid" defer></script>
   <script>
     function toggleFaq(el) {
       var item = el.parentElement;
@@ -474,7 +478,7 @@
     }
   </script>
   <script defer src="/js/quote-store.js?v=20260620a"></script>
-  <script src="/js/calculator-mobile-ux.js?v=20261219-full-order" defer></script>
+  <script src="/js/calculator-mobile-ux.js?v=20261219-grill-grid" defer></script>
   <script src="/js/seo-enhancer.js?v=20261217-address" defer></script>
   <script src="/js/nav-tree.js?v=20261219-complete-menu" defer></script>
   <script src="/js/site-nav.js?v=20261211-copy-verified" defer></script>

@@ -2425,4 +2425,22 @@
       <image:loc>https://woodenmax.in/images/products/telescope-windows/alternating-capsule-partition-frame-connected-drawing.webp</image:loc>
     </image:image>
   </url>
+  <url>
+    <loc>https://woodenmax.in/products/grills/box-type-balcony-grill</loc>
+    <image:image>
+      <image:loc>https://woodenmax.in/images/products/aluminium-iron-grills-design/box-type-iron-balcony-grills.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://woodenmax.in/images/products/aluminium-iron-grills-design/balcony-iron-grill-design-4.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://woodenmax.in/products/grills/mixed-bar-aluminium-window-grill</loc>
+    <image:image>
+      <image:loc>https://woodenmax.in/images/products/aluminium-iron-grills-design/horizontal-aluminium-grill-design-2.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://woodenmax.in/images/products/aluminium-iron-grills-design/vertical-aluminium-window-grill-design-2.webp</image:loc>
+    </image:image>
+  </url>
 </urlset>
