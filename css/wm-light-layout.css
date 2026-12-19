@@ -1,0 +1,87 @@
+/* Warm ivory restoration for legacy hub and glass-calculator templates. */
+:root { --wm-layout-paper:#fbf8f1; --wm-layout-white:#fffdf9; --wm-layout-line:#ded5c6; --wm-layout-ink:#211d19; --wm-layout-muted:#544a3e; --wm-layout-link:#634417; }
+body :is(.page-header,.glass-hero-section,.calculator-hero.wm-glass-calc-hero,.wm-ivory-panel,.cluster-final-cta) {
+  background:var(--wm-layout-paper) !important;color:var(--wm-layout-ink);
+}
+body .page-header-overlay, body .glass-hero-section::before, body .glass-grid-pattern {display:none}
+body .page-header-bg {opacity:.065;pointer-events:none}
+body :is(.page-header,.glass-hero-section,.wm-glass-calc-hero,.wm-ivory-panel,.cluster-final-cta) :is(h1,h2,h3,h4) {
+  color:var(--wm-layout-ink) !important;
+}
+body .wm-glass-calc-hero h1 {background:none;-webkit-text-fill-color:currentColor}
+body :is(.page-header,.glass-hero-section,.wm-glass-calc-hero,.wm-ivory-panel,.cluster-final-cta) :is(p,li,.cluster-final-trust) {
+  color:var(--wm-layout-muted) !important;
+}
+body :is(.page-header .section-label,.glass-badge) {color:var(--wm-layout-link)}
+body .glass-badge {background:#f3eadb;border-color:#ded0ba}
+body :is(.page-header,.glass-hero-section,.wm-glass-calc-hero) a:not(.btn):not([class*="cta-"]){color:var(--wm-layout-link) !important}
+body .wm-buying-summary__preview {flex-wrap:nowrap;color:var(--wm-layout-link) !important}
+body .wm-ivory-panel :is(strong,[style*="color: #e2e8f0"],[style*="color: #94a3b8"]) {color:var(--wm-layout-ink) !important}
+body .wm-ivory-panel [style*="background: rgba(0,0,0,0.3)"] {background:var(--wm-layout-white) !important}
+body .wm-ivory-panel .faq-item {background:var(--wm-layout-white);border-color:var(--wm-layout-line)}
+body .wm-ivory-panel .faq-answer {color:var(--wm-layout-muted)}
+body a.product-card:has(> .product-card-inner) .product-image-container {
+  height:auto;max-height:none;aspect-ratio:auto;overflow:visible;
+}
+body a.product-card:has(> .product-card-inner) .product-title-row {position:static;inset:auto;min-width:0}
+body .catalog-hub-card .wm-card-size-example,
+body .product-card .wm-card-size-example {
+  display:block;line-height:1.4;margin:.45rem 0 .25rem;padding-top:.45rem;
+  border-top:1px solid var(--wm-layout-line);color:var(--wm-layout-muted);
+  font-size:.8rem;overflow-wrap:anywhere;
+}
+body .wm-card-size-example > strong {color:var(--wm-layout-link);font-weight:700}
+body .wm-glass-calc-column {min-width:0;width:100%}
+body .glass-hero-grid {align-items:start}
+body #glass-calculator, body #price-calculator-glass-elevation > div:first-child {
+  box-sizing:border-box;min-width:0;background:var(--wm-layout-white) !important;
+  border:1px solid var(--wm-layout-line);border-radius:14px;padding:clamp(.85rem,3vw,1.4rem) !important;
+  scroll-margin-top:5rem;
+}
+body #glass-calculator::before {display:none}
+body #glass-calculator :is(label,span,p,div)[style*="color: #94a3b8"],
+body #glass-calculator [style*="color: #fff;"], body #glass-calculator [style*="color: #ffffff"],
+body #glass-calculator [style*="color: #60a5fa"] {color:var(--wm-layout-ink) !important}
+body #glass-calculator .result-total {
+  background:none;-webkit-text-fill-color:currentColor;color:var(--wm-layout-link);
+  font-size:clamp(1.25rem,5vw,1.8rem);overflow-wrap:anywhere;
+}
+body #glass-calculator .result-box {background:#f1e9da;border-color:var(--wm-layout-line);padding:.8rem}
+body #glass-calculator .color-box {background:var(--wm-layout-white);border-color:var(--wm-layout-line);padding:.5rem}
+body #glass-calculator .color-name {color:var(--wm-layout-ink);line-height:1.25}
+body #glass-calculator .color-option input:checked + .color-box,
+body #glass-elevation-calculator-form label:has(input:checked) {background:#efe4d0 !important;border-color:#89652e !important}
+body #glass-calculator .color-option {position:relative;min-width:0;margin:0}
+body #glass-calculator .color-option input {display:block;position:absolute;opacity:0;inset-inline-start:0}
+body #glass-calculator .color-option input:focus-visible + .color-box {outline:2px solid #89652e;outline-offset:2px}
+body #glass-calculator .color-swatch {width:1.1rem;height:1.1rem;margin-bottom:.2rem;box-shadow:none}
+body #glass-calculator .color-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem}
+body #glass-calculator .calc-input, body #glass-elevation-calculator-form input[type=number],
+body .wm-glass-quote input:not([type=radio]) {box-sizing:border-box;min-width:0;font-size:16px;padding:.55rem .6rem !important;background:#fffdf9 !important;color:var(--wm-layout-ink) !important;border:1px solid #ad9a7e !important}
+body :is(#glass-calculator,#glass-elevation-calculator-form,.wm-glass-quote) :is(.calc-btn,button[onclick="calculateGlassElevation()"],button[type=submit]) {
+  padding:.65rem .75rem !important;min-height:44px;background:#684921 !important;color:#fff !important;border-radius:8px;box-shadow:none;
+}
+body #glass-elevation-calculator-form label:has(input[type=radio]) {
+  background:var(--wm-layout-white) !important;border:1px solid var(--wm-layout-line) !important;
+  min-height:44px;min-width:0;padding:.4rem !important;overflow-wrap:anywhere;line-height:1.2;
+}
+body #glass-elevation-calculator-form #glass-elevation-results,
+body #glass-elevation-calculator-form #glass-elevation-results [style*="background: rgba(15, 23, 42"] {background:#f2eadd !important;border-color:var(--wm-layout-line) !important}
+body #glass-elevation-calculator-form #glass-elevation-results {padding:.8rem !important}
+body #glass-elevation-calculator-form #glass-elevation-results :is(p,strong) {color:var(--wm-layout-ink) !important}
+body .wm-glass-quote {background:#f7f0e4 !important;border-color:var(--wm-layout-line) !important;padding:clamp(.85rem,3vw,1.4rem) !important}
+body .wm-glass-form-section {padding-top:1.15rem}
+body :is(.wm-glass-calc-hero,.wm-ivory-panel) a:not([class*="btn"]):not([class*="cta"]) {color:var(--wm-layout-link)}
+@media(max-width:768px) {
+  body .wm-glass-calc-hero {padding:5rem 0 1.1rem}
+  body .wm-glass-calc-hero h1 {font-size:1.45rem;margin-block-end:.5rem}
+  body .wm-glass-calc-hero p {font-size:.93rem;margin-block-end:.65rem;line-height:1.45}
+  body .wm-ivory-panel {padding-block:1.3rem !important}
+  body .wm-glass-calc-column .wm-glass-guide {margin-block: .7rem 0 !important;padding:.7rem !important}
+  body .glass-hero-section .glass-hero-desc {max-height:none}
+  body .wm-glass-calc-column #glass-calculator {scroll-margin-top:4.7rem}
+  body #glass-elevation-calculator-form [style*="grid-template-columns"], body .wm-glass-quote [style*="grid-template-columns"] {grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:.5rem !important}
+  body #cladding-hub-products .category-section-header {margin-bottom:.8rem !important}
+  body.silo-elevation-cladding #cladding-hub-products .category-section-header p {max-height:none}
+  body .catalog-hub-card img {object-fit:cover}
+}

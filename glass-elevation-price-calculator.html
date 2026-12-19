@@ -341,6 +341,7 @@
     }
   }
   </script>
+  <link rel="stylesheet" href="/css/wm-light-layout.css?v=20261219-ivory">
 </head>
 <body>
   
@@ -351,7 +352,7 @@
   
 
   <!-- HERO SECTION -->
-  <section class="calculator-hero">
+  <section class="calculator-hero wm-glass-calc-hero">
     <div class="container">
       <h1>Glass Elevation Price Calculator</h1>
  <p data-fix-e-glass-role style="margin:0.75rem auto 0;max-width:820px;color:#e2e8f0;font-size:0.98rem;line-height:1.55;">Curtain wall and structural glazing only. For aluminium windows, use the <a href="/aluminium-window-price-calculator" style="color: var(--gold-400); text-decoration: underline;">aluminium window price calculator</a> or the <a href="/calculators" style="color: var(--gold-400); text-decoration: underline;">calculators hub</a>.</p>
@@ -369,60 +370,10 @@
   </section>
 
   <!-- CALCULATOR SECTION -->
-  <section class="content-section">
+  <section class="content-section wm-ivory-panel wm-glass-form-section">
     <div class="calculator-container-wrapper">
       <div style="max-width: min(1400px, 95vw); margin: 0 auto; width: 100%;">
         
-        <!-- Calculator Graphics/Image -->
-        <div style="text-align: center; margin-bottom: 3rem;">
-          <div style="background: linear-gradient(135deg, rgba(212, 175, 55, 0.1), rgba(59, 130, 246, 0.1)); border-radius: 1rem; padding: 2rem; border: 2px solid rgba(212, 175, 55, 0.3);">
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: center;">
-              <div style="text-align: left;">
-                <h3 style="color: var(--gold-400); font-size: 1.5rem; margin-bottom: 1rem; font-family: 'Playfair Display', serif;">Smart Price Calculator</h3>
-                <p style="color: #e2e8f0; line-height: 1.8; margin-bottom: 1.5rem;">Our calculator automatically calculates <strong style="color: #fff;">actual wastage for glass sheets</strong> based on your elevation dimensions. The system optimizes glass cutting from standard sheet sizes (typically 8x10 feet or 10x12 feet) to minimize material waste, ensuring accurate pricing and <strong style="color: var(--gold-400);">reduces your final cost</strong> by eliminating unnecessary material waste.</p>
-                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-                  <div style="display: flex; align-items: center; gap: 0.75rem; color: #e2e8f0;">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--gold-400)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
-                    <span>Actual wastage calculation based on glass sheet sizes</span>
-                  </div>
-                  <div style="display: flex; align-items: center; gap: 0.75rem; color: #e2e8f0;">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--gold-400)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
-                    <span>Glass cutting optimization for minimum waste</span>
-                  </div>
-                  <div style="display: flex; align-items: center; gap: 0.75rem; color: #e2e8f0;">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--gold-400)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
-                    <span>Aluminium frame cutting optimization</span>
-                  </div>
-                  <div style="display: flex; align-items: center; gap: 0.75rem; color: #e2e8f0;">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--gold-400)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
-                    <span>Real-time price updates</span>
-                  </div>
-                </div>
-              </div>
-              <div style="text-align: center;">
-                <div style="background: linear-gradient(135deg, rgba(212, 175, 55, 0.2), rgba(59, 130, 246, 0.2)); border-radius: 1rem; padding: 2rem; border: 2px dashed rgba(212, 175, 55, 0.5);">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="var(--gold-400)" stroke-width="1.5" style="margin: 0 auto;">
-                    <rect width="18" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/>
-                  </svg>
-                  <p style="color: var(--gold-400); font-weight: 600; margin-top: 1rem; font-size: 1.1rem;">Smart Calculator</p>
-                  <p style="color: #94a3b8; font-size: 0.9rem;">Saves Money with<br>Wastage Optimization</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        
-        <!-- Standardized Pricing Methodology Section -->
-        <div style="background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(139, 92, 246, 0.1)); border-left: 4px solid rgba(59, 130, 246, 0.6); border-radius: 0.75rem; padding: 1.5rem; margin: 2rem 0; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);">
-          <h3 style="color: #60a5fa; font-size: 1.25rem; margin: 0 0 1rem 0; display: flex; align-items: center; gap: 0.5rem;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-            Standardized Pricing Methodology
-          </h3>
-          <p style="color: #e0e7ff; margin: 0 0 0.75rem 0; font-size: 1rem; line-height: 1.7;"><strong style="color: #ffffff;">This calculation follows a standardized pricing logic used by fabricators and refined by WoodenMax calculators based on real project data.</strong></p>
-          <p style="color: #c7d2fe; margin: 0; font-size: 0.95rem; line-height: 1.6;">Our pricing formulas are derived from industry-standard fabrication methodologies, validated through 15+ years of real-world project data across 10,000+ installations. The calculation engine incorporates material wastage factors, glass sheet optimization algorithms, labor cost benchmarks, and regional pricing variations—ensuring accuracy that matches actual fabrication quotes. This standardized approach enables consistent, reliable price estimates that architects, contractors, and homeowners can trust for budget planning and project feasibility analysis.</p>
-        </div>
-        
-        <!-- Calculator will be embedded here -->
         <div id="price-calculator-glass-elevation" class="price-calculator-container">
           <!-- Calculator HTML -->
           <div style="background: rgba(30, 41, 59, 0.8); border-radius: 1rem; padding: 2.5rem; border: 2px solid rgba(212, 175, 55, 0.3);">
@@ -506,8 +457,61 @@
           </div>
         </div>
         
+        <details class="wm-glass-calc-notes"><summary>Glass calculator guide</summary>
+<!-- Calculator Graphics/Image -->
+        <div style="text-align: center; margin-bottom: 3rem;">
+          <div style="background: linear-gradient(135deg, rgba(212, 175, 55, 0.1), rgba(59, 130, 246, 0.1)); border-radius: 1rem; padding: 2rem; border: 2px solid rgba(212, 175, 55, 0.3);">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: center;">
+              <div style="text-align: left;">
+                <h3 style="color: var(--gold-400); font-size: 1.5rem; margin-bottom: 1rem; font-family: 'Playfair Display', serif;">Smart Price Calculator</h3>
+                <p style="color: #e2e8f0; line-height: 1.8; margin-bottom: 1.5rem;">Our calculator automatically calculates <strong style="color: #fff;">actual wastage for glass sheets</strong> based on your elevation dimensions. The system optimizes glass cutting from standard sheet sizes (typically 8x10 feet or 10x12 feet) to minimize material waste, ensuring accurate pricing and <strong style="color: var(--gold-400);">reduces your final cost</strong> by eliminating unnecessary material waste.</p>
+                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                  <div style="display: flex; align-items: center; gap: 0.75rem; color: #e2e8f0;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--gold-400)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+                    <span>Actual wastage calculation based on glass sheet sizes</span>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 0.75rem; color: #e2e8f0;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--gold-400)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+                    <span>Glass cutting optimization for minimum waste</span>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 0.75rem; color: #e2e8f0;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--gold-400)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+                    <span>Aluminium frame cutting optimization</span>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 0.75rem; color: #e2e8f0;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--gold-400)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+                    <span>Real-time price updates</span>
+                  </div>
+                </div>
+              </div>
+              <div style="text-align: center;">
+                <div style="background: linear-gradient(135deg, rgba(212, 175, 55, 0.2), rgba(59, 130, 246, 0.2)); border-radius: 1rem; padding: 2rem; border: 2px dashed rgba(212, 175, 55, 0.5);">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="var(--gold-400)" stroke-width="1.5" style="margin: 0 auto;">
+                    <rect width="18" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/>
+                  </svg>
+                  <p style="color: var(--gold-400); font-weight: 600; margin-top: 1rem; font-size: 1.1rem;">Smart Calculator</p>
+                  <p style="color: #94a3b8; font-size: 0.9rem;">Saves Money with<br>Wastage Optimization</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Standardized Pricing Methodology Section -->
+        <div style="background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(139, 92, 246, 0.1)); border-left: 4px solid rgba(59, 130, 246, 0.6); border-radius: 0.75rem; padding: 1.5rem; margin: 2rem 0; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);">
+          <h3 style="color: #60a5fa; font-size: 1.25rem; margin: 0 0 1rem 0; display: flex; align-items: center; gap: 0.5rem;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            Standardized Pricing Methodology
+          </h3>
+          <p style="color: #e0e7ff; margin: 0 0 0.75rem 0; font-size: 1rem; line-height: 1.7;"><strong style="color: #ffffff;">This calculation follows a standardized pricing logic used by fabricators and refined by WoodenMax calculators based on real project data.</strong></p>
+          <p style="color: #c7d2fe; margin: 0; font-size: 0.95rem; line-height: 1.6;">Our pricing formulas are derived from industry-standard fabrication methodologies, validated through 15+ years of real-world project data across 10,000+ installations. The calculation engine incorporates material wastage factors, glass sheet optimization algorithms, labor cost benchmarks, and regional pricing variations—ensuring accuracy that matches actual fabrication quotes. This standardized approach enables consistent, reliable price estimates that architects, contractors, and homeowners can trust for budget planning and project feasibility analysis.</p>
+        </div>
+
+        <!-- Calculator will be embedded here -->
+        </details>
+
         <!-- Instant Quote Form -->
-        <div style="margin-top: 3rem; padding: 2.5rem; background: linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.9)); border-radius: 1rem; border: 2px solid rgba(212, 175, 55, 0.3); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);">
+        <div class="wm-glass-quote" style="margin-top: 3rem; padding: 2.5rem; background: linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.9)); border-radius: 1rem; border: 2px solid rgba(212, 175, 55, 0.3); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);">
           <div style="text-align: center; margin-bottom: 2rem;">
             <h3 style="color: var(--gold-400); font-size: 1.75rem; margin-bottom: 0.5rem; font-family: 'Playfair Display', serif;">Get Instant Quote</h3>
             <p style="color: #94a3b8; font-size: 1rem;">Fill this short form — our team will email you a detailed itemised quote within 2 hours</p>
@@ -544,7 +548,7 @@
   </section>
 
   <!-- CONTENT SECTION -->
-  <section class="content-section" style="background: rgba(15, 23, 42, 0.5);">
+  <section class="content-section wm-ivory-panel" style="background: rgba(15, 23, 42, 0.5);">
     <div class="calculator-container-wrapper">
       <div style="max-width: min(1400px, 95vw); margin: 0 auto; width: 100%;">
         
@@ -598,7 +602,7 @@
   </section>
 
   <!-- FAQ SECTION -->
-  <section class="content-section" style="background: rgba(15, 23, 42, 0.5);">
+  <section class="content-section wm-ivory-panel" style="background: rgba(15, 23, 42, 0.5);">
     <div class="calculator-container-wrapper">
       <div style="max-width: min(1400px, 95vw); margin: 0 auto; width: 100%;">
         
@@ -906,7 +910,7 @@
   <script defer src="/js/quote-store.js?v=20260620a"></script>
   <script src="/js/calculator-mobile-ux.js?v=20261217-address" defer></script>
   <script src="/js/seo-enhancer.js?v=20261217-address" defer></script>
-  <script src="/js/nav-tree.js?v=20260728e" defer></script>
+  <script src="/js/nav-tree.js?v=20261219-complete-menu" defer></script>
   <script src="/js/site-nav.js?v=20261211-copy-verified" defer></script>
   <script src="/js/site-footer.js?v=20261217-address" defer></script></body>
 </html>
