@@ -629,6 +629,13 @@
       wireNewsletter(footer);
       ensureAnalyticsEvents();
       ensureQuoteCartAssets();
+      if (window.matchMedia('(max-width: 767px), (pointer: coarse)').matches &&
+          document.querySelector('.domal-live,.wm-villa-minimul,[data-iron-configurator],[data-grill-calculator],#gate-configurator,.price-calculator-container,.catalog-calc-section') &&
+          !document.querySelector('script[src*="calculator-viewport.js"]')) {
+        var viewportScript = document.createElement('script');
+        viewportScript.src = '/js/calculator-viewport.js?v=20261219-mobile';
+        document.head.appendChild(viewportScript);
+      }
       ensureProductGalleryAssets();
       ensureWindowPagesMobile();
     };
