@@ -194,13 +194,41 @@
     let svg, info, tape, raf, press, suppressed = 0, opened = false, active = [], foldProgress = 0, pivotProgress=0, phase='';
     const pointers = new Set();
     const reduce = () => root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-    const setStatus = (value) => { if (status.textContent !== value) status.textContent=value; };
+    const compact = box.hasAttribute('data-wm-compact-opening');
+    function applyMeasurement() {
+      const bar = button.parentNode;
+      if (!compact || !bar) return;
+      // No empty control row: a close button accompanies a measured opening only.
+      const wasFocused = document.activeElement === button;
+      const measured = !!info && canPlay() && /\bmm\b/.test(status.textContent);
+      bar.hidden = !measured;
+      button.hidden = !measured || !opened;
+      if (wasFocused && (bar.hidden || button.hidden)) box.focus({preventScroll:true});
+    }
+    const setStatus = (value) => {
+      if (status.textContent !== value) status.textContent=value;
+      applyMeasurement();
+    };
     const controls = () => {
       const enabled = !!info && canPlay();
-      button.parentNode.hidden = !enabled;
+      if (!compact) button.parentNode.hidden = !enabled;
       button.textContent = opened ? 'Close' : info?.system==='fold' ? 'Fold open' : info?.system==='pivot' ? 'Open' : 'Slide open';
       button.setAttribute('aria-pressed', String(opened));
       box.classList.toggle('slide-demo-ready', enabled);
+      if (compact) {
+        if (enabled) {
+          box.tabIndex = 0;
+          box.setAttribute('role','button');
+          box.setAttribute('aria-label', opened ? 'Close the preview drawing' : 'Open the preview drawing');
+          box.setAttribute('aria-pressed',String(opened));
+        } else {
+          box.removeAttribute('tabindex');
+          box.removeAttribute('role');
+          box.removeAttribute('aria-label');
+          box.removeAttribute('aria-pressed');
+        }
+        applyMeasurement();
+      }
     };
     const reset = () => {
       cancelAnimationFrame(raf);
@@ -489,6 +517,10 @@
       return true;
     }
     button.addEventListener('click',toggle);
+    if (compact) box.addEventListener('keydown',e=>{
+      if (e.target !== box || e.repeat || !['Enter',' '].includes(e.key)) return;
+      if (toggle(e)) e.preventDefault();
+    });
     box.addEventListener('pointerdown',e=>{
       pointers.add(e.pointerId);
       press=pointers.size===1 ? {id:e.pointerId,x:e.clientX,y:e.clientY}:null;

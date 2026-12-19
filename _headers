@@ -140,3 +140,10 @@
 /js/calculator/extensions/grills.js
   ! Cache-Control
   Cache-Control: public, max-age=300, must-revalidate
+
+/js/woodenmax-opening.js
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
+/js/woodenmax-opening-motion.js
+  ! Cache-Control
+  Cache-Control: public, max-age=300, must-revalidate
