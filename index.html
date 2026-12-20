@@ -612,6 +612,63 @@
         background:linear-gradient(180deg, rgba(243,240,233,.03), rgba(243,240,233,.12));
         pointer-events:none;
       }
+      /* Keep slide heights steady while photos rotate. The photo and copy
+         occupy separate rows, with the existing controls just below the image. */
+      body.wm-warm-home #heroSlider {
+        --wm-mobile-hero-photo:clamp(145px, 46vw, 255px);
+        --wm-mobile-hero-controls:44px;
+        display:grid; grid-template-columns:minmax(0,1fr);
+        height:auto; min-height:0; contain:none; content-visibility:visible;
+        background:var(--wm-paper,#f3f0e9);
+      }
+      body.wm-warm-home #heroSlider .slide {
+        grid-area:1/1; position:relative; inset:auto; display:flex; flex-direction:column;
+        min-width:0; visibility:hidden; pointer-events:none;
+      }
+      body.wm-warm-home #heroSlider .slide.active {
+        visibility:visible; pointer-events:auto;
+      }
+      body.wm-warm-home #heroSlider .slide-image-container {
+        position:relative; inset:auto; height:var(--wm-mobile-hero-photo); flex:none;
+      }
+      body.wm-warm-home #heroSlider .slide-image { display:block; }
+      body.wm-warm-home #heroSlider .slide-content {
+        position:relative; inset:auto; display:block;
+        padding:calc(var(--wm-mobile-hero-controls) + .15rem) .85rem .85rem;
+        background:var(--wm-paper,#f3f0e9);
+      }
+      body.wm-warm-home #heroSlider .slide-subtitle { margin:0 0 .25rem; }
+      body.wm-warm-home #heroSlider .slide-title { min-height:0; margin:0 0 .45rem; }
+      body.wm-warm-home #heroSlider .slide-description {
+        min-height:0; margin:0 auto .65rem; line-height:1.42;
+      }
+      body.wm-warm-home #heroSlider .slide-buttons {
+        flex-direction:row; flex-wrap:wrap; gap:.4rem;
+      }
+      body.wm-warm-home #heroSlider .slide-buttons .btn {
+        min-height:44px; min-width:0; padding:.35rem .65rem;
+        font-size:.73rem; line-height:1.18; letter-spacing:.04em;
+      }
+      body.wm-warm-home #heroSlider #sliderDots {
+        top:var(--wm-mobile-hero-photo); bottom:auto;
+        height:var(--wm-mobile-hero-controls); gap:0; z-index:31;
+        align-items:center; justify-content:center;
+      }
+      body.wm-warm-home #heroSlider #sliderDots .slider-dot {
+        width:clamp(28px, 11vw, 44px); min-width:0; height:44px;
+        background:transparent; display:grid; place-items:center; padding:0;
+        border:0; box-shadow:none;
+      }
+      body.wm-warm-home #heroSlider #sliderDots .slider-dot::before {
+        content:""; display:block; width:13px; height:4px;
+        border-radius:999px; background:#737a85;
+      }
+      body.wm-warm-home #heroSlider #sliderDots .slider-dot.active::before {
+        width:25px; background:#1c1817;
+      }
+      body.wm-warm-home #heroSlider #sliderDots .slider-dot:focus-visible {
+        outline:2px solid #1c1817; outline-offset:-3px;
+      }
     }
   </style>
 </head>
