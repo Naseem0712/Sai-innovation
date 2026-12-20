@@ -1,0 +1,1 @@
+(()=>{const id=new URL(location.href).searchParams.get('variant');if(!id)return;const card=document.getElementById(id);if(!card||!card.matches('article[data-variant]'))return;card.dataset.selected='true';card.querySelector('h3').insertAdjacentText('beforeend',' · Selected');card.scrollIntoView({block:'center'});})();
