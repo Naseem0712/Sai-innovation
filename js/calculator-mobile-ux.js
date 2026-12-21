@@ -2519,24 +2519,74 @@
  return result;
  }
 
+ function estimateOpeningMm (it) {
+ var spec = it.foldingEstimate || it.telescopicEstimate || it.gateEstimate;
+ var selection = it.weosWindow && it.weosWindow.selection;
+ var width = Number((spec && spec.widthMm) || (selection && selection.width));
+ var height = Number((spec && spec.heightMm) || (selection && selection.height));
+ return width > 0 && height > 0 && Number.isFinite(width) && Number.isFinite(height) ? {width:width,height:height} : null;
+ }
+
+ function estimatePublicDetails (it) {
+ var rows = customerQuoteDetails(it);
+ var t = it.telescopicEstimate;
+ if (t && Array.isArray(t.details)) {
+   var seen = new Set(rows.map(function (row) { return String(row.label || '').trim().toLowerCase(); }));
+   customerQuoteDetails(Object.assign({}, it, {details:t.details})).forEach(function (row) {
+     var key = String(row.label || '').trim().toLowerCase();
+     if (key && !seen.has(key)) { rows.push(row); seen.add(key); }
+   });
+ }
+ var s = t && t.selection;
+ if (!s || rows.some(function (r) { return /^(?:stack side|panel stack|opening direction)$/i.test(String(r.label || '').trim()); })) return rows;
+ var layout = rows.find(function (r) { return /^(?:layout|configuration)$/i.test(String(r.label || '').trim()); });
+ var choice = String(layout ? layout.value || '' : s.configuration || '').trim();
+ var stack = /^2\s*\+\s*2(?:\b|$)/.test(choice) ? 'Centre opening' :
+   s.stackSide === 'left' ? 'Left' : s.stackSide === 'right' ? 'Right' : '';
+ if (stack) rows.push({label:'Stack side',value:stack});
+ return rows;
+ }
+
+ function inquiryLineText (it, index) {
+ var dims = estimateOpeningMm(it);
+ var area = String(it.area || '').trim();
+ var detailRows = estimatePublicDetails(it);
+ var qty = cartItemQtyLabel(it);
+ var lines = [(index + 1) + '. ' + displayProductName(it)];
+ if (dims) lines.push('Opening (W × H): ' + dims.width + ' × ' + dims.height + ' mm');
+ if (area) lines.push((/sq\s*(?:ft|m)|\bsft\b|\brft\b|\bkg\b/i.test(area) ? 'Area / measurement: ' : 'Size / area: ') + area);
+ detailRows.forEach(function (r) {
+   var label = String(r.label || '').trim();
+   var value = String(r.value == null ? '' : r.value).trim();
+   if (!value || (/^(?:qty|quantity)$/i.test(label) && value === String(qty)) ||
+       (dims && /^(?:opening|opening size|size|dimensions|window size)$/i.test(label) &&
+         /^\s*[\d,.]+\s*[×x]\s*[\d,.]+\s*mm\s*$/i.test(value)) ||
+       (/^(?:area|size|area \/ size)$/i.test(label) && value === area) ||
+       /^(?:internal\b|supplier cost\b|margin\b|raw cost\b|actual cost\b|shop cost\b)/i.test(label) ||
+       /^data:image\//i.test(value)) return;
+   lines.push((label ? label + ': ' : '') + value);
+ });
+ lines.push('Qty ' + qty);
+ lines.push('Amount: ' + itemAmountLabel(it));
+ return lines.join('\n');
+ }
+
  // An estimate starts a site-measurement conversation, not a payment.
  function buildOrderReviewText (cart) {
  var lines = ['WoodenMax site visit request', 'Please confirm site measurements and the final quotation, including delivery and installation scope.'];
  var lead = readLead() || {};
  var site = [lead.city, lead.pincode].filter(Boolean).join(' · ');
- lines.push(site ? 'Delivery site: ' + site : 'Delivery PIN / destination: ');
+ lines.push(site ? 'Delivery site: ' + site : 'Delivery PIN / destination: Please add');
  cart.forEach(function (it, index) {
-   var specs = (it.details || []).filter(function (r) {
-     return /^(glass|window layout|profile series|exterior finish|finish|insect screen|scope)$/i.test(String(r.label || '').trim());
-   }).map(function (r) { return String(r.value || '').trim(); }).filter(Boolean);
-   lines.push((index + 1) + '. ' + displayProductName(it) + (it.area ? ' · ' + it.area : '') +
-     ' · Qty ' + cartItemQtyLabel(it) + ' · ' + itemAmountLabel(it) + (specs.length ? '\n   ' + specs.join(' · ') : ''));
+   lines.push('', inquiryLineText(it, index));
  });
  var total = domesticOrderEstimate(cart);
  if (total) {
-   lines.push('Subtotal: ' + windowEstimateMoney(total.subtotalPaise / 100));
+   lines.push('', 'Subtotal: ' + windowEstimateMoney(total.subtotalPaise / 100));
    lines.push('GST (18%): ' + windowEstimateMoney(total.gstPaise / 100));
    lines.push((total.hasUnpriced ? 'Priced items incl. GST (before freight): ' : 'Estimated total incl. GST (before freight): ') + windowEstimateMoney(total.totalPaise / 100));
+ } else if (hasTelescopicEstimate(cart)) {
+   lines.push('', 'Telescopic prices are estimates before GST. Delivery and fitting follow the service scope stated above.');
  }
  return lines.join('\n');
  }
@@ -3547,13 +3597,14 @@
  number: 'WMX/' + indiaDate + '/' + randomId,
  date: now,
  lines: items.map(function (it) {
- var details = customerQuoteDetails(it);
+ var details = estimatePublicDetails(it);
+ var opening = estimateOpeningMm(it);
  if (it.telescopicEstimate) details = details.filter(function (d) { return !/^(opening|quantity)$/i.test(d.label); });
  return {
  name: displayProductName(it), category: it.category, area: it.area,
  qty: cartItemQtyLabel(it), details: details,
- openingWidthMm: it.foldingEstimate ? it.foldingEstimate.widthMm : it.telescopicEstimate ? it.telescopicEstimate.widthMm : it.gateEstimate ? it.gateEstimate.widthMm : it.weosWindow && it.weosWindow.selection && it.weosWindow.selection.width,
- openingHeightMm: it.foldingEstimate ? it.foldingEstimate.heightMm : it.telescopicEstimate ? it.telescopicEstimate.heightMm : it.gateEstimate ? it.gateEstimate.heightMm : it.weosWindow && it.weosWindow.selection && it.weosWindow.selection.height,
+ openingWidthMm: opening && opening.width,
+ openingHeightMm: opening && opening.height,
  amount: itemExactAmount(it),
  estimateAmount: isExplicitPricePending(it) ? 0 : (it.gateEstimate || it.telescopicEstimate) ? itemExactAmount(it) : itemIndicativeAmount(it),
  serviceScope: it.weosWindow && it.weosWindow.serviceScope,
@@ -4083,13 +4134,7 @@
  ''
  ];
  cart.forEach(function (it, i) {
- lines.push((i + 1) + '. ' + displayProductName(it));
- if (it.area) lines.push(' Size: ' + it.area);
- customerQuoteDetails(it).forEach(function (d) {
- lines.push(' ' + (d.label ? d.label + ': ' : '') + d.value);
- });
- lines.push(' Amount: ' + itemAmountLabel(it));
- lines.push('');
+ lines.push(inquiryLineText(it, i), '');
  });
  var total = cartGrandTotal(cart);
  var pendingPrice = cart.some(isExplicitPricePending);
@@ -4098,6 +4143,45 @@
  lines.push('GST 18% extra · Transport per policy');
  lines.push('woodenmax.in');
  return lines.join('\n');
+ }
+
+ // wa.me prefills text only. For large quotes, preserve every item in a
+ // copyable draft instead of silently dropping details at a URL length limit.
+ function openEstimateWhatsApp (text, phone) {
+ var base = 'https://wa.me/' + phone;
+ var href = base + '?text=' + encodeURIComponent(text);
+ if (href.length <= 6500) {
+ window.open(href, '_blank', 'noopener');
+ return true;
+ }
+ var id = 'wmLongWhatsAppDraft';
+ var previous = document.getElementById(id);
+ if (previous) previous.remove();
+ var dialog = document.createElement('dialog');
+ dialog.id = id;
+ dialog.setAttribute('aria-label', 'WhatsApp estimate draft');
+ dialog.style.cssText = 'width:min(92vw,520px);padding:16px;border:1px solid #cbd5e1;border-radius:12px;color:#0f172a;background:#fff;z-index:10010;';
+ dialog.innerHTML = '<p><strong>Copy your full estimate</strong></p><p>This enquiry is too long to prefill. Copy it, then open WhatsApp and paste it. Use Download PDF in My Estimate to share the drawing.</p>' +
+ '<textarea rows="8" readonly aria-label="Full WhatsApp enquiry" style="width:100%;box-sizing:border-box;"></textarea>' +
+ '<p style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><button type="button" data-copy-quote>Copy details</button>' +
+ '<a target="_blank" rel="noopener" data-open-wa>Open WhatsApp</a><button type="button" data-close-quote>Close</button></p><p role="status"></p>';
+ var field = dialog.querySelector('textarea');
+ field.value = text;
+ dialog.querySelector('[data-open-wa]').href = base;
+ dialog.querySelector('[data-copy-quote]').addEventListener('click', function () {
+ field.focus();
+ field.select();
+ var hint = dialog.querySelector('[role="status"]');
+ if (navigator.clipboard && navigator.clipboard.writeText) {
+ navigator.clipboard.writeText(text).then(function () { hint.textContent = 'Copied.'; }, function () { hint.textContent = 'Text selected. Use Copy on your device.'; });
+ } else hint.textContent = 'Text selected. Use Copy on your device.';
+ });
+ dialog.querySelector('[data-close-quote]').addEventListener('click', function () { dialog.remove(); });
+ dialog.addEventListener('close', function () { dialog.remove(); }, {once:true});
+ document.body.appendChild(dialog);
+ if (typeof dialog.showModal === 'function') dialog.showModal();
+ else dialog.setAttribute('open', '');
+ return false;
  }
 
  function shareCartWhatsApp () {
@@ -4111,8 +4195,7 @@
  window.trackEstimateShare('whatsapp', cart.length);
  }
  } catch (eWa) { /* optional */ }
- window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
- if (lead && lead.mobile) {
+ if (openEstimateWhatsApp(text, phone) && lead && lead.mobile) {
  showToast('success', 'Opening WhatsApp with your full quote breakdown. Our team: <strong>+91 78953 28080</strong>');
  }
  }
@@ -4428,8 +4511,7 @@
  openForm('book-order', fullPaymentMode(readCart()));
  } else if (action === 'request-order') {
  var orderCart = readCart();
- if (orderCart.length) window.open('https://wa.me/917895328080?text=' +
-   encodeURIComponent(buildOrderReviewText(orderCart)), '_blank', 'noopener');
+ if (orderCart.length) openEstimateWhatsApp(buildOrderReviewText(orderCart), '917895328080');
  } else if (action === 'share-whatsapp') {
  shareCartWhatsApp();
  } else if (action === 'share-email') {
