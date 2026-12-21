@@ -208,6 +208,7 @@
     var context = ironContext();
     if (!context || !root) return;
     var engaged = false, lastKey;
+    var savedEstimateIds = new Set();
     var win = root.ownerDocument;
     function onIntent(event) {
       var target = event.target;
@@ -238,6 +239,15 @@
             return;
           }
           window.trackEstimateItemSaved(1, {totalItems: totalItems, amount: stored.exactAmount, context: context});
+          // The Iron Gates conversion is a successful priced save, not a view,
+          // a price preview, a pending estimate, an edit or an enquiry.
+          if (typeof stored.itemId !== 'string' || !stored.itemId || savedEstimateIds.has(stored.itemId)) return;
+          savedEstimateIds.add(stored.itemId);
+          sendEvent('iron_gate_estimate_saved', {
+            calculator_source: context.calculator_source,
+            calculator_surface: context.calculator_surface,
+            product_id: context.product_id
+          });
         } catch (_) { /* Analytics must never interrupt quote storage. */ }
       }
     };
