@@ -10,8 +10,14 @@ import { STANDARD_MIRRORS } from '../worker/mirror-direct.js';
 const origin = 'https://checkout.test';
 const secret = 'unit-fixture-payment-secret';
 const hook = 'unit-fixture-webhook-secret';
-const pincode = '500001'; // local fixture only, not proposed production coverage
-const lead = { name: 'Mirror test', mobile: '9876543210', email: 'buyer@example.test', address: 'Test delivery address', city: 'Hyderabad', state: 'Telangana' };
+const pickup = {
+  id: 'test-vrl-point', carrier: 'VRL', name: 'Fixture VRL collection point', city: 'Fixture city',
+  state: 'Fixture state', pincode: '500001', address: 'Fixture carrier address',
+  instructions: 'Bring the mock collection reference',
+}; // local fixture only, not a proposed production location
+const pickup_id = pickup.id;
+const railPickup = { ...pickup, id: 'test-rail-point', carrier: 'RAIL', name: 'Fixture rail parcel office' };
+const lead = { name: 'Mirror test', mobile: '9876543210', email: 'buyer@example.test', address: 'Test billing address', city: 'Hyderabad', state: 'Telangana' };
 
 function database (sqlite) {
   return {
@@ -52,7 +58,7 @@ test('standard mirror catalog, full GST checkout and exactly one paid order', as
   };
   const env = {
     DB: database(sqlite), WORKER_ORIGIN: origin, MIRROR_DIRECT_ENABLED: 'true',
-    MIRROR_DIRECT_SERVICEABLE_PINS: pincode,
+    MIRROR_DIRECT_PICKUP_LOCATIONS: JSON.stringify([pickup, railPickup]),
     RAZORPAY_KEY_ID: 'rzp_live_Mock', RAZORPAY_KEY_SECRET: secret, RAZORPAY_WEBHOOK_SECRET: hook,
     RESEND_API_KEY: 're_fixture', ADMIN_EMAIL: 'admin@example.test', ORDER_FROM_EMAIL: 'receipt@example.test',
     BROWSER: { async quickAction(_method, { html }) { pdfHtml.push(html); return new Response('%PDF-1.7\n' + 'fixture '.repeat(950)); } },
@@ -67,28 +73,32 @@ test('standard mirror catalog, full GST checkout and exactly one paid order', as
   };
   const post = (path, body, v) => request('/api/mirror-direct/' + path, body, v);
   assert.equal((await (await request('/health')).json()).mirror_direct_ready, true);
-  for (const vars of [{ MIRROR_DIRECT_ENABLED: '' }, { MIRROR_DIRECT_SERVICEABLE_PINS: '' }, { RAZORPAY_KEY_ID: 'rzp_test_Mock' }, { RESEND_API_KEY: '' }]) {
-    const blocked = await post('quote', { sku: 'WM-MIR-RECT-18X24-V120', pincode }, { ...env, ...vars });
+  const available = await (await request('/api/mirror-direct/locations')).json();
+  assert.deepEqual(available, { success: true, ready: true, locations: [pickup, railPickup] });
+  assert.deepEqual(await (await request('/api/mirror-direct/locations', undefined, { ...env, MIRROR_DIRECT_PICKUP_LOCATIONS: '' })).json(), { success: true, ready: false, locations: [] });
+  for (const vars of [{ MIRROR_DIRECT_ENABLED: '' }, { MIRROR_DIRECT_PICKUP_LOCATIONS: '' }, { MIRROR_DIRECT_PICKUP_LOCATIONS: JSON.stringify([{ ...pickup, address: '' }]) }, { RAZORPAY_KEY_ID: 'rzp_test_Mock' }, { RESEND_API_KEY: '' }]) {
+    const blocked = await post('quote', { sku: 'WM-MIR-RECT-18X24-V120', pickup_id }, { ...env, ...vars });
     assert.equal(blocked.status, 503);
     assert.equal((await blocked.json()).code, 'MIRROR_DIRECT_UNAVAILABLE');
   }
   const expected = [376184, 601800, 1003000, 420434, 672600, 1121000, 230100, 383500, 460200, 354000, 553184, 796500];
   assert.equal(Object.keys(STANDARD_MIRRORS).length, 12);
   for (const [i, sku] of Object.keys(STANDARD_MIRRORS).entries()) {
-    const q = await (await post('quote', { sku, pincode })).json();
+    const q = await (await post('quote', { sku, pickup_id })).json();
     assert.equal(q.shipping_paise, 0);
+    assert.deepEqual(q.pickup, pickup);
     assert.equal(q.subtotal_paise + q.gst_paise, expected[i]);
     assert.equal(q.total_paise, expected[i]);
   }
   const sku = 'WM-MIR-BACK-18X30-V120';
-  assert.equal((await post('quote', { sku, pincode: '110001' })).status, 422);
-  assert.equal((await post('quote', { sku: 'unknown', pincode })).status, 422);
-  assert.equal((await post('create-order', { sku, pincode, lead: { ...lead, email: '' } })).status, 400);
+  assert.equal((await post('quote', { sku, pickup_id: 'unsupported', pincode: pickup.pincode })).status, 422);
+  assert.equal((await post('quote', { sku: 'unknown', pickup_id })).status, 422);
+  assert.equal((await post('create-order', { sku, pickup_id, lead: { ...lead, email: '' } })).status, 400);
   assert.equal(gatewayOrders.length, 0);
   assert.equal(resolveAmountPaise({ items: [{ exactAmount: 1234 }] }, 'order_booking'), 100000);
   assert.equal(resolveAmountPaise({ items: [{ exactAmount: 1234 }] }, 'order_full_pay'), 123400);
 
-  const response = await post('create-order', { sku, pincode, lead, amount: 1, shipping_paise: 123, qty: 99, currency: 'USD' });
+  const response = await post('create-order', { sku, pickup_id, lead, amount: 1, shipping_paise: 123, qty: 99, currency: 'USD' });
   assert.equal(response.status, 200, await response.clone().text());
   const order = await response.json();
   assert.equal(order.amount, 376184);
@@ -114,7 +124,8 @@ test('standard mirror catalog, full GST checkout and exactly one paid order', as
   assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM orders WHERE payment_id IS NOT NULL').get().n, 0);
 
   payments.set(paymentId, captured);
-  const paid = await (await post('verify-payment', callback)).json();
+  const paid = await (await post('verify-payment', callback, { ...env, MIRROR_DIRECT_PICKUP_LOCATIONS: JSON.stringify([{ ...pickup, name: 'Changed after order' }]) })).json();
+  assert.deepEqual(paid.pickup, pickup);
   assert.equal(paid.verified, true);
   assert.equal(paid.total_paise, 376184);
   assert.equal(paid.balance_paise, 0);
@@ -126,13 +137,24 @@ test('standard mirror catalog, full GST checkout and exactly one paid order', as
   const privatePage = await request(paid.order_url.slice(origin.length));
   assert.equal(privatePage.status, 200);
   assert.equal(privatePage.headers.get('Referrer-Policy'), 'no-referrer');
-  assert.match(await privatePage.text(), /₹3,761\.84/);
+  const receipt = await privatePage.text();
+  assert.match(receipt, /₹3,761\.84/);
+  assert.match(receipt, /Fixture VRL collection point/);
+  assert.match(receipt, /home delivery and installation are not included/);
+  assert.doesNotMatch(receipt, /Test billing address/);
   assert.equal((await request(paid.pdf_url.slice(origin.length))).status, 200);
   assert.match(pdfHtml[0], /₹3,761\.84/);
   assert.match(pdfHtml[0], /No balance is due/);
+  assert.match(pdfHtml[0], /Fixture carrier address/);
+  assert.match(pdfHtml[0], /Customer Pickup Point/);
   assert.doesNotMatch(pdfHtml[0], /api.qrserver.com|15 Lakh|final measurement|50% advance/);
   assert.equal(emails.length, 2);
-  assert.match(emails.find((m) => m.to.includes('buyer@example.test')).text, /₹3,761\.84/);
+  const email = emails.find((m) => m.to.includes('buyer@example.test')).text;
+  assert.match(email, /₹3,761\.84/);
+  assert.match(email, /Fixture VRL collection point/);
+  assert.match(email, /Customer pickup only/);
+  assert.match(email, /LR number/);
+  assert.match(receipt, /Not yet ready for collection/);
 
   const event = JSON.stringify({ event: 'payment.captured', payload: { payment: { entity: captured } } });
   const webhookHeaders = { 'X-Razorpay-Signature': await hmacSha256Hex(hook, event) };
@@ -148,11 +170,13 @@ test('standard mirror catalog, full GST checkout and exactly one paid order', as
   assert.equal(row.balance_due_inr, 0);
 
   // A customer closing the page before the callback still gets a completed order.
-  const second = await (await post('create-order', { sku, pincode, lead })).json();
+  const second = await (await post('create-order', { sku, pickup_id: railPickup.id, lead })).json();
   const secondCapture = { ...captured, id: 'pay_Mock2', order_id: second.order_id };
   const event2 = JSON.stringify({ event: 'payment.captured', payload: { payment: { entity: secondCapture } } });
   const result = await (await request('/api/razorpay-webhook', event2, { ...env, MIRROR_DIRECT_ENABLED: '' },
     { 'X-Razorpay-Signature': await hmacSha256Hex(hook, event2) })).json();
   assert.equal(result.success, true);
+  assert.match(pdfHtml[1], /Indian Railways/);
+  assert.match(pdfHtml[1], /PRR number/);
   assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM orders WHERE payment_id IS NOT NULL').get().n, 2);
 });

@@ -11,7 +11,7 @@
  * customer Gmail never arrives.
  */
 import { bytesToBase64, fmtInr, workerErr } from './http.js';
-import { MIRROR_DIRECT, displayMoney } from './mirror-direct.js';
+import { MIRROR_DIRECT, displayMoney, pickupTrackingLabel } from './mirror-direct.js';
 import { orderConfirmUrl } from './quote-html.js';
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
@@ -149,7 +149,7 @@ function adminBody (order, pdfReady) {
     'TOTALS',
     '  Subtotal   : ' + money(t.subtotal_inr),
     '  GST 18%    : ' + money(t.gst_inr),
-    ...(direct ? ['  Standard delivery: ' + money(0) + ' (included)', '  Supply only; installation is not included.'] : []),
+    ...(direct ? ['  Transport to pickup point: ' + money(0) + ' (included)', '  Customer pickup only; no home delivery or installation.'] : []),
     '  Grand total: ' + money(t.total_inr),
     '  Paid now   : ' + money(order.paidInr),
     '  Balance    : ' + money(order.balanceInr),
@@ -178,14 +178,14 @@ function customerBody (order, pdfReady, env) {
     '',
     'Subtotal        : ' + money(t.subtotal_inr),
     'GST @ 18%       : ' + money(t.gst_inr),
-    ...(direct ? ['Standard delivery: ' + money(0) + ' (included)'] : []),
+    ...(direct ? ['Transport to pickup point: ' + money(0) + ' (included)'] : []),
     'Grand total     : ' + money(t.total_inr),
     'Paid            : ' + money(order.paidInr),
     'Balance due     : ' + money(order.balanceInr),
     '',
     isBooking
       ? 'Your site assessment slot is held. Our technical team will contact you within one working day to confirm the visit. This advance is adjusted against your final order value.'
-      : direct ? 'This order is paid in full. We will send dispatch updates to these contact details. Supply only; installation is not included.'
+      : direct ? 'Your order is confirmed and paid in full, not yet ready for collection. We will share the ' + pickupTrackingLabel(order.items[0].mirrorPickup.carrier) + ' after dispatch. Customer pickup only; no home delivery or installation.'
         : 'Our production team will contact you within one working day to confirm final measurements.',
     ...(direct ? ['Private order confirmation: ' + orderConfirmUrl(order.orderNo, env, order.orderAccess)] : []),
     '',

@@ -7,7 +7,7 @@
  * only, because the renderer loads it in a blank browser context.
  */
 import { escapeHtml, fmtInr } from './http.js';
-import { MIRROR_DIRECT, directOrderAccessSuffix, displayMoney } from './mirror-direct.js';
+import { MIRROR_DIRECT, directOrderAccessSuffix, displayMoney, pickupCarrierName, pickupTrackingLabel } from './mirror-direct.js';
 
 const SITE = 'https://woodenmax.in';
 const COMPANY = {
@@ -370,6 +370,7 @@ export function buildOrderDocumentHtml (order, env) {
   const totals = order.totals || { subtotal_inr: 0, gst_inr: 0, total_inr: 0 };
   const customer = order.customer || {};
   const direct = order.purpose === MIRROR_DIRECT;
+  const pickup = direct ? items[0]?.mirrorPickup : null;
   const paid = order.paidInr || 0;
   const balance = order.balanceInr || 0;
   const money = direct ? (n) => displayMoney(n, true) : fmtInr;
@@ -413,8 +414,8 @@ export function buildOrderDocumentHtml (order, env) {
       <div class="r"><span class="k">Profile:</span> <span class="v">${escapeHtml(customer.role || '—')}</span></div>
     </div>
     <div class="party">
-      <h2>${direct ? 'Delivery Address' : 'Project / Site Address'}</h2>
-      ${locationRowsHtml(customer)}
+      <h2>${direct ? 'Customer Pickup Point' : 'Project / Site Address'}</h2>
+      ${pickup ? '<div class="r"><strong>' + escapeHtml(pickupCarrierName(pickup.carrier) + ' · ' + pickup.name) + '</strong></div><div class="r">' + escapeHtml([pickup.address, pickup.city, pickup.state, pickup.pincode].join(', ')) + '</div><div class="r">' + escapeHtml(pickup.instructions) + '</div>' : locationRowsHtml(customer)}
       <div class="r"><span class="k">Items:</span> <span class="v">${items.length} configuration${items.length === 1 ? '' : 's'}</span></div>
       <div class="r"><span class="k">Status:</span> <span class="v">${isBooking ? 'site assessment slot booked' : 'Order confirmed'}</span></div>
       ${direct ? '' : '<div class="r"><span class="k">Lead time:</span> <span class="v">3&ndash;4 weeks from final measurement</span></div>'}
@@ -441,7 +442,7 @@ export function buildOrderDocumentHtml (order, env) {
     <table class="tot">
       <tr><td>Subtotal (basic value)</td><td class="value">${money(totals.subtotal_inr)}</td></tr>
       <tr><td>GST @ 18% ${direct ? '(included below)' : '<span style="color:#B45309">(always extra)</span>'}</td><td class="value">${money(totals.gst_inr)}</td></tr>
-      <tr><td>Transportation</td><td class="value">${direct ? money(0) + ' (standard delivery)' : (freeTransport ? '<span style="color:#047857">at no charge *</span>' : 'At actuals')}</td></tr>
+      <tr><td>Transportation</td><td class="value">${direct ? money(0) + ' (standard transport to pickup point)' : (freeTransport ? '<span style="color:#047857">at no charge *</span>' : 'At actuals')}</td></tr>
       <tr class="grand"><td>Grand Total (incl. GST)</td><td class="value">${money(totals.total_inr)}</td></tr>
       <tr class="paid"><td>${isBooking ? 'Booking advance paid' : 'Amount paid'}</td><td class="value">- ${money(paid)}</td></tr>
       <tr class="bal"><td><strong>Balance due</strong></td><td class="value">${money(balance)}</td></tr>
@@ -452,7 +453,7 @@ export function buildOrderDocumentHtml (order, env) {
 
   <div class="notice">
     <p><strong>Payment status:</strong> ${money(paid)} received on ${escapeHtml(fmtDate(order.createdAt))} via Razorpay${order.paymentId ? ' (ref ' + escapeHtml(order.paymentId) + ')' : ''}. ${direct ? 'Paid in full. No balance is due.' : 'Balance of ' + money(balance) + ' is payable as per the schedule in the terms below.'}</p>
-    ${direct ? '<p><strong>GST:</strong> Included in the total. <strong>Standard delivery:</strong> Free to the accepted delivery PIN. Installation is not included.</p>' : `<p><strong>GST:</strong> 18% is always extra on the basic value. <strong>Transportation:</strong> ${freeTransport
+    ${direct ? '<p><strong>GST:</strong> Included in the total. <strong>Standard transport:</strong> Free to the selected collection point. Customer must collect there. Home delivery and installation are not included.</p>' : `<p><strong>GST:</strong> 18% is always extra on the basic value. <strong>Transportation:</strong> ${freeTransport
       ? 'at no charge for this order (value above &#8377;15 Lakh), provided the site is within 1,000 km by road from the Hyderabad branch.'
       : 'charged at actuals from the Hyderabad branch; at no charge above &#8377;15 Lakh within 1,000 km by road.'}</p>`}
     ${isBooking ? '<p><strong>site assessment booking:</strong> this &#8377;1,000 advance holds your slot and is adjusted against the final order value. Refundable before production starts.</p>' : ''}
@@ -461,7 +462,7 @@ export function buildOrderDocumentHtml (order, env) {
   <div class="grid2">
     <div class="card">
       <h3>Terms &amp; Conditions</h3>
-      ${direct ? '<ol><li>Supply only for the selected standard mirror and size. No measuring visit or installation is included.</li><li>GST is included in the full amount already paid.</li><li>Standard delivery to the accepted Indian PIN code is included.</li><li>The dispatch team will send delivery updates using the contact details above.</li></ol>' : `<ol>
+      ${direct ? '<ol><li>Supply only for the selected standard mirror and size. Customer collection is required. No home delivery, measuring visit or installation is included.</li><li>GST is included in the full amount already paid.</li><li>Standard transport to the recorded pickup point is included.</li><li>This confirmation does not mean the order is ready for collection. Look for the ' + escapeHtml(pickupTrackingLabel(pickup.carrier)) + ' and collection updates after dispatch.</li></ol>' : `<ol>
         <li>Supply is for the <strong>exact sizes</strong> recorded above. If actual site openings differ, WoodenMax is not responsible for resizing, rework or extra cost; revised sizes are re-quoted.</li>
         <li>Final measurements are confirmed on site by our technical team before production begins.</li>
         <li><strong>GST @ 18% is always extra</strong> on the basic value; all prices above are pre-tax unless marked otherwise.</li>

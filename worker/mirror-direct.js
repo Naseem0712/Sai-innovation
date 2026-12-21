@@ -97,24 +97,45 @@ export const STANDARD_MIRRORS = Object.freeze(Object.fromEntries(SKU_ROWS.map(
   ],
 )));
 
-function carrierPins (env) {
-  const raw = typeof env.MIRROR_DIRECT_SERVICEABLE_PINS === 'string'
-    ? env.MIRROR_DIRECT_SERVICEABLE_PINS.trim() : '';
-  if (!raw) return new Set();
-  let list;
-  if (raw.startsWith('[')) {
-    try { list = JSON.parse(raw); } catch { return new Set(); }
-  } else {
-    list = raw.split(/[\s,]+/);
+export function configuredPickupLocations (env) {
+  let raw;
+  try { raw = JSON.parse(String(env.MIRROR_DIRECT_PICKUP_LOCATIONS || '').trim()); } catch { return []; }
+  if (!Array.isArray(raw) || !raw.length || raw.length > 1000) return [];
+  const ids = new Set();
+  const locations = [];
+  const text = (value, limit) => {
+    const v = typeof value === 'string' ? value.trim() : '';
+    return v && v.length <= limit && !/[\u0000-\u001f\u007f]/.test(v) ? v : '';
+  };
+  for (const row of raw) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) return [];
+    const pickup = {
+      id: text(row.id, 64), carrier: text(row.carrier, 4), name: text(row.name, 120),
+      city: text(row.city, 100), state: text(row.state, 100), pincode: text(row.pincode, 6),
+      address: text(row.address, 400), instructions: text(row.instructions, 700),
+    };
+    if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(pickup.id) || ids.has(pickup.id)
+        || !['VRL', 'RAIL'].includes(pickup.carrier)
+        || !/^[1-9][0-9]{5}$/.test(pickup.pincode)
+        || !pickup.name || !pickup.city || !pickup.state || !pickup.address || !pickup.instructions) return [];
+    ids.add(pickup.id);
+    locations.push(pickup);
   }
-  if (!Array.isArray(list) || list.some((pin) => !/^[1-9][0-9]{5}$/.test(String(pin)))) return new Set();
-  return new Set(list.map(String));
+  return locations;
+}
+
+export function pickupCarrierName (carrier) {
+  return carrier === 'VRL' ? 'VRL' : 'Indian Railways';
+}
+
+export function pickupTrackingLabel (carrier) {
+  return carrier === 'VRL' ? 'LR number' : 'PRR number';
 }
 
 export function mirrorDirectReady (env) {
-  // Postal-directory membership alone is not carrier serviceability.
+  // Only confirmed collection points are offered. A postal directory is not coverage.
   return String(env.MIRROR_DIRECT_ENABLED || '').trim().toLowerCase() === 'true'
-    && carrierPins(env).size > 0
+    && configuredPickupLocations(env).length > 0
     && /^rzp_live_[A-Za-z0-9]+$/.test(String(env.RAZORPAY_KEY_ID || '').trim())
     && /^re_/.test(String(env.RESEND_API_KEY || '').trim())
     && Boolean(env.DB && env.RAZORPAY_KEY_SECRET && env.RAZORPAY_WEBHOOK_SECRET);
@@ -126,14 +147,14 @@ export function quoteMirrorDirect (env, payload = {}) {
   }
   const sku = String(payload.sku || '').trim();
   if (!Object.hasOwn(STANDARD_MIRRORS, sku)) throw workerErr('Choose a listed standard mirror.', 'MIRROR_SKU_UNKNOWN');
-  const pincode = String(payload.pincode || '').trim();
-  if (!/^[1-9][0-9]{5}$/.test(pincode)) throw workerErr('Enter a six-digit Indian delivery PIN code.', 'PINCODE_INVALID');
-  if (!carrierPins(env).has(pincode)) throw workerErr('Standard delivery is not available for that PIN code.', 'PINCODE_UNSERVICEABLE');
+  const pickupId = typeof payload.pickup_id === 'string' ? payload.pickup_id.trim() : '';
+  const pickup = configuredPickupLocations(env).find((location) => location.id === pickupId);
+  if (!pickup) throw workerErr('Choose a verified customer pickup point.', 'PICKUP_NOT_AVAILABLE');
   const item = STANDARD_MIRRORS[sku];
   const gst_paise = Math.floor((item.subtotal_paise * 18 + 50) / 100);
   return {
     sku,
-    pincode,
+    pickup,
     currency: 'INR',
     subtotal_paise: item.subtotal_paise,
     gst_paise,
@@ -142,7 +163,7 @@ export function quoteMirrorDirect (env, payload = {}) {
   };
 }
 
-export function directCustomer (lead, pincode) {
+export function directCustomer (lead) {
   const c = lead && typeof lead === 'object' ? lead : {};
   const clean = (value, max) => {
     const s = typeof value === 'string' ? value.trim() : '';
@@ -158,13 +179,13 @@ export function directCustomer (lead, pincode) {
     address: clean(c.address, 400),
     city: clean(c.city, 100),
     state: clean(c.state, 100),
-    pincode,
+    pincode: clean(c.pincode, 6),
     country: 'India',
   };
-  if (!customer.name || !customer.address || !customer.city || !customer.state
-      || !/^[6-9][0-9]{9}$/.test(customer.mobile)
-      || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)) {
-    throw workerErr('Enter your name, mobile, email, address, city and state.', 'VALIDATION');
+  if (!customer.name || !/^[6-9][0-9]{9}$/.test(customer.mobile)
+      || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)
+      || (customer.pincode && !/^[1-9][0-9]{5}$/.test(customer.pincode))) {
+    throw workerErr('Enter your name, mobile and email, and a valid billing PIN if provided.', 'VALIDATION');
   }
   return customer;
 }
@@ -177,6 +198,7 @@ export function directLineItem (selection) {
     category: 'Mirror Profiles',
     qty: 1,
     exactAmount: selection.subtotal_paise / 100,
+    mirrorPickup: { ...selection.pickup },
     mirrorDirectPaise: {
       subtotal: selection.subtotal_paise,
       gst: selection.gst_paise,
@@ -189,7 +211,11 @@ export function directLineItem (selection) {
       { label: 'Finish', value: 'Matt Black Aluminium' },
       { label: 'Glass', value: 'Saint-Gobain mirror glass' },
       { label: 'Lighting', value: 'V120 LED, 3A touch sensor and 5A driver' },
-      { label: 'Supply', value: 'Supply only; installation not included' },
+      { label: 'Supply', value: 'Supply only; no home delivery or installation' },
+      { label: 'Pickup carrier', value: pickupCarrierName(selection.pickup.carrier) },
+      { label: 'Pickup point', value: selection.pickup.name },
+      { label: 'Pickup address', value: [selection.pickup.address, selection.pickup.city, selection.pickup.state, selection.pickup.pincode].join(', ') },
+      { label: 'Collection instructions', value: selection.pickup.instructions },
     ],
   };
 }
@@ -197,7 +223,9 @@ export function directLineItem (selection) {
 /** Persisted immutable quote item. Do not reprice existing orders on catalog updates. */
 export function mirrorDirectTotals (items) {
   const exact = items && items.length === 1 && items[0].mirrorDirectPaise;
-  if (!exact || ![exact.subtotal, exact.gst, exact.total].every(Number.isSafeInteger) || exact.subtotal < 100
+  const pickup = exact && items[0].mirrorPickup;
+  if (!pickup || !['VRL', 'RAIL'].includes(pickup.carrier) || !pickup.id || !pickup.name || !pickup.address || !pickup.instructions
+      || !exact || ![exact.subtotal, exact.gst, exact.total].every(Number.isSafeInteger) || exact.subtotal < 100
       || exact.shipping !== 0 || exact.gst !== Math.floor((exact.subtotal * 18 + 50) / 100)
       || exact.total !== exact.subtotal + exact.gst) {
     throw workerErr('The stored mirror order amount could not be verified.', 'CONFIG');

@@ -4,7 +4,7 @@ import { createRazorpayOrder, fetchRazorpayPayment, getRazorpayCredentials, razo
 import { getOrderByRazorpayOrderId, getQuote, recordPendingOrder, saveQuote, fulfilOrder } from './orders.js';
 import { workerPublicOrigin } from './quote-html.js';
 import {
-  MIRROR_DIRECT, STANDARD_MIRRORS, directCustomer, directLineItem, directOrderAccessSuffix,
+  MIRROR_DIRECT, STANDARD_MIRRORS, configuredPickupLocations, directCustomer, directLineItem, directOrderAccessSuffix, mirrorDirectReady,
   isMirrorDirectQuoteId, matchesCapturedMirrorPayment, mirrorDirectTotals, quoteMirrorDirect,
 } from './mirror-direct.js';
 
@@ -24,11 +24,16 @@ async function readObject (request) {
 function failure (request, error) {
   const code = errCode(error);
   const status = ({ MIRROR_DIRECT_UNAVAILABLE: 503, MIRROR_SKU_UNKNOWN: 422,
-    PINCODE_INVALID: 422, PINCODE_UNSERVICEABLE: 422, VALIDATION: 400, SIGNATURE: 400,
+    PICKUP_NOT_AVAILABLE: 422, VALIDATION: 400, SIGNATURE: 400,
     PAYMENT_MISMATCH: 409, RAZORPAY: 502, CONFIG: 503, AUTH: 503 })[code] || 500;
   const message = status >= 500 && code !== 'MIRROR_DIRECT_UNAVAILABLE'
     ? 'Online mirror checkout could not complete this step. Please try again.' : error.message;
   return jsonResponse({ success: false, error: message, code: code || 'CHECKOUT_FAILED' }, status, request);
+}
+
+export function handleMirrorDirectLocations (request, env) {
+  const ready = mirrorDirectReady(env);
+  return jsonResponse({ success: true, ready, locations: ready ? configuredPickupLocations(env) : [] }, 200, request);
 }
 
 export async function handleMirrorDirect (request, env, ctx, action) {
@@ -39,7 +44,7 @@ export async function handleMirrorDirect (request, env, ctx, action) {
     if (action === 'quote') return jsonResponse({ success: true, ...selection }, 200, request);
     if (action !== 'create-order') return jsonResponse({ success: false, error: 'Not found.' }, 404, request);
 
-    const customer = directCustomer(body.lead, selection.pincode);
+    const customer = directCustomer(body.lead);
     const creds = getRazorpayCredentials(env);
     const saved = await saveQuote(env, {
       mirrorDirect: true,
@@ -51,7 +56,7 @@ export async function handleMirrorDirect (request, env, ctx, action) {
       amount: selection.total_paise,
       currency: 'INR',
       receipt: saved.quoteNo,
-      notes: { quote_id: saved.quoteId, purpose: MIRROR_DIRECT, sku: selection.sku },
+      notes: { quote_id: saved.quoteId, purpose: MIRROR_DIRECT, sku: selection.sku, pickup_id: selection.pickup.id },
     });
     if (!/^order_[A-Za-z0-9]+$/.test(order.order_id || '') || order.amount !== selection.total_paise || order.currency !== 'INR') {
       throw workerErr('Gateway order does not match the saved full price.', 'RAZORPAY');
@@ -91,7 +96,7 @@ async function verifyBrowserPayment (request, env, ctx, body) {
   const orderNo = encodeURIComponent(result.orderNo);
   return jsonResponse({
     success: true, verified: true, order_no: result.orderNo, pdf_status: result.pdfStatus || 'pending',
-    total_paise: result.totalPaise, balance_paise: 0, currency: 'INR',
+    total_paise: result.totalPaise, balance_paise: 0, currency: 'INR', pickup: result.pickup,
     order_url: origin + '/order/' + orderNo + suffix,
     pdf_url: result.pdfStatus === 'ready' ? origin + '/api/order/' + orderNo + '/pdf' + suffix : null,
   }, 200, request);
@@ -114,5 +119,5 @@ export async function finishCapturedMirrorPayment (env, ctx, order, payment, pay
     quoteId: order.quote_id, quoteVersion: order.quote_version,
     purpose: MIRROR_DIRECT, capturedAmountPaise: totals.total_paise,
   });
-  return { ...result, totalPaise: totals.total_paise };
+  return { ...result, totalPaise: totals.total_paise, pickup: quote.items[0].mirrorPickup };
 }

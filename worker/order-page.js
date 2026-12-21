@@ -4,7 +4,7 @@
  */
 import { escapeHtml, fmtInr } from './http.js';
 import { workerPublicOrigin } from './quote-html.js';
-import { MIRROR_DIRECT, directOrderAccessSuffix, displayMoney } from './mirror-direct.js';
+import { MIRROR_DIRECT, directOrderAccessSuffix, displayMoney, pickupCarrierName, pickupTrackingLabel } from './mirror-direct.js';
 
 function fmtDate (ts) {
   const d = new Date(ts || Date.now());
@@ -58,6 +58,7 @@ export function buildOrderConfirmPageHtml (row, env) {
   const total = row.order_total_inr || 0;
   const balance = row.balance_due_inr || 0;
   const money = direct ? (n) => displayMoney(n, true) : fmtInr;
+  const pickup = direct ? items[0]?.mirrorPickup : null;
   const loc = locationLines(customer);
 
   const locHtml = loc.length
@@ -105,21 +106,21 @@ export function buildOrderConfirmPageHtml (row, env) {
   <div class="brand">WoodenMax</div>
   <h1>Order confirmation</h1>
   <div class="orderno">${escapeHtml(row.order_no)}</div>
-  <div class="badge">${row.payment_id ? 'Payment received' : escapeHtml(String(row.status || 'pending'))}</div>
+  <div class="badge">${row.payment_id ? (direct ? 'Order confirmed · paid in full' : 'Payment received') : escapeHtml(String(row.status || 'pending'))}</div>
 
   <h2>Customer</h2>
   <div class="row"><span class="k">Name</span><span class="v">${escapeHtml(customer.name || '—')}</span></div>
   <div class="row"><span class="k">Mobile</span><span class="v">${escapeHtml(customer.mobile || '—')}</span></div>
   ${customer.email ? '<div class="row"><span class="k">Email</span><span class="v">' + escapeHtml(customer.email) + '</span></div>' : ''}
 
-  <h2>${direct ? 'Delivery address' : 'Site address'}</h2>
-  ${locHtml}
+  <h2>${direct ? 'Customer pickup point' : 'Site address'}</h2>
+  ${pickup ? '<p><strong>' + escapeHtml(pickupCarrierName(pickup.carrier) + ' · ' + pickup.name) + '</strong><br>' + escapeHtml([pickup.address, pickup.city, pickup.state, pickup.pincode].join(', ')) + '</p><p class="muted">' + escapeHtml(pickup.instructions) + '</p><p class="muted">Not yet ready for collection. We will share the ' + escapeHtml(pickupTrackingLabel(pickup.carrier)) + ' once dispatched.</p>' : locHtml}
 
   <h2>Payment</h2>
   <div class="row"><span class="k">Date</span><span class="v">${escapeHtml(fmtDate(row.created_at))}</span></div>
   <div class="row"><span class="k">Paid</span><span class="v">${money(paid)}</span></div>
   <div class="row"><span class="k">Order total</span><span class="v">${money(total)}</span></div>
-  ${direct ? '<div class="row"><span class="k">Standard delivery</span><span class="v">Free</span></div><p class="muted">GST included. Supply only; installation is not included.</p>' : ''}
+  ${direct ? '<div class="row"><span class="k">Standard transport to pickup point</span><span class="v">Free</span></div><p class="muted">GST included. Customer pickup only; home delivery and installation are not included.</p>' : ''}
   <div class="row"><span class="k">Balance</span><span class="v">${money(balance)}</span></div>
   ${row.payment_id ? '<div class="row"><span class="k">Payment ID</span><span class="v">' + escapeHtml(row.payment_id) + '</span></div>' : ''}
 

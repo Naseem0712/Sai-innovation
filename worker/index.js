@@ -40,7 +40,7 @@ import {
 import { drainEmailQueue, sendPlainEmail, alertAdmin } from './email.js';
 import { probeBrowserRendering } from './pdf.js';
 import { buildOrderConfirmPageHtml } from './order-page.js';
-import { finishCapturedMirrorPayment, handleMirrorDirect } from './mirror-direct-routes.js';
+import { finishCapturedMirrorPayment, handleMirrorDirect, handleMirrorDirectLocations } from './mirror-direct-routes.js';
 import { MIRROR_DIRECT, canReadMirrorDirectOrder, directOrderAccessSuffix, isMirrorDirectQuoteId, mirrorDirectReady } from './mirror-direct.js';
 
 function normalizeApiPath (pathname) {
@@ -568,6 +568,7 @@ export default {
 
       if (request.method === 'GET') {
         if (path === '/health') return await handleHealth(request, env);
+        if (path === '/api/mirror-direct/locations') return handleMirrorDirectLocations(request, env);
         const confirmMatch = path.match(/^\/order\/([A-Za-z0-9-]+)$/);
         if (confirmMatch) return await handleOrderConfirmPage(request, env, confirmMatch[1]);
         const pdfMatch = path.match(/^\/api\/order\/([A-Za-z0-9-]+)\/pdf$/);
