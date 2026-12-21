@@ -418,7 +418,7 @@ Hardware Selection:
 - Finish: ${finishNames[hardwareFinish]}
 - Door Configuration: ${doorCount} ${doorType === 'sliding' ? 'sliding' : ''} door${doorCount > 1 ? 's' : ''}
 
-Total Package Cost: ${typeof window.formatPriceFromINR === 'function' ? window.formatPriceFromINR(Math.round(amounts.totalCost)) : '\u20B9' + Math.round(amounts.totalCost).toLocaleString('en-IN')}
+Fabrication estimate (before GST, delivery and fitting): ${typeof window.formatPriceFromINR === 'function' ? window.formatPriceFromINR(Math.round(amounts.totalCost)) : '\u20B9' + Math.round(amounts.totalCost).toLocaleString('en-IN')}
 
 ---
 Generated from Frameless Shower Calculator
