@@ -1,7 +1,7 @@
 .mirror-buy{display:block;width:100%;cursor:pointer;border:1px solid var(--green);font:inherit;font-weight:750}
 .mirror-buy[hidden],.mirror-checkout [hidden]{display:none!important}
 .mirror-buy + a.action{background:#fff;color:var(--green);border:1px solid var(--line);width:100%;text-align:center}
-.mirror-buy:focus-visible,.mirror-checkout button:focus-visible,.mirror-checkout input:focus-visible{outline:3px solid #526f57;outline-offset:2px}
+.mirror-buy:focus-visible,.mirror-checkout button:focus-visible,.mirror-checkout select:focus-visible,.mirror-checkout input:focus-visible{outline:3px solid #526f57;outline-offset:2px}
 .mirror-checkout{box-sizing:border-box;width:min(520px,calc(100% - 28px));max-height:calc(100dvh - 28px);padding:18px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);overflow:auto}
 .mirror-checkout::backdrop{background:#16231fc0}
 .mirror-checkout h2{margin:0}
@@ -9,7 +9,7 @@
 .mirror-checkout form{margin-top:.75rem}
 .mirror-checkout fieldset{margin:.85rem 0 0;padding:0;border:0;min-inline-size:0}
 .mirror-checkout label{display:block;font-weight:650;font-size:.92rem;margin:.65rem 0 .2rem}
-.mirror-checkout input{width:100%;min-height:44px;border:1px solid #8b938d;border-radius:7px;padding:.5rem .62rem;color:var(--ink);background:#fff;font:inherit}
+.mirror-checkout input,.mirror-checkout select{width:100%;min-height:44px;border:1px solid #8b938d;border-radius:7px;padding:.5rem .62rem;color:var(--ink);background:#fff;font:inherit}
 .mirror-checkout button{min-height:44px;font:inherit;cursor:pointer}
 .mirror-checkout button[disabled]{cursor:default;opacity:.55}
 .mirror-checkout button.action{border:0}
@@ -17,3 +17,4 @@
 .mirror-checkout [data-checked]{margin-top:.6rem;background:#f1f5f1;border:1px solid var(--line);padding:.65rem;border-radius:7px;color:#18382c}
 .mirror-checkout [role=status]:not(:empty){margin-top:.65rem;color:#263b34}
 .mirror-checkout [data-pay],.mirror-checkout [data-retry]{width:100%}
+.mirror-checkout details{margin:.7rem 0}.mirror-checkout summary{cursor:pointer}.mirror-checkout [data-pickup-summary]:empty{display:none}
