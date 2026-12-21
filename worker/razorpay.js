@@ -93,6 +93,20 @@ export async function fetchRazorpayOrder (credentials, orderId) {
   return data;
 }
 
+export async function fetchRazorpayPayment (credentials, paymentId) {
+  const id = String(paymentId || '').trim();
+  if (!/^pay_[A-Za-z0-9]+$/.test(id)) throw workerErr('Missing Razorpay payment ID.', 'VALIDATION');
+  const res = await fetch('https://api.razorpay.com/v1/payments/' + encodeURIComponent(id), {
+    headers: { Authorization: 'Basic ' + btoa(credentials.keyId + ':' + credentials.keySecret) },
+  });
+  if (!res.ok) throw workerErr('Could not check payment capture yet.', 'RAZORPAY');
+  const data = await res.json();
+  return {
+    id: data.id, order_id: data.order_id, amount: data.amount, currency: data.currency,
+    status: data.status, captured: data.captured, amount_refunded: data.amount_refunded,
+  };
+}
+
 export async function verifyRazorpayPayment (keySecret, fields) {
   const orderId = (fields.razorpay_order_id || fields.order_id || '').trim();
   const paymentId = (fields.razorpay_payment_id || fields.payment_id || '').trim();

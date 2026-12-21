@@ -4,6 +4,7 @@
  */
 import { escapeHtml, fmtInr } from './http.js';
 import { workerPublicOrigin } from './quote-html.js';
+import { MIRROR_DIRECT, directOrderAccessSuffix, displayMoney } from './mirror-direct.js';
 
 function fmtDate (ts) {
   const d = new Date(ts || Date.now());
@@ -50,11 +51,13 @@ export function buildOrderConfirmPageHtml (row, env) {
   const customer = safeParse(row.customer_json, {});
   const items = safeParse(row.items_json, []);
   const origin = workerPublicOrigin(env);
-  const pdfUrl = origin + '/api/order/' + encodeURIComponent(row.order_no) + '/pdf';
+  const direct = row.payment_mode === MIRROR_DIRECT;
+  const pdfUrl = origin + '/api/order/' + encodeURIComponent(row.order_no) + '/pdf' + directOrderAccessSuffix(direct ? row.quote_id : '');
   const site = (env && env.SITE_ORIGIN) || 'https://woodenmax.in';
-  const paid = Math.round(row.amount_paid_inr || 0);
-  const total = Math.round(row.order_total_inr || 0);
-  const balance = Math.round(row.balance_due_inr || 0);
+  const paid = row.amount_paid_inr || 0;
+  const total = row.order_total_inr || 0;
+  const balance = row.balance_due_inr || 0;
+  const money = direct ? (n) => displayMoney(n, true) : fmtInr;
   const loc = locationLines(customer);
 
   const locHtml = loc.length
@@ -109,14 +112,15 @@ export function buildOrderConfirmPageHtml (row, env) {
   <div class="row"><span class="k">Mobile</span><span class="v">${escapeHtml(customer.mobile || '—')}</span></div>
   ${customer.email ? '<div class="row"><span class="k">Email</span><span class="v">' + escapeHtml(customer.email) + '</span></div>' : ''}
 
-  <h2>Site address</h2>
+  <h2>${direct ? 'Delivery address' : 'Site address'}</h2>
   ${locHtml}
 
   <h2>Payment</h2>
   <div class="row"><span class="k">Date</span><span class="v">${escapeHtml(fmtDate(row.created_at))}</span></div>
-  <div class="row"><span class="k">Paid</span><span class="v">${fmtInr(paid)}</span></div>
-  <div class="row"><span class="k">Order total</span><span class="v">${fmtInr(total)}</span></div>
-  <div class="row"><span class="k">Balance</span><span class="v">${fmtInr(balance)}</span></div>
+  <div class="row"><span class="k">Paid</span><span class="v">${money(paid)}</span></div>
+  <div class="row"><span class="k">Order total</span><span class="v">${money(total)}</span></div>
+  ${direct ? '<div class="row"><span class="k">Standard delivery</span><span class="v">Free</span></div><p class="muted">GST included. Supply only; installation is not included.</p>' : ''}
+  <div class="row"><span class="k">Balance</span><span class="v">${money(balance)}</span></div>
   ${row.payment_id ? '<div class="row"><span class="k">Payment ID</span><span class="v">' + escapeHtml(row.payment_id) + '</span></div>' : ''}
 
   <h2>Configurations (${items.length})</h2>

@@ -31,6 +31,7 @@ import {
   recordPendingOrder,
   fulfilOrder,
   getOrderByNo,
+  getOrderByRazorpayOrderId,
   getOrderPdf,
   regenerateOrderPdf,
   logEvent,
@@ -39,6 +40,8 @@ import {
 import { drainEmailQueue, sendPlainEmail, alertAdmin } from './email.js';
 import { probeBrowserRendering } from './pdf.js';
 import { buildOrderConfirmPageHtml } from './order-page.js';
+import { finishCapturedMirrorPayment, handleMirrorDirect } from './mirror-direct-routes.js';
+import { MIRROR_DIRECT, canReadMirrorDirectOrder, directOrderAccessSuffix, isMirrorDirectQuoteId, mirrorDirectReady } from './mirror-direct.js';
 
 function normalizeApiPath (pathname) {
   return String(pathname || '/').replace(/\/+$/, '') || '/';
@@ -93,7 +96,7 @@ async function handleSaveQuote (request, env) {
  * `?quote_id=` link plus this endpoint is how a cart moves between them.
  */
 async function handleGetQuote (request, env, quoteId) {
-  const quote = await getQuote(env, quoteId);
+  const quote = isMirrorDirectQuoteId(quoteId) ? null : await getQuote(env, quoteId);
   if (!quote) return jsonResponse({ success: false, error: 'Quote not found' }, 404, request);
   return jsonResponse({
     success: true,
@@ -130,6 +133,7 @@ async function handleCreateOrder (request, env) {
     }, 400, request);
   }
 
+  if (purpose === MIRROR_DIRECT || isMirrorDirectQuoteId(quoteId)) return jsonResponse({ success: false, error: 'Use standard-mirror checkout.' }, 400, request);
   const quote = await getQuote(env, quoteId);
   if (!quote) {
     return jsonResponse({ success: false, error: 'Quote not found. Please rebuild your estimate.' }, 400, request);
@@ -199,6 +203,10 @@ async function handleVerifyPayment (request, env, ctx) {
 
   const creds = getRazorpayCredentials(env);
   const result = await verifyRazorpayPayment(creds.keySecret, body);
+  const pendingOrder = await getOrderByRazorpayOrderId(env, result.order_id);
+  if (pendingOrder && pendingOrder.payment_mode === MIRROR_DIRECT) {
+    return jsonResponse({ success: false, error: 'Use standard-mirror checkout.' }, 400, request);
+  }
 
   let purpose = resolvePurpose(body.purpose, null, 'order_full_pay');
   const quoteId = await resolveQuoteId(env, creds, {
@@ -280,6 +288,18 @@ async function handleWebhook (request, env, ctx) {
   }
 
   const payment = (payload.payload && payload.payload.payment && payload.payload.payment.entity) || {};
+  const eventOrder = (payload.payload && payload.payload.order && payload.payload.order.entity) || {};
+  const boundOrder = await getOrderByRazorpayOrderId(env, payment.order_id || eventOrder.id);
+  if (boundOrder && boundOrder.payment_mode === MIRROR_DIRECT) {
+    // The authenticated Razorpay webhook supplies captured payment facts. Processing
+    // existing orders is not gated on current sales availability.
+    if (!payment.id) return jsonResponse({ success: true, pending_capture_event: true }, 200, request);
+    const paid = await finishCapturedMirrorPayment(env, ctx, boundOrder, payment, payment.id);
+    return jsonResponse({ success: true, order_no: paid.orderNo, duplicate: paid.duplicate }, 200, request);
+  }
+  if (payment.notes && (payment.notes.purpose === MIRROR_DIRECT || isMirrorDirectQuoteId(payment.notes.quote_id))) {
+    return jsonResponse({ success: false, error: 'Original order record is not ready yet.' }, 409, request);
+  }
   const creds = getRazorpayCredentials(env);
   const quoteId = await resolveQuoteId(env, creds, {
     quoteId: (payment.notes && (payment.notes.quote_id || payment.notes.quoteId)) || '',
@@ -322,6 +342,9 @@ async function handleWebhook (request, env, ctx) {
 
 async function handleOrderPdf (request, env, orderNo) {
   const url = new URL(request.url);
+  const row = await getOrderByNo(env, orderNo);
+  if (!canReadMirrorDirectOrder(row, request)) return jsonResponse({ success: false, error: 'Order not found' }, 404, request);
+  const direct = row.payment_mode === MIRROR_DIRECT;
   let record = await getOrderPdf(env, orderNo);
   if (!record) return jsonResponse({ success: false, error: 'Order not found' }, 404, request);
 
@@ -345,7 +368,7 @@ async function handleOrderPdf (request, env, orderNo) {
       success: false,
       error: 'PDF is still being prepared',
       pdf_status: record.status,
-      retry: '/api/order/' + orderNo + '/pdf?regenerate=1',
+      retry: '/api/order/' + orderNo + '/pdf?regenerate=1' + directOrderAccessSuffix(direct ? row.quote_id : '', true),
     }, 409, request);
   }
 
@@ -354,7 +377,8 @@ async function handleOrderPdf (request, env, orderNo) {
     headers: {
       'Content-Type': 'application/pdf',
       'Content-Disposition': 'inline; filename="WoodenMax-' + orderNo + '.pdf"',
-      'Cache-Control': 'private, max-age=300',
+      'Cache-Control': direct ? 'private, no-store' : 'private, max-age=300',
+      'Referrer-Policy': 'no-referrer',
       ...corsHeaders(request),
     },
   });
@@ -362,7 +386,7 @@ async function handleOrderPdf (request, env, orderNo) {
 
 async function handleOrderConfirmPage (request, env, orderNo) {
   const row = await getOrderByNo(env, orderNo);
-  if (!row) {
+  if (!canReadMirrorDirectOrder(row, request)) {
     return new Response(
       '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Order not found</title></head>' +
       '<body style="font-family:sans-serif;padding:2rem"><h1>Order not found</h1>' +
@@ -375,14 +399,15 @@ async function handleOrderConfirmPage (request, env, orderNo) {
   return new Response(html, {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'private, max-age=60',
+      'Cache-Control': row.payment_mode === MIRROR_DIRECT ? 'private, no-store' : 'private, max-age=60',
+      'Referrer-Policy': 'no-referrer',
     },
   });
 }
 
 async function handleOrderStatus (request, env, orderNo) {
   const row = await getOrderByNo(env, orderNo);
-  if (!row) return jsonResponse({ success: false, error: 'Order not found' }, 404, request);
+  if (!canReadMirrorDirectOrder(row, request)) return jsonResponse({ success: false, error: 'Order not found' }, 404, request);
   return jsonResponse({
     success: true,
     order_no: row.order_no,
@@ -393,7 +418,7 @@ async function handleOrderStatus (request, env, orderNo) {
     order_total_inr: row.order_total_inr,
     balance_due_inr: row.balance_due_inr,
     pdf_status: row.pdf_status,
-    pdf_url: row.pdf_status === 'ready' ? '/api/order/' + row.order_no + '/pdf' : null,
+    pdf_url: row.pdf_status === 'ready' ? '/api/order/' + row.order_no + '/pdf' + directOrderAccessSuffix(row.payment_mode === MIRROR_DIRECT ? row.quote_id : '') : null,
     created_at: row.created_at,
   }, 200, request);
 }
@@ -477,6 +502,7 @@ async function handleHealth (request, env) {
   return jsonResponse({
     ok: missing.length === 0 && (!pdf_probe || pdf_probe.ok),
     razorpay_mode: mode,
+    mirror_direct_ready: mirrorDirectReady(env),
     checks,
     missing,
     email_from: String(env.ORDER_FROM_EMAIL || 'WoodenMax <orders@woodenmax.in>').trim(),
@@ -529,6 +555,8 @@ export default {
     try {
       if (request.method === 'POST') {
         if (path === '/api/quote') return await handleSaveQuote(request, env);
+        const direct = /^\/api\/mirror-direct\/(quote|create-order|verify-payment)$/.exec(path);
+        if (direct) return await handleMirrorDirect(request, env, ctx, direct[1]);
         if (path === '/api/create-order') return await handleCreateOrder(request, env);
         if (path === '/api/verify-payment') return await handleVerifyPayment(request, env, ctx);
         if (path === '/api/razorpay-webhook') return await handleWebhook(request, env, ctx);

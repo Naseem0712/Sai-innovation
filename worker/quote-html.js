@@ -7,6 +7,7 @@
  * only, because the renderer loads it in a blank browser context.
  */
 import { escapeHtml, fmtInr } from './http.js';
+import { MIRROR_DIRECT, directOrderAccessSuffix, displayMoney } from './mirror-direct.js';
 
 const SITE = 'https://woodenmax.in';
 const COMPANY = {
@@ -150,12 +151,13 @@ function itemHasSizeSpec (item) {
   );
 }
 
-function itemRowsHtml (items) {
+function itemRowsHtml (items, direct) {
+  const money = direct ? (n) => displayMoney(n, true) : fmtInr;
   return (items || [])
     .map((item, i) => {
-      const amount = itemAmount(item);
+      const amount = direct ? item.mirrorDirectPaise.subtotal / 100 : itemAmount(item);
       const qty = itemQty(item);
-      const unit = Number(qty) > 0 ? Math.round(amount / Number(qty)) : amount;
+      const unit = direct ? amount : (Number(qty) > 0 ? Math.round(amount / Number(qty)) : amount);
       const areaLine = item.area && !itemHasSizeSpec(item)
         ? '<div class="iarea"><strong>Size / area:</strong> ' + escapeHtml(item.area) + '</div>'
         : '';
@@ -169,8 +171,8 @@ function itemRowsHtml (items) {
             '<div class="specs">' + specRows(item) + '</div>' +
           '</td>' +
           '<td class="c">' + escapeHtml(qty) + '</td>' +
-          '<td class="n">' + fmtInr(unit) + '</td>' +
-          '<td class="n"><strong>' + fmtInr(amount) + '</strong></td>' +
+          '<td class="n">' + money(unit) + '</td>' +
+          '<td class="n"><strong>' + money(amount) + '</strong></td>' +
         '</tr>'
       );
     })
@@ -189,8 +191,8 @@ export function workerPublicOrigin (env) {
  * PDF QR opens this page — never the marketing homepage.
  * Pattern: {WORKER_ORIGIN}/order/{orderNo}
  */
-export function orderConfirmUrl (orderNo, env) {
-  return workerPublicOrigin(env) + '/order/' + encodeURIComponent(orderNo);
+export function orderConfirmUrl (orderNo, env, access = '') {
+  return workerPublicOrigin(env) + '/order/' + encodeURIComponent(orderNo) + directOrderAccessSuffix(access);
 }
 
 /**
@@ -198,6 +200,11 @@ export function orderConfirmUrl (orderNo, env) {
  * an image service at PDF build time and rasterised into the file.
  */
 function qrBlock (order, env) {
+  if (order.purpose === MIRROR_DIRECT) {
+    // The private access token must not be sent to the external QR renderer.
+    const url = orderConfirmUrl(order.orderNo, env, order.orderAccess);
+    return '<div class="qr"><a href="' + escapeHtml(url) + '">Open private order confirmation</a></div>';
+  }
   const payload = orderConfirmUrl(order.orderNo, env);
   const src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=0&data=' + encodeURIComponent(payload);
   return (
@@ -362,8 +369,13 @@ export function buildOrderDocumentHtml (order, env) {
   const items = order.items || [];
   const totals = order.totals || { subtotal_inr: 0, gst_inr: 0, total_inr: 0 };
   const customer = order.customer || {};
-  const paid = Math.round(order.paidInr || 0);
-  const balance = Math.round(order.balanceInr || 0);
+  const direct = order.purpose === MIRROR_DIRECT;
+  const paid = order.paidInr || 0;
+  const balance = order.balanceInr || 0;
+  const money = direct ? (n) => displayMoney(n, true) : fmtInr;
+  const amountWords = direct
+    ? numToIndianWords(Math.floor(totals.total_paise / 100)).replace(/ Only$/, '') + (totals.total_paise % 100 ? ' and ' + twoDigits(totals.total_paise % 100) + ' Paise' : '') + ' Only'
+    : numToIndianWords(totals.total_inr);
   const isBooking = order.purpose === 'order_booking';
   const logo = (env && env.SITE_ORIGIN ? env.SITE_ORIGIN : SITE) + '/images/woodenmax-logo.webp';
   const freeTransport = totals.subtotal_inr >= 1500000;
@@ -388,7 +400,7 @@ export function buildOrderDocumentHtml (order, env) {
       <div class="row"><span class="label">Date</span><span class="value">${escapeHtml(fmtDate(order.createdAt))}</span></div>
       <div class="row"><span class="label">Payment ID</span><span class="value">${escapeHtml(order.paymentId || '—')}</span></div>
       <div class="row"><span class="label">GSTIN</span><span class="value">${escapeHtml(COMPANY.gstin)}</span></div>
-      <div class="paidflag">PAYMENT RECEIVED &middot; ${fmtInr(paid)}</div>
+      <div class="paidflag">PAYMENT RECEIVED &middot; ${money(paid)}</div>
     </div>
   </div>
 
@@ -401,11 +413,11 @@ export function buildOrderDocumentHtml (order, env) {
       <div class="r"><span class="k">Profile:</span> <span class="v">${escapeHtml(customer.role || '—')}</span></div>
     </div>
     <div class="party">
-      <h2>Project / Site Address</h2>
+      <h2>${direct ? 'Delivery Address' : 'Project / Site Address'}</h2>
       ${locationRowsHtml(customer)}
       <div class="r"><span class="k">Items:</span> <span class="v">${items.length} configuration${items.length === 1 ? '' : 's'}</span></div>
       <div class="r"><span class="k">Status:</span> <span class="v">${isBooking ? 'site assessment slot booked' : 'Order confirmed'}</span></div>
-      <div class="r"><span class="k">Lead time:</span> <span class="v">3&ndash;4 weeks from final measurement</span></div>
+      ${direct ? '' : '<div class="r"><span class="k">Lead time:</span> <span class="v">3&ndash;4 weeks from final measurement</span></div>'}
     </div>
   </div>
 
@@ -421,35 +433,35 @@ export function buildOrderDocumentHtml (order, env) {
       <th class="n">Unit Price</th>
       <th class="n">Amount</th>
     </tr></thead>
-    <tbody>${itemRowsHtml(items)}</tbody>
+    <tbody>${itemRowsHtml(items, direct)}</tbody>
   </table>
 
   <div class="totwrap">
     ${qrBlock(order, env)}
     <table class="tot">
-      <tr><td>Subtotal (basic value)</td><td class="value">${fmtInr(totals.subtotal_inr)}</td></tr>
-      <tr><td>GST @ 18% <span style="color:#B45309">(always extra)</span></td><td class="value">${fmtInr(totals.gst_inr)}</td></tr>
-      <tr><td>Transportation</td><td class="value">${freeTransport ? '<span style="color:#047857">at no charge *</span>' : 'At actuals'}</td></tr>
-      <tr class="grand"><td>Grand Total (incl. GST)</td><td class="value">${fmtInr(totals.total_inr)}</td></tr>
-      <tr class="paid"><td>${isBooking ? 'Booking advance paid' : 'Amount paid'}</td><td class="value">- ${fmtInr(paid)}</td></tr>
-      <tr class="bal"><td><strong>Balance due</strong></td><td class="value">${fmtInr(balance)}</td></tr>
+      <tr><td>Subtotal (basic value)</td><td class="value">${money(totals.subtotal_inr)}</td></tr>
+      <tr><td>GST @ 18% ${direct ? '(included below)' : '<span style="color:#B45309">(always extra)</span>'}</td><td class="value">${money(totals.gst_inr)}</td></tr>
+      <tr><td>Transportation</td><td class="value">${direct ? money(0) + ' (standard delivery)' : (freeTransport ? '<span style="color:#047857">at no charge *</span>' : 'At actuals')}</td></tr>
+      <tr class="grand"><td>Grand Total (incl. GST)</td><td class="value">${money(totals.total_inr)}</td></tr>
+      <tr class="paid"><td>${isBooking ? 'Booking advance paid' : 'Amount paid'}</td><td class="value">- ${money(paid)}</td></tr>
+      <tr class="bal"><td><strong>Balance due</strong></td><td class="value">${money(balance)}</td></tr>
     </table>
   </div>
 
-  <div class="words"><strong>Amount in words:</strong> ${escapeHtml(numToIndianWords(totals.total_inr))} (inclusive of GST).</div>
+  <div class="words"><strong>Amount in words:</strong> ${escapeHtml(amountWords)} (inclusive of GST).</div>
 
   <div class="notice">
-    <p><strong>Payment status:</strong> ${fmtInr(paid)} received on ${escapeHtml(fmtDate(order.createdAt))} via Razorpay${order.paymentId ? ' (ref ' + escapeHtml(order.paymentId) + ')' : ''}. Balance of ${fmtInr(balance)} is payable as per the schedule in the terms below.</p>
-    <p><strong>GST:</strong> 18% is always extra on the basic value. <strong>Transportation:</strong> ${freeTransport
+    <p><strong>Payment status:</strong> ${money(paid)} received on ${escapeHtml(fmtDate(order.createdAt))} via Razorpay${order.paymentId ? ' (ref ' + escapeHtml(order.paymentId) + ')' : ''}. ${direct ? 'Paid in full. No balance is due.' : 'Balance of ' + money(balance) + ' is payable as per the schedule in the terms below.'}</p>
+    ${direct ? '<p><strong>GST:</strong> Included in the total. <strong>Standard delivery:</strong> Free to the accepted delivery PIN. Installation is not included.</p>' : `<p><strong>GST:</strong> 18% is always extra on the basic value. <strong>Transportation:</strong> ${freeTransport
       ? 'at no charge for this order (value above &#8377;15 Lakh), provided the site is within 1,000 km by road from the Hyderabad branch.'
-      : 'charged at actuals from the Hyderabad branch; at no charge above &#8377;15 Lakh within 1,000 km by road.'}</p>
+      : 'charged at actuals from the Hyderabad branch; at no charge above &#8377;15 Lakh within 1,000 km by road.'}</p>`}
     ${isBooking ? '<p><strong>site assessment booking:</strong> this &#8377;1,000 advance holds your slot and is adjusted against the final order value. Refundable before production starts.</p>' : ''}
   </div>
 
   <div class="grid2">
     <div class="card">
       <h3>Terms &amp; Conditions</h3>
-      <ol>
+      ${direct ? '<ol><li>Supply only for the selected standard mirror and size. No measuring visit or installation is included.</li><li>GST is included in the full amount already paid.</li><li>Standard delivery to the accepted Indian PIN code is included.</li><li>The dispatch team will send delivery updates using the contact details above.</li></ol>' : `<ol>
         <li>Supply is for the <strong>exact sizes</strong> recorded above. If actual site openings differ, WoodenMax is not responsible for resizing, rework or extra cost; revised sizes are re-quoted.</li>
         <li>Final measurements are confirmed on site by our technical team before production begins.</li>
         <li><strong>GST @ 18% is always extra</strong> on the basic value; all prices above are pre-tax unless marked otherwise.</li>
@@ -460,10 +472,10 @@ export function buildOrderDocumentHtml (order, env) {
         <li>Civil work, high-rise scaffolding, electrical points and motorisation power supply are <strong>not included</strong>.</li>
         <li><strong>Warranty:</strong> 10 years on aluminium profile against manufacturing defects, 5 years on hardware, 2 years on rubber gaskets. Glass breakage in transit or after installation is not covered.</li>
         <li>All disputes are subject to <strong>Hyderabad jurisdiction</strong> only.</li>
-      </ol>
+      </ol>`}
     </div>
     <div class="card">
-      <h3>Payment Details</h3>
+      ${direct ? '' : `<h3>Payment Details</h3>
       <div class="bank"><span class="k">Account Name</span><span class="v">${escapeHtml(COMPANY.name)}</span></div>
       <div class="bank"><span class="k">Bank</span><span class="v">${escapeHtml(COMPANY.bankName)}</span></div>
       <div class="bank"><span class="k">Account No.</span><span class="v">${escapeHtml(COMPANY.bankAccount)}</span></div>
@@ -471,7 +483,7 @@ export function buildOrderDocumentHtml (order, env) {
       <div class="bank"><span class="k">Branch</span><span class="v">${escapeHtml(COMPANY.bankBranch)}</span></div>
       <div class="bank"><span class="k">UPI</span><span class="v">${escapeHtml(COMPANY.upi)}</span></div>
       <div class="bank"><span class="k">GSTIN</span><span class="v">${escapeHtml(COMPANY.gstin)}</span></div>
-      <div class="bank"><span class="k">PAN</span><span class="v">${escapeHtml(COMPANY.pan)}</span></div>
+      <div class="bank"><span class="k">PAN</span><span class="v">${escapeHtml(COMPANY.pan)}</span></div>`}
       <h3 style="margin-top:8pt">Contact</h3>
       <div class="bank"><span class="k">Phone</span><span class="v">${escapeHtml(COMPANY.phone)}</span></div>
       <div class="bank"><span class="k">Email</span><span class="v">${escapeHtml(COMPANY.email)}</span></div>

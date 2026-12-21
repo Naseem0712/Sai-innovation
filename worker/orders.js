@@ -10,6 +10,7 @@ import { workerErr } from './http.js';
 import { renderQuotePdf } from './pdf.js';
 import { buildOrderDocumentHtml } from './quote-html.js';
 import { queueOrderEmails, drainEmailQueue } from './email.js';
+import { MIRROR_DIRECT, isMirrorDirectQuoteId, mirrorDirectTotals } from './mirror-direct.js';
 
 const GST_RATE = 0.18;
 export const BOOKING_AMOUNT_INR = 1000;
@@ -81,15 +82,21 @@ export async function saveQuote (env, payload) {
   if (!items.length) throw workerErr('A quote needs at least one item', 'VALIDATION');
 
   const customer = payload.customer || {};
-  const totals = computeTotals(items);
+  const internalDirect = payload.mirrorDirect === true;
+  const requestedId = String(payload.quoteId || '').trim();
+  if (!internalDirect && (isMirrorDirectQuoteId(requestedId) || items.some((item) => item && item.mirrorDirectPaise))) {
+    throw workerErr('Use standard-mirror checkout for this order.', 'VALIDATION');
+  }
+  const totals = internalDirect ? mirrorDirectTotals(items) : computeTotals(items);
   const ts = now();
-  const quoteId = String(payload.quoteId || '').trim() || uuid();
+  const quoteId = internalDirect ? 'md_' + uuid() : (requestedId || uuid());
 
   const existing = await d.prepare('SELECT id, quote_no, version FROM quotes WHERE id = ?').bind(quoteId).first();
 
   let quoteNo;
   let version;
   if (existing) {
+    if (internalDirect) throw workerErr('Please retry the standard-mirror checkout.', 'CONFIG');
     quoteNo = existing.quote_no;
     version = (existing.version || 1) + 1;
     await d
@@ -188,12 +195,17 @@ export async function getQuoteIdByRazorpayOrderId (env, razorpayOrderId) {
   return row && row.quote_id ? String(row.quote_id) : null;
 }
 
+export async function getOrderByRazorpayOrderId (env, id) {
+  if (!id) return null;
+  return db(env).prepare('SELECT * FROM orders WHERE razorpay_order_id = ? ORDER BY created_at DESC LIMIT 1').bind(id).first();
+}
+
 export async function recordPendingOrder (env, { quoteId, quoteVersion, razorpayOrderId, amountPaise, purpose }) {
   const d = db(env);
   const ts = now();
   const id = uuid();
   const orderNo = await nextNumber(env, 'order', 'WM-O');
-  const expectedPaidInr = Math.round((Number(amountPaise) || 0) / 100);
+  const expectedPaidInr = purpose === MIRROR_DIRECT ? amountPaise / 100 : Math.round((Number(amountPaise) || 0) / 100);
   await d
     .prepare(
       'INSERT INTO orders (id, order_no, quote_id, quote_version, razorpay_order_id, payment_mode, amount_paid_inr, order_total_inr, balance_due_inr, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?)'
@@ -211,11 +223,16 @@ export async function recordPendingOrder (env, { quoteId, quoteVersion, razorpay
  * browser and the webhook arrive together only one caller proceeds and the
  * other gets the already-fulfilled order back.
  */
-export async function fulfilOrder (env, ctx, { paymentId, razorpayOrderId, quoteId, purpose }) {
+export async function fulfilOrder (env, ctx, { paymentId, razorpayOrderId, quoteId, purpose, capturedAmountPaise, quoteVersion }) {
   const d = db(env);
 
+  const direct = purpose === MIRROR_DIRECT;
+  if (direct !== isMirrorDirectQuoteId(quoteId)) throw workerErr('Order does not match its checkout type.', 'VALIDATION');
   const existing = await getOrderByPaymentId(env, paymentId);
-  if (existing && existing.status === 'fulfilled') {
+  if (direct && existing && (existing.razorpay_order_id !== razorpayOrderId || existing.quote_id !== quoteId)) {
+    throw workerErr('Payment does not match the original order.', 'VALIDATION');
+  }
+  if (existing && (existing.status === 'fulfilled' || (direct && existing.status === 'paid'))) {
     await logEvent(env, 'FulfilSkippedDuplicate', { paymentId }, { orderNo: existing.order_no, quoteId });
     return { orderNo: existing.order_no, duplicate: true, pdfStatus: existing.pdf_status };
   }
@@ -223,20 +240,29 @@ export async function fulfilOrder (env, ctx, { paymentId, razorpayOrderId, quote
   const quote = await getQuote(env, quoteId);
   if (!quote) throw workerErr('Quote not found for this payment: ' + quoteId, 'VALIDATION');
 
-  const totals = computeTotals(quote.items);
+  const totals = direct ? mirrorDirectTotals(quote.items) : computeTotals(quote.items);
+  if (direct && (capturedAmountPaise !== totals.total_paise || quoteVersion !== quote.version)) {
+    throw workerErr('Captured payment does not match the saved mirror quote.', 'VALIDATION');
+  }
   const ts = now();
 
   // Attach the payment to the order row that create-order made, or create one.
   let orderNo;
   const pending = await d
-    .prepare('SELECT order_no, amount_paid_inr FROM orders WHERE razorpay_order_id = ? AND payment_id IS NULL')
+    .prepare('SELECT order_no, quote_id, quote_version, payment_mode, amount_paid_inr FROM orders WHERE razorpay_order_id = ? AND payment_id IS NULL')
     .bind(razorpayOrderId || '')
     .first();
 
   // Prefer the amount agreed at create-order (stored on the pending row).
   // Custom advances must NOT silently become the full subtotal.
   let paidInr;
-  if (purpose === 'order_booking') {
+  if (direct) {
+    if (!pending || pending.quote_id !== quoteId || pending.quote_version !== quoteVersion || pending.payment_mode !== MIRROR_DIRECT
+        || Math.round(Number(pending.amount_paid_inr) * 100) !== totals.total_paise) {
+      throw workerErr('Pending payment record does not match the saved mirror quote.', 'VALIDATION');
+    }
+    paidInr = capturedAmountPaise / 100;
+  } else if (purpose === 'order_booking') {
     paidInr = BOOKING_AMOUNT_INR;
   } else if (purpose === 'order_custom_pay') {
     const pendingAmt = pending && Number(pending.amount_paid_inr);
@@ -245,7 +271,7 @@ export async function fulfilOrder (env, ctx, { paymentId, razorpayOrderId, quote
   } else {
     paidInr = totals.subtotal_inr;
   }
-  const balance = Math.max(0, totals.total_inr - paidInr);
+  const balance = direct ? 0 : Math.max(0, totals.total_inr - paidInr);
 
   if (pending) {
     orderNo = pending.order_no;
@@ -284,6 +310,7 @@ export async function fulfilOrder (env, ctx, { paymentId, razorpayOrderId, quote
     paymentId,
     razorpayOrderId,
     purpose,
+    orderAccess: direct ? quoteId : undefined,
     paidInr,
     balanceInr: balance,
     createdAt: ts,
@@ -344,7 +371,9 @@ export async function regenerateOrderPdf (env, orderNo) {
   const quote = await getQuote(env, row.quote_id);
   const items = safeParse(row.items_json, (quote && quote.items) || []);
   const customer = safeParse(row.customer_json, (quote && quote.customer) || {});
-  const totals = computeTotals(items);
+  const direct = row.payment_mode === MIRROR_DIRECT;
+  if (direct && !row.payment_id) throw workerErr('Order payment is still pending.', 'VALIDATION');
+  const totals = direct ? mirrorDirectTotals(items) : computeTotals(items);
 
   const html = buildOrderDocumentHtml({
     orderNo: row.order_no,
@@ -353,6 +382,7 @@ export async function regenerateOrderPdf (env, orderNo) {
     paymentId: row.payment_id,
     razorpayOrderId: row.razorpay_order_id,
     purpose: row.payment_mode,
+    orderAccess: direct ? row.quote_id : undefined,
     paidInr: row.amount_paid_inr,
     balanceInr: row.balance_due_inr,
     createdAt: row.created_at,

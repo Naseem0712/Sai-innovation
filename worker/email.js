@@ -11,6 +11,8 @@
  * customer Gmail never arrives.
  */
 import { bytesToBase64, fmtInr, workerErr } from './http.js';
+import { MIRROR_DIRECT, displayMoney } from './mirror-direct.js';
+import { orderConfirmUrl } from './quote-html.js';
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 const MAX_ATTEMPTS = 6;
@@ -99,7 +101,7 @@ function customerRedirectText (originalTo, body) {
 
 // ---------- message bodies ----------
 
-function itemLines (items) {
+function itemLines (items, money = fmtInr) {
   return (items || [])
     .map((it, i) => {
       const amount = typeof it.exactAmount === 'number'
@@ -113,13 +115,15 @@ function itemLines (items) {
         '  ' + (i + 1) + '. ' + (it.productName || 'Configuration') + (it.category ? '  [' + it.category + ']' : ''),
         it.area ? '      Size / area: ' + it.area : '',
         specs,
-        '      Amount: ' + fmtInr(amount),
+        '      Amount: ' + money(amount),
       ].filter(Boolean).join('\n');
     })
     .join('\n\n');
 }
 
 function adminBody (order, pdfReady) {
+  const direct = order.purpose === MIRROR_DIRECT;
+  const money = direct ? (n) => displayMoney(n, true) : fmtInr;
   const c = order.customer || {};
   const t = order.totals || {};
   return [
@@ -140,44 +144,50 @@ function adminBody (order, pdfReady) {
     '  Address: ' + (c.address || '—'),
     '',
     'ITEMS (' + (order.items || []).length + ')',
-    itemLines(order.items),
+    itemLines(order.items, money),
     '',
     'TOTALS',
-    '  Subtotal   : ' + fmtInr(t.subtotal_inr),
-    '  GST 18%    : ' + fmtInr(t.gst_inr),
-    '  Grand total: ' + fmtInr(t.total_inr),
-    '  Paid now   : ' + fmtInr(order.paidInr),
-    '  Balance    : ' + fmtInr(order.balanceInr),
+    '  Subtotal   : ' + money(t.subtotal_inr),
+    '  GST 18%    : ' + money(t.gst_inr),
+    ...(direct ? ['  Standard delivery: ' + money(0) + ' (included)', '  Supply only; installation is not included.'] : []),
+    '  Grand total: ' + money(t.total_inr),
+    '  Paid now   : ' + money(order.paidInr),
+    '  Balance    : ' + money(order.balanceInr),
     '',
     pdfReady ? 'The order confirmation PDF is attached.' : 'The order confirmation PDF is not yet available. Our team will follow up.',
   ].join('\n');
 }
 
-function customerBody (order, pdfReady) {
+function customerBody (order, pdfReady, env) {
+  const direct = order.purpose === MIRROR_DIRECT;
+  const money = direct ? (n) => displayMoney(n, true) : fmtInr;
   const c = order.customer || {};
   const t = order.totals || {};
   const isBooking = order.purpose === 'order_booking';
   return [
     'Dear ' + (c.name || 'Customer') + ',',
     '',
-    'Thank you — we have received your payment of ' + fmtInr(order.paidInr) + '.',
+    'Thank you — we have received your payment of ' + money(order.paidInr) + '.',
     '',
     'Order number    : ' + order.orderNo,
     'Quotation number: ' + (order.quoteNo || '—'),
     'Payment ID      : ' + (order.paymentId || '—'),
     '',
     'YOUR CONFIGURATIONS',
-    itemLines(order.items),
+    itemLines(order.items, money),
     '',
-    'Subtotal        : ' + fmtInr(t.subtotal_inr),
-    'GST @ 18%       : ' + fmtInr(t.gst_inr),
-    'Grand total     : ' + fmtInr(t.total_inr),
-    'Paid            : ' + fmtInr(order.paidInr),
-    'Balance due     : ' + fmtInr(order.balanceInr),
+    'Subtotal        : ' + money(t.subtotal_inr),
+    'GST @ 18%       : ' + money(t.gst_inr),
+    ...(direct ? ['Standard delivery: ' + money(0) + ' (included)'] : []),
+    'Grand total     : ' + money(t.total_inr),
+    'Paid            : ' + money(order.paidInr),
+    'Balance due     : ' + money(order.balanceInr),
     '',
     isBooking
       ? 'Your site assessment slot is held. Our technical team will contact you within one working day to confirm the visit. This advance is adjusted against your final order value.'
-      : 'Our production team will contact you within one working day to confirm final measurements.',
+      : direct ? 'This order is paid in full. We will send dispatch updates to these contact details. Supply only; installation is not included.'
+        : 'Our production team will contact you within one working day to confirm final measurements.',
+    ...(direct ? ['Private order confirmation: ' + orderConfirmUrl(order.orderNo, env, order.orderAccess)] : []),
     '',
     pdfReady ? 'The complete order confirmation, with specifications and terms, is attached as a PDF.' : 'Your order details are above. The PDF is not yet available; our team will follow up.',
     '',
@@ -198,8 +208,8 @@ export async function queueOrderEmails (env, order, pdfReady) {
   rows.push({
     kind: 'admin',
     to: c.admin,
-    subject: 'PAID ' + order.orderNo + ' — ' + fmtInr(order.paidInr) + ' — ' + ((order.customer && order.customer.name) || 'Customer'),
-    body: adminBody(order, pdfReady) + (pdfReady ? '' : '\n\n[PDF generation failed for this order — regenerate it from /api/order/' + order.orderNo + '/pdf?regenerate=1]'),
+    subject: 'PAID ' + order.orderNo + ' — ' + (order.purpose === MIRROR_DIRECT ? displayMoney(order.paidInr, true) : fmtInr(order.paidInr)) + ' — ' + ((order.customer && order.customer.name) || 'Customer'),
+    body: adminBody(order, pdfReady) + (pdfReady ? '' : (order.purpose === MIRROR_DIRECT ? '\n\nPrivate order confirmation: ' + orderConfirmUrl(order.orderNo, env, order.orderAccess) : '\n\n[PDF generation failed for this order — regenerate it from /api/order/' + order.orderNo + '/pdf?regenerate=1]')),
   });
 
   if (customerEmail && /.+@.+\..+/.test(customerEmail)) {
@@ -207,7 +217,7 @@ export async function queueOrderEmails (env, order, pdfReady) {
       kind: 'customer',
       to: customerEmail,
       subject: 'WoodenMax order ' + order.orderNo + ' — payment received',
-      body: customerBody(order, pdfReady) + (pdfReady ? '' : '\n\n(Your PDF is being prepared and will follow shortly.)'),
+      body: customerBody(order, pdfReady, env) + (pdfReady ? '' : '\n\n(Your PDF is being prepared and will follow shortly.)'),
     });
   }
 
