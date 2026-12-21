@@ -1,0 +1,4 @@
+# Permanent site rules
+For site work, read only relevant sections of .github/ghanta.md by heading. Use CHANGE before edits, MAP + BUILD for new intent, RELEASE for deployment, SITE for shared audits, MEASURE for results. Filter .github/keyword-map.tsv by topic. Reuse unchanged evidence. Never repeat a full audit for a small fix.
+
+Lock indexed URLs and canonicals. Only an explicit owner exception for duplicate, compromised, erroneous or legal cases can unlock one. Last 28 finalized GSC days per page: protect position <6 including 5.4. At position >=6 AND clicks <10 show exact proposed changes and obtain owner approval before editing. Missing metrics stay pending, never bypass approval. Protect successful pages. No fabricated prices, proof or PASS. Never publish placeholders or private data. Preserve rollback SHA.
