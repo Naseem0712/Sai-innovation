@@ -717,7 +717,7 @@
  flex-direction: column;
  }
  
- .alum-product-content h4 {
+ .alum-product-content :is(h3,h4) {
  font-size: 0.88rem;
  color: #0F172A;
  margin: 0 0 0.35rem;
@@ -1127,7 +1127,7 @@
  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.07);
  }
 
- .alum-related-card h4 {
+ .alum-related-card :is(h3,h4) {
  margin: 0 0 0.2rem;
  font-size: 0.82rem;
  font-weight: 600;
@@ -1455,7 +1455,7 @@
  padding: 0.55rem 0.6rem 0.6rem;
  }
 
- .alum-product-content h4 {
+ .alum-product-content :is(h3,h4) {
  font-size: 0.78rem;
  margin-bottom: 0.25rem;
  }
@@ -1789,7 +1789,9 @@
  width: 38%;
  }
  }
- </style>
+
+ body a.alum-product-card .alum-product-content > h3 { color: var(--wm-card-ink); line-height: 1.25; overflow-wrap: anywhere; }
+</style>
  
  <link rel="stylesheet" href="/css/site-nav.css?v=20261112cls">
  
@@ -1882,7 +1884,7 @@
  <img loading="lazy" src="/images/products/aluminium-windows/3-track-aluminium-sliding-window-with-mesh.webp" alt="3-track sliding window with mesh option" width="400" height="300" decoding="async">
  </div>
  <div class="alum-product-content">
- <h4>3 Track Sliding Window</h4>
+ <h3>3 Track Sliding Window</h3>
  <p>Two glass panels + mesh track for everyday bedrooms and balconies. The most common residential pick.</p>
  <div class="alum-product-features">
  <span class="alum-product-feat">3 Track System</span>
@@ -1898,7 +1900,7 @@
  <img loading="lazy" src="/images/products/2%20Track%20Aluminium%20Window/2-track-aluminium-sliding-window-modern-home.webp" alt="Aluminium sliding window — premium 29mm 2-track series by WoodenMax" width="400" height="300" decoding="async">
  </div>
  <div class="alum-product-content">
- <h4>Aluminium Sliding Window</h4>
+ <h3>Aluminium Sliding Window</h3>
  <p>Premium 29mm 2-track sliding with optional mesh. Hindalco / imported profiles and Saint-Gobain DGU glass.</p>
  <div class="alum-product-features">
  <span class="alum-product-feat">Hindalco Profile</span>
@@ -1914,7 +1916,7 @@
  <img loading="lazy" src="/images/products/aluminium-windows/top-hung-aluminium-casement-window.webp" alt="Top-hung casement window outward opening" width="400" height="300" decoding="async">
  </div>
  <div class="alum-product-content">
- <h4>Top Hung Casement Window</h4>
+ <h3>Top Hung Casement Window</h3>
  <p>Outward-opening casement with multipoint locking — bathrooms, kitchens and stair ventilation.</p>
  <div class="alum-product-features">
  <span class="alum-product-feat">Multipoint Lock</span>
@@ -1930,7 +1932,7 @@
  <img loading="lazy" src="/images/products/aluminium-windows/2-track-aluminium-french-sliding-door-window.webp" alt="2-track French sliding door with top arch glass" width="400" height="300" decoding="async">
  </div>
  <div class="alum-product-content">
- <h4>2 Track French Sliding Door</h4>
+ <h3>2 Track French Sliding Door</h3>
  <p>Full-height French sliding with top fixed glass arch — balcony and villa entrances.</p>
  <div class="alum-product-features">
  <span class="alum-product-feat">Top Arch Glass</span>
@@ -1946,7 +1948,7 @@
  <img loading="lazy" src="/images/products/slim%20aluminium%20window/slim-profile-window-modern-elevation.webp" alt="Slimline aluminium window — modern elevation slim profile" width="400" height="300" decoding="async">
  </div>
  <div class="alum-product-content">
- <h4>Slimline Aluminium Window</h4>
+ <h3>Slimline Aluminium Window</h3>
  <p>Slim-sightline casement for modern elevations — black powder coat and imported hardware options.</p>
  <div class="alum-product-features">
  <span class="alum-product-feat">Slim Profile</span>
@@ -1962,7 +1964,7 @@
  <img loading="lazy" src="/images/products/aluminium-windows/slim-entrance-aluminium-glass-door.webp" alt="Slim entrance glass door with ultra-thin profile" width="400" height="300" decoding="async">
  </div>
  <div class="alum-product-content">
- <h4>Slim Entrance Glass Door</h4>
+ <h3>Slim Entrance Glass Door</h3>
  <p>Ultra-thin 40mm frame with a full glass view — kitchens, lobbies and designer villas.</p>
  <div class="alum-product-features">
  <span class="alum-product-feat">40mm Slim Frame</span>
@@ -1978,7 +1980,7 @@
  <img loading="lazy" src="/images/products/aluminium-windows/luxury-aluminium-elevation-windows-doors-villa.webp" alt="Full villa elevation with aluminium windows and doors" width="400" height="300" decoding="async">
  </div>
  <div class="alum-product-content">
- <h4>Full Elevation Villa Facade</h4>
+ <h3>Full Elevation Villa Facade</h3>
  <p>Complete elevation planning — windows, doors and glass packages for villa fronts.</p>
  <div class="alum-product-features">
  <span class="alum-product-feat">Complete Elevation</span>
@@ -1994,7 +1996,7 @@
  <img loading="lazy" src="/images/products/aluminium-windows/aluminium-casement-door-georgian-grill.webp" alt="Georgian grill casement door by WoodenMax" width="400" height="300" decoding="async">
  </div>
  <div class="alum-product-content">
- <h4>Georgian Grill Casement Door</h4>
+ <h3>Georgian Grill Casement Door</h3>
  <p>Openable casement door with Georgian grill pattern — entrance, balcony and partition use.</p>
  <div class="alum-product-features">
  <span class="alum-product-feat">Georgian Grill</span>
@@ -2010,7 +2012,7 @@
  <img loading="lazy" src="/images/products/aluminium-windows/french-aluminium-door-georgian-bar.webp" alt="French aluminium door with Georgian bar" width="400" height="300" decoding="async">
  </div>
  <div class="alum-product-content">
- <h4>French Door — Georgian Bar</h4>
+ <h3>French Door — Georgian Bar</h3>
  <p>Slim-profile French door with Georgian bar detailing — villa lobby and designer openings.</p>
  <div class="alum-product-features">
  <span class="alum-product-feat">Georgian Bar</span>
@@ -2473,35 +2475,35 @@
  </div>
  <div class="alum-related-grid">
  <a href="/products/telescope-windows" class="alum-related-card">
- <h4>Telescope Windows</h4>
+ <h3>Telescope Windows</h3>
  <p>Space-saving fold &amp; stack</p>
  </a>
  <a href="/products/glass-elevation" class="alum-related-card">
- <h4>Glass Elevation</h4>
+ <h3>Glass Elevation</h3>
  <p>Curtain wall systems</p>
  </a>
  <a href="/products/metal-louvers" class="alum-related-card">
- <h4>Metal Louvers</h4>
+ <h3>Metal Louvers</h3>
  <p>Facade &amp; pergola rafters</p>
  </a>
  <a href="/products/mirror-profiles/" class="alum-related-card">
- <h4>LED Mirror Profiles</h4>
+ <h3>LED Mirror Profiles</h3>
  <p>Touch &amp; backlit · calculators</p>
  </a>
  <a href="/products/pergola/aluminium-pergola" class="alum-related-card">
- <h4>Terrace Pergolas</h4>
+ <h3>Terrace Pergolas</h3>
  <p>See design and pricing</p>
  </a>
  <a href="/products/pergola/retractable-pergola" class="alum-related-card">
- <h4>Motorized Pergola</h4>
+ <h3>Motorized Pergola</h3>
  <p>Retractable &amp; automatic roof</p>
  </a>
  <a href="/products/metal-louvers/motorized-louver-price-india" class="alum-related-card">
- <h4>Motorized Louvers</h4>
+ <h3>Motorized Louvers</h3>
  <p>Automatic facade louver price</p>
  </a>
  <a href="/products/elevation-cladding" class="alum-related-card">
- <h4>Elevation Cladding</h4>
+ <h3>Elevation Cladding</h3>
  <p>HPL &amp; ACP solutions</p>
  </a>
  </div>
