@@ -137,6 +137,12 @@
     return cur === 'blog' || cur.indexOf('blog/') === 0;
   }
 
+  var drawerIcons = {"home":"<path d=\"m3 11 9-8 9 8M5.5 9.5V21h13V9.5M10 21v-6h4v6\"/>","rail":"<path d=\"M3 5h18M3 20h18M5 5v15M19 5v15M9 8v12M15 8v12\"/>","pergola":"<path d=\"M3 8h18M4 8v13M20 8v13M2 8l5-5h15l-5 5M9 3 5 8M14 3 10 8M18 3l-4 5\"/>","louver":"<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"m6 7 12 3M6 11l12 3M6 15l12 3\"/>","cnc":"<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M8 7h.01M16 7h.01M12 12h.01M8 17h.01M16 17h.01\" stroke-width=\"3.5\"/>","shower":"<path d=\"M3 21V3h18v18H3Zm9-18v18M16 11v3M6 8h3M7.5 9.5v3\"/>","location":"<path d=\"M20 10c0 5.5-8 11-8 11S4 15.5 4 10a8 8 0 1 1 16 0Z\"/><circle cx=\"12\" cy=\"10\" r=\"2.5\"/>","blog":"<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M8 8h8M8 12h8M8 16h5\"/>","contact":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"3\"/><path d=\"m4 7 8 6 8-6\"/>","close":"<path d=\"m6 6 12 12M18 6 6 18\"/>","search":"<circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"m16 16 4 4\"/>","window":"<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"1\"/><path d=\"M12 3v18M3 12h18\"/>","fold":"<path d=\"m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5Zm6-2v16m6-14v16\"/>","mirror":"<rect x=\"5\" y=\"2\" width=\"14\" height=\"20\" rx=\"5\"/><path d=\"m8 12 7-7m-6 11 6-6\"/>","gate":"<path d=\"M3 3v18M21 3v18M3 8h18M3 19h18M7 8v11M12 8v11M17 8v11\"/>","glass":"<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\"/><path d=\"m6 15 9-9m-5 12 8-8\"/>","calculator":"<rect x=\"5\" y=\"2\" width=\"14\" height=\"20\" rx=\"2\"/><path d=\"M8 6h8M8 11h2m4 0h2m-8 4h2m4 0h2m-8 4h2m4 0h2\"/>"};
+  function drawerIcon(slug) {
+    var k = ({'aluminium-windows':'window','telescope-windows':'window','folding-systems':'fold','pergola':'pergola','metal-louvers':'louver','mirror-profiles':'mirror','shower-partitions':'shower','elevation-cladding':'cnc','glass-elevation':'glass','glass-railing':'rail','grills':'gate','iron-gates':'gate','cities':'location','blog':'blog'})[slug] || (String(slug).includes('calculator')?'calculator':String(slug).includes('contact')?'contact':String(slug).includes('blog')?'blog':'home');
+    return '<svg class="wm-glass-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+drawerIcons[k]+'</svg>';
+  }
+
   function buildDrawerAccordion (opts) {
     var expanded = opts.expanded;
     var panelId = opts.panelId;
@@ -148,7 +154,7 @@
     return (
       '<div class="wm-drawer-hub' + (expanded ? ' is-open' : '') + '" data-slug="' + opts.slug + '">' +
         '<button type="button" class="wm-drawer-hub-toggle" aria-expanded="' + (expanded ? 'true' : 'false') + '" aria-controls="' + panelId + '">' +
-          '<span class="wm-drawer-hub-label">' + opts.label + '</span>' +
+          drawerIcon(opts.slug) + '<span class="wm-drawer-hub-label">' + opts.label + '</span>' +
           '<svg class="wm-drawer-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>' +
         '</button>' +
         '<div class="wm-drawer-hub-panel" id="' + panelId + '"' + (expanded ? '' : ' hidden') + '>' + children + '</div>' +
@@ -210,14 +216,14 @@
 
     var siteHtml = siteLinks.map(function (link) {
       var activeCls = isActiveHref(link.href) ? ' is-active' : '';
-      return '<a class="wm-drawer-link wm-drawer-link--site' + activeCls + '" href="' + url(link.href) + '">' + link.label + '</a>';
+      return '<a class="wm-drawer-link wm-drawer-link--site' + activeCls + '" href="' + url(link.href) + '">' + drawerIcon(link.href) + '<span>'+link.label+'</span></a>';
     }).join('');
 
     return (
       '<div class="wm-drawer-backdrop" id="wmDrawerBackdrop" hidden aria-hidden="true"></div>' +
-      '<aside class="wm-drawer" id="wmMobileDrawer" hidden aria-hidden="true" aria-label="Site menu">' +
+      '<aside class="wm-drawer" id="wmMobileDrawer" hidden inert role="dialog" aria-modal="true" aria-hidden="true" aria-label="Site menu">' +
         '<div class="wm-drawer-head">' +
-          '<div class="wm-drawer-head-text">' +
+          '<span class="wm-drawer-mark"><img src="' + BRAND_LOGO + '" alt=""></span><div class="wm-drawer-head-text">' +
             '<span class="wm-drawer-kicker">WoodenMax</span>' +
             '<span class="wm-drawer-title">Browse products</span>' +
           '</div>' +
@@ -225,7 +231,7 @@
             '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>' +
           '</button>' +
         '</div>' +
-        '<div class="wm-drawer-scroll">' +
+        '<label class="wm-drawer-search">' + drawerIcon('search').replace(drawerIcons.home, drawerIcons.search) + '<input type="search" id="wmDrawerSearch" aria-label="Search products and pages" placeholder="Search products"></label>' + '<div class="wm-drawer-scroll">' +
           '<div class="wm-drawer-section">' +
             '<div class="wm-drawer-heading">Product categories</div>' +
             '<div class="wm-drawer-accordions">' + hubHtml + '</div>' +
@@ -313,44 +319,29 @@
     }
   }
 
+  var drawerLock = null, drawerHideTimer = 0;
   function setDrawerOpen (open, root) {
-    var drawer = root.querySelector('#wmMobileDrawer');
-    var backdrop = root.querySelector('#wmDrawerBackdrop');
-    var burger = root.querySelector('#wmBurger');
-    var openIcon = root.querySelector('#wmBurgerOpen');
-    var closeIcon = root.querySelector('#wmBurgerClose');
-    if (!drawer || !backdrop || !burger) return;
-
+    var drawer = root.querySelector('#wmMobileDrawer'), backdrop = root.querySelector('#wmDrawerBackdrop');
+    var burger = root.querySelector('#wmBurger'), openIcon = root.querySelector('#wmBurgerOpen'), closeIcon = root.querySelector('#wmBurgerClose');
+    if (!drawer || !backdrop || !burger || (open && !window.matchMedia('(max-width: 900px)').matches)) return;
+    if (open === (burger.getAttribute('aria-expanded')==='true')) return;
+    clearTimeout(drawerHideTimer);
     if (open) {
-      drawer.removeAttribute('hidden');
-      drawer.setAttribute('aria-hidden', 'false');
-      backdrop.removeAttribute('hidden');
-      backdrop.setAttribute('aria-hidden', 'false');
-      burger.setAttribute('aria-expanded', 'true');
-      openIcon.style.display = 'none';
-      closeIcon.style.display = '';
-      document.body.classList.add('wm-nav-open');
-      requestAnimationFrame(function () {
-        drawer.classList.add('is-visible');
-        backdrop.classList.add('is-visible');
-      });
+      drawerLock={y:window.scrollY||0,position:document.body.style.position,top:document.body.style.top,left:document.body.style.left,right:document.body.style.right,width:document.body.style.width,background:[]};
+      drawer.removeAttribute('hidden');drawer.inert=false;drawer.setAttribute('aria-hidden','false');backdrop.removeAttribute('hidden');
+      burger.setAttribute('aria-expanded','true');openIcon.style.display='none';closeIcon.style.display='';
+      document.body.style.position='fixed';document.body.style.top='-'+drawerLock.y+'px';document.body.style.left='0';document.body.style.right='0';document.body.style.width='100%';
+      document.body.classList.add('wm-nav-open');document.documentElement.classList.add('wm-nav-open');
+      drawerLock.background=[...document.body.children].filter(x=>x!==drawer&&x!==backdrop&&x.tagName!=='SCRIPT').map(x=>[x,x.inert]);drawerLock.background.forEach(([x])=>x.inert=true);
+      requestAnimationFrame(function(){if(burger.getAttribute('aria-expanded')==='true'){drawer.classList.add('is-visible');backdrop.classList.add('is-visible');root.querySelector('#wmDrawerClose')?.focus({preventScroll:true});}});
     } else {
-      drawer.classList.remove('is-visible');
-      backdrop.classList.remove('is-visible');
-      burger.setAttribute('aria-expanded', 'false');
-      openIcon.style.display = '';
-      closeIcon.style.display = 'none';
-      document.body.classList.remove('wm-nav-open');
-      window.setTimeout(function () {
-        // Focus burger immediately before aria-hidden/hidden so click focus has settled.
-        focusDrawerTrigger(burger, drawer);
-        if (!drawer.classList.contains('is-visible')) {
-          drawer.setAttribute('hidden', '');
-          drawer.setAttribute('aria-hidden', 'true');
-          backdrop.setAttribute('hidden', '');
-          backdrop.setAttribute('aria-hidden', 'true');
-        }
-      }, 280);
+      drawer.classList.remove('is-visible');backdrop.classList.remove('is-visible');
+      burger.setAttribute('aria-expanded','false');openIcon.style.display='';closeIcon.style.display='none';
+      if(drawerLock){drawerLock.background.forEach(([x,inert])=>x.inert=inert);var y=drawerLock.y;for(var p of ['position','top','left','right','width'])document.body.style[p]=drawerLock[p];drawerLock=null;document.body.classList.remove('wm-nav-open');document.documentElement.classList.remove('wm-nav-open');window.scrollTo({top:y,behavior:'instant'});}
+      if(window.matchMedia('(max-width: 900px)').matches)focusDrawerTrigger(burger,drawer);
+      drawer.inert=true;drawer.setAttribute('aria-hidden','true');
+      var search=root.querySelector('#wmDrawerSearch');if(search&&search.value){search.value='';search.dispatchEvent(new Event('input'));}
+      drawerHideTimer=window.setTimeout(function(){if(burger.getAttribute('aria-expanded')!=='true'){drawer.hidden=true;backdrop.hidden=true;}},280);
     }
   }
 
@@ -474,7 +465,7 @@
 
     if (burger && drawer) {
       burger.addEventListener('click', function () {
-        if (drawer.hasAttribute('hidden') || !drawer.classList.contains('is-visible')) openDrawer();
+        if (burger.getAttribute('aria-expanded') !== 'true') openDrawer();
         else closeDrawer();
       });
     }
@@ -487,11 +478,28 @@
       backdrop.addEventListener('click', closeDrawer);
     }
 
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && document.body.classList.contains('wm-nav-open')) closeDrawer();
+    window.matchMedia('(max-width: 900px)').addEventListener('change',function(e){if(!e.matches)closeDrawer();});
+    document.addEventListener('keydown', function(e){
+      if(!document.body.classList.contains('wm-nav-open'))return;
+      if(e.key==='Escape'){e.preventDefault();closeDrawer();}
+      if(e.key==='Tab'&&drawer){var f=[...drawer.querySelectorAll('a,button,input')].filter(x=>x.getClientRects().length && !x.closest('[hidden]'));var i=f.indexOf(document.activeElement);if(e.shiftKey&&i===0){e.preventDefault();f.at(-1)?.focus();}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0]?.focus();}}
     });
 
     if (drawer) {
+      var search=root.querySelector('#wmDrawerSearch'), originalOpen=null;
+      if(search)search.addEventListener('input',function(){
+        var q=search.value.trim().toLowerCase(),hubs=[...drawer.querySelectorAll('.wm-drawer-hub')];
+        if(q&&!originalOpen)originalOpen=hubs.map(x=>x.classList.contains('is-open'));
+        hubs.forEach(function(hub,i){
+          var toggle=hub.querySelector('.wm-drawer-hub-toggle'),panel=hub.querySelector('.wm-drawer-hub-panel'),links=[...panel.querySelectorAll('a')],groupMatch=toggle.textContent.toLowerCase().includes(q);
+          links.forEach(a=>a.hidden=!!q&&!groupMatch&&!a.textContent.toLowerCase().includes(q));
+          var has=groupMatch||links.some(a=>!a.hidden);hub.hidden=!!q&&!has;
+          var expanded=q?has:originalOpen?originalOpen[i]:hub.classList.contains('is-open');
+          hub.classList.toggle('is-open',expanded);toggle.setAttribute('aria-expanded',String(expanded));panel.hidden=!expanded;
+        });
+        drawer.querySelectorAll('.wm-drawer-link--site').forEach(a=>a.hidden=!!q&&!a.textContent.toLowerCase().includes(q));
+        if(!q)originalOpen=null;
+      });
       drawer.querySelectorAll('.wm-drawer-hub-toggle').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var hub = btn.closest('.wm-drawer-hub');

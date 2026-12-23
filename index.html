@@ -573,7 +573,7 @@
   <link rel="stylesheet" href="/css/styles.css?v=20261219-card-pattern">
   
   <!-- Lucide Icons removed - Using inline SVG icons for better performance and privacy -->
-  <link rel="stylesheet" href="/css/site-nav.css?v=20261217-label-loop">
+  <link rel="stylesheet" href="/css/site-nav.css?v=20261223-glass-nav">
   
   <link rel="stylesheet" href="/css/site-footer.css?v=20261211-glass-ui">
 
@@ -669,6 +669,17 @@
       body.wm-warm-home #heroSlider #sliderDots .slider-dot:focus-visible {
         outline:2px solid #1c1817; outline-offset:-3px;
       }
+    }
+  </style>
+  <style id="wm-home-compact-spacing">
+    @media(max-width:767px){
+      body.wm-warm-home #heroSlider{padding-block-start:0!important}
+      body.wm-warm-home #heroSlider .slide-content{padding-bottom:12px}
+      body.wm-warm-home #heroSlider .slide-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:stretch}
+      body.wm-warm-home #heroSlider .slide-buttons .btn{min-width:0;max-width:100%;width:100%;min-height:44px;white-space:normal;padding:6px!important;letter-spacing:.025em;line-height:1.15;text-align:center}
+      body.wm-warm-home #heroSlider .slide-buttons .btn svg{flex:0 0 15px;width:15px;margin-right:0!important}
+      body.wm-warm-home .about-section{padding-block:22px 24px!important}
+      body.wm-warm-home .about-grid{gap:20px!important}
     }
   </style>
 </head>
@@ -1564,7 +1575,7 @@
     </script>
   <script src="/js/seo-enhancer.js?v=20261217-address" defer></script>
   <script src="/js/nav-tree.js?v=20261219-complete-menu" defer></script>
-  <script src="/js/site-nav.js?v=20261217-label-loop" defer></script>
+  <script src="/js/site-nav.js?v=20261223-glass-nav" defer></script>
   <script src="/js/site-footer.js?v=20261217-label-loop" defer></script></body>
 </html>
 
