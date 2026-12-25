@@ -7,7 +7,7 @@
   const text = (id, value) => { const el=byId(id); if(el) el.textContent=value; };
   const decimals = new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
   const currency = new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2});
-  const motionMs = 820;
+  const motionMs = 1900;
   const roomBase='https://weos.allukraft.com/static/';
   let roomModulePromise=null;
   const loadRoomModule=()=>{
@@ -23,8 +23,8 @@
       document.head.append(el);
     });
     roomModulePromise=Promise.all([
-      load('css',roomBase+'room-view.css?v=20261225-room-v1'),
-      typeof window.WeosRoomPreview?.open==='function'?Promise.resolve():load('js',roomBase+'room-view.js?v=20261225-room-v1')
+      load('css',roomBase+'room-view.css?v=20261225-room-v2'),
+      typeof window.WeosRoomPreview?.open==='function'?Promise.resolve():load('js',roomBase+'room-view.js?v=20261225-room-v2')
     ]).then(()=>{
       if(typeof window.WeosRoomPreview?.open!=='function')throw new Error('Room view unavailable');
       return window.WeosRoomPreview;
@@ -689,10 +689,9 @@
         }
         const a=doc.createElementNS('http://www.w3.org/2000/svg','animateTransform');
         const start=open?0:delta, end=open?delta:0;
-        // Travel promptly, then slow down for the last part of the stroke.
-        const soft=start+(end-start)*.88;
-        const values=[start,soft,end].map(x=>x.toFixed(3)+' 0').join(';');
-        for(const [name,value] of Object.entries({attributeName:'transform',type:'translate',values,dur:motionMs+'ms',begin:'0s',fill:'freeze',calcMode:'spline',keyTimes:'0;.66;1',keySplines:'.25 .05 .68 .79; .24 .46 .62 1'}))a.setAttribute(name,value);
+        // Soft-start and soft-stop in both directions; retain the exact calculated endpoints.
+        const values=[start,end].map(x=>x.toFixed(3)+' 0').join(';');
+        for(const [name,value] of Object.entries({attributeName:'transform',type:'translate',values,dur:motionMs+'ms',begin:'0s',fill:'freeze',calcMode:'spline',keyTimes:'0;1',keySplines:'.83 0 .17 1'}))a.setAttribute(name,value);
         el.append(a);
       };
       for(const x of panels){
