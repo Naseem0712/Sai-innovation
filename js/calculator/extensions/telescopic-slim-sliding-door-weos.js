@@ -8,6 +8,30 @@
   const decimals = new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
   const currency = new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2});
   const motionMs = 820;
+  const roomBase='https://weos.allukraft.com/static/';
+  let roomModulePromise=null;
+  const loadRoomModule=()=>{
+    if(roomModulePromise)return roomModulePromise;
+    const load=(kind,url)=>new Promise((resolve,reject)=>{
+      const el=document.createElement(kind==='css'?'link':'script');
+      if(kind==='css'){el.rel='stylesheet';el.href=url;}
+      else {el.src=url;el.async=true;}
+      const fail=()=>{clearTimeout(timer);el.onload=null;el.onerror=null;el.remove();reject(new Error('Room view asset not available'));};
+      const timer=setTimeout(fail,12000);
+      el.onload=()=>{clearTimeout(timer);resolve(el);};
+      el.onerror=fail;
+      document.head.append(el);
+    });
+    roomModulePromise=Promise.all([
+      load('css',roomBase+'room-view.css?v=20261225-room-v1'),
+      typeof window.WeosRoomPreview?.open==='function'?Promise.resolve():load('js',roomBase+'room-view.js?v=20261225-room-v1')
+    ]).then(()=>{
+      if(typeof window.WeosRoomPreview?.open!=='function')throw new Error('Room view unavailable');
+      return window.WeosRoomPreview;
+    }).catch(error=>{roomModulePromise=null;throw error;});
+    return roomModulePromise;
+  };
+
   const validId = /^[a-zA-Z0-9_+-]{1,48}$/;
   const formatOptions = (id, values, preferred) => {
     const field=byId(id);
@@ -209,11 +233,33 @@
       if(params.has('qty'))byId('calc-number').value=params.get('qty');
       this.fabricZones=[];this.priorFabricZone='';this.refreshDecorativeOptions();
       if(params.has('accentGlass')&&(byId('calc-accent-glass')?.disabled||!setOption('accentGlass','calc-accent-glass'))){error();return;}
+      if(!this.restoreFabricLink(params)){error();return;}
       this.updateUnitHints();
       this.syncGallery();
       const gallery=byId('wm-telescopic-design-gallery');
       if(gallery){const outer=byId('calc-design-preset')?.closest('details.wm-telescopic-options');if(outer)outer.open=true;gallery.open=true;}
       this.touched=true;
+    }
+    restoreFabricLink(params){
+      if(!['fabricMode','fabricPattern','fabricPanel','fabricZone'].some(key=>params.has(key)))return true;
+      const mode=params.get('fabricMode')||'none';
+      const field=byId('calc-fabric-mode');
+      if(!this.fabricEnabled||!field||!Array.from(field.options).some(o=>o.value===mode))return false;
+      const pattern=params.get('fabricPattern'), rawPanel=params.get('fabricPanel'),zone=params.get('fabricZone');
+      const needsPanel=mode==='one-panel'||mode==='one-zone',needsZone=mode==='one-zone';
+      if(params.has('fabricPattern')&&(mode==='none'||!pattern||!this.optionData?.fabricPatterns?.some(p=>p.id===pattern&&/^[a-z0-9-]{1,40}$/.test(p.id))))return false;
+      if((needsPanel&&(!rawPanel||!(/^[1-6]$/).test(rawPanel)))||(!needsPanel&&params.has('fabricPanel')))return false;
+      if((needsZone&&(!zone||!(/^1[A-Z]{0,12}$/).test(zone)))||(!needsZone&&params.has('fabricZone')))return false;
+      const panel=rawPanel?Number(rawPanel):undefined;
+      const layout=byId('calc-panel-config')?.value;
+      const parts=layout?.split('+').map(Number);
+      if(panel&&parts?.length===2&&parts.every(Number.isFinite)&&panel>parts[0]+parts[1])return false;
+      field.value=mode;
+      if(pattern)this.fabricPatternChoice=pattern;
+      this.priorFabricZone=needsZone?panel+'_'+zone:'';
+      this.refreshFabricFields({fabricPanel:panel});
+      if(needsPanel&&mode==='one-panel'&&byId('calc-fabric-panel')?.value!==String(panel))return false;
+      return !pattern||this.fabricPatternChoice===pattern;
     }
     restoreSelection(s){
       if(!this.optionsReady||!s)return;
@@ -299,12 +345,20 @@
           const input=document.createElement('input');
           input.type='radio'; input.name='wm-telescopic-fabric-pattern'; input.value=row.id;
           const img=document.createElement('img');
-          img.src='/images/products/telescope-windows/fabric/'+row.id+'.webp';
-          img.alt='';img.width=60;img.height=60;img.loading='lazy';
+          const oldSamples=new Set(['champagne-bronze','black-brown-thread','metalam-black','black-gold-sandwaves','metalam-silver']);
+          let thumbnail=oldSamples.has(row.id)?'/images/products/telescope-windows/fabric/'+row.id+'.webp':'';
+          if(typeof row.thumbnailUrl==='string'){
+            try{
+              const url=new URL(row.thumbnailUrl,roomBase);
+              if(url.origin===new URL(roomBase).origin&&url.pathname==='/static/fabric-swatches/'+row.id+'.webp')thumbnail=url.href;
+            }catch{}
+          }
+          if(thumbnail){img.src=thumbnail;img.alt='';img.width=60;img.height=60;img.loading='lazy';img.addEventListener('error',()=>img.remove(),{once:true});}
           const caption=document.createElement('span');
           caption.textContent=row.label;
+          if(typeof row.appearanceNote==='string'&&row.appearanceNote.length<=240)label.title=row.appearanceNote;
           input.addEventListener('change',()=>{this.fabricPatternChoice=input.value;this.calculate();});
-          label.append(input,img,caption);frag.append(label);
+          label.append(input);if(thumbnail)label.append(img);label.append(caption);frag.append(label);
         }
         choices.replaceChildren(frag);
         this.fabricSwatchKey=key;
@@ -368,7 +422,9 @@
     }
     clearResult(){
       this.motionListener?.abort(); clearTimeout(this.settleTimer);
-      this.current=null; this.lastCalculatedAmounts=null; this.slideOpen=false; this.slideSvg=null;
+      this.current=null; this.lastCalculatedAmounts=null; this.slideOpen=false; this.slideSvg=null; this.displayedSvg=null;
+      assign(byId('wm-telescopic-room-view'),'hidden',true);
+      text('wm-telescopic-room-status','');
       assign(byId(this.containerId),'telescopicEstimateStatus',null);
       text('wm-telescopic-auto-layout','');
       text('wm-telescopic-region-note','');
@@ -504,6 +560,7 @@
           const drawingArea=f.querySelector('.wm-telescopic-drawing');
           if(drawingArea)drawingArea.style.cursor=nodes.length?'pointer':'';
           text('wm-telescopic-motion-status',nodes.length?'Tap the drawing to slide.':'');
+          this.renderRoomButton();
         }
         if(!designOnly&&this.touched&&typeof trackCalculatorCalculation==='function')trackCalculatorCalculation(amount.lineTotal,Number(d.areaSqft)||0,{layout:d.configuration,glass:s.glass,finish:s.finish},this.productId,JSON.stringify(s));
       }catch{
@@ -523,7 +580,50 @@
       for(const p of doc.querySelectorAll('[data-profile-coat], [data-collar-angle]'))p.setAttribute('fill',coat);
       return new XMLSerializer().serializeToString(doc.documentElement);
     }
+    renderRoomButton(){
+      const fig=byId('wm-telescopic-preview');
+      if(!fig)return;
+      let button=byId('wm-telescopic-room-view');
+      if(!button){
+        button=document.createElement('button');
+        button.type='button';button.id='wm-telescopic-room-view';
+        button.className='wm-telescopic-small-action';
+        button.textContent='Room view';
+        button.setAttribute('aria-describedby','wm-telescopic-room-status');
+        const status=document.createElement('span');
+        status.id='wm-telescopic-room-status'; status.setAttribute('role','status');
+        status.setAttribute('aria-live','polite');status.style.display='block';
+        status.style.fontSize='.75rem';status.style.color='#334155';
+        const controls=document.createElement('div');
+        controls.style.textAlign='center';controls.style.margin='.25rem auto';
+        controls.append(button,status);fig.append(controls);
+        button.addEventListener('click',()=>this.openRoomView(button));
+      }
+      button.hidden=false;button.disabled=false;
+    }
+    async openRoomView(button){
+      if(!this.current||!this.displayedSvg||!this.slideSvg||byId('wm-telescopic-motion')?.disabled)return;
+      const captured=this.current;
+      button.disabled=true;button.textContent='Loading room view…';
+      text('wm-telescopic-room-status','');
+      try{
+        const room=await loadRoomModule();
+        if(this.current!==captured||!this.displayedSvg||!this.slideSvg)return;
+        const {s}=captured;
+        await room.open(this.displayedSvg,{
+          widthMm:s.width,heightMm:s.height,finish:s.finish,sceneBase:roomBase,
+          closedSvg:this.slideSvg,initialOpen:this.slideOpen,
+          note:'Illustrative room only. Glass, finish and fabric appearance may differ from actual samples.'
+        });
+      }catch{
+        text('wm-telescopic-room-status','Room view is temporarily unavailable. The drawing and estimate are unchanged.');
+      }finally{
+        button.textContent='Room view';
+        button.disabled=Boolean(byId('wm-telescopic-motion')?.disabled);
+      }
+    }
     showDrawing(svg){
+      this.displayedSvg=svg;
       if(this.drawing) URL.revokeObjectURL(this.drawing);
       this.drawing=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
       const image=byId('wm-telescopic-preview')?.querySelector('img');
@@ -609,12 +709,12 @@
       clearTimeout(this.settleTimer);
       const motion=new AbortController();
       this.motionListener=motion;
-      control.disabled=true;
+      control.disabled=true;assign(byId('wm-telescopic-room-view'),'disabled',true);
       text('wm-telescopic-motion-status',open?'Opening panels…':'Closing panels…');
       const done=()=>{
         if(motion.signal.aborted)return;
         this.slideOpen=open;
-        control.disabled=false;
+        control.disabled=false;assign(byId('wm-telescopic-room-view'),'disabled',false);
         this.setMotionControl(open,panels);
         control.setAttribute('aria-pressed',String(open));
         text('wm-telescopic-motion-status',measure?
@@ -625,7 +725,7 @@
         }
       };
       image.addEventListener('load',()=>{this.settleTimer=setTimeout(done,reduce?0:motionMs);},{once:true,signal:motion.signal});
-      image.addEventListener('error',()=>{control.disabled=false;text('wm-telescopic-motion-status','Movement preview could not load. Try again.');},{once:true,signal:motion.signal});
+      image.addEventListener('error',()=>{control.disabled=false;assign(byId('wm-telescopic-room-view'),'disabled',false);text('wm-telescopic-motion-status','Movement preview could not load. Try again.');},{once:true,signal:motion.signal});
       this.showDrawing(new XMLSerializer().serializeToString(doc.documentElement));
     }
     serviceNote(area){
