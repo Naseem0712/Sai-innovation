@@ -178,3 +178,20 @@ button.wm-telescopic-motion.wm-telescopic-motion-surface:disabled {
   position:absolute; width:1px; height:1px; min-height:0!important; padding:0;
   margin:-1px!important; border:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
 }
+
+
+/* Ready-package sizing shows finish and delivery beside the opening fields;
+   all previous panel/glass/fabric options remain in the existing Customize details. */
+.wm-telescopic-main-fields .wm-telescopic-package-finish,
+.wm-telescopic-main-fields .wm-telescopic-package-service { grid-column:span 2; }
+.wm-telescopic-package-guide {
+  margin:.25rem 0 .5rem; color:#334155;
+  font-size:.75rem; line-height:1.35;
+}
+@media (max-width:390px) {
+  .wm-telescopic-main-fields .wm-telescopic-package-service { grid-column:1/-1; }
+  .wm-telescopic-main-fields .wm-telescopic-package-finish { grid-column:1/-1; }
+}
+
+.wm-telescopic-package-glass { margin:.12rem 0 .3rem; color:#334155; font-size:.75rem; line-height:1.25; }
+.wm-telescopic-package-glass:empty { display:none; }

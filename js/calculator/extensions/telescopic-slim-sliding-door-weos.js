@@ -48,6 +48,18 @@
     field.disabled=false;
   };
   const assign = (el,key,val) => { if(el) el[key]=val; };
+  // Match the authoritative public WEOS drawing envelope (500,000 UTF-8
+  // bytes); dense multi-panel designs can legitimately exceed 200,000 chars.
+  const verifiedDrawing=(svg,panelCount)=>{
+    if(typeof svg!=='string'||new TextEncoder().encode(svg).length>500000||
+       !/^\s*<svg[\s>]/.test(svg)||/<(?:script|foreignObject|iframe|image|use)\b|\son[a-z]+\s*=|\b(?:href|xlink:href)\s*=/i.test(svg))return null;
+    const doc=new DOMParser().parseFromString(svg,'image/svg+xml');
+    const root=doc.documentElement;
+    if(root.localName!=='svg'||doc.querySelector('parsererror'))return null;
+    const leaves=root.querySelectorAll('g[data-partition-panel][data-draft-panel]');
+    if(!Number.isInteger(panelCount)||panelCount<2||leaves.length!==panelCount)return null;
+    return root;
+  };
   class Telescopic extends PriceCalculatorBase {
     constructor(...args) {
       super(...args);
@@ -142,17 +154,82 @@
         assign(byId('wm-telescopic-retry'),'hidden',false);
       } finally {this.loadingOptions=false;}
     }
+    validateReadyPackage(option){
+      const p=option?.readyPackage,d=this.optionData;
+      if(!p||!d||!this.autoLayout||p.configuration!=='auto')return false;
+      if(!option.allowedGlasses?.includes(p.glass)||!d.glasses.some(g=>g.id===p.glass))return false;
+      if(p.accentGlass!=null&&(!option.allowedAccentGlasses?.includes(p.accentGlass)||p.accentGlass===p.glass||
+        !d.glasses.some(g=>g.id===p.accentGlass&&(!option.accentGlassThicknessMatch||
+          g.thicknessMm===d.glasses.find(g=>g.id===p.glass)?.thicknessMm))))return false;
+      if(Boolean(option.allowedAccentGlasses?.length)!==Boolean(p.accentGlass))return false;
+      return p.fabricMode==='none'&&p.fabricPanel==null&&p.fabricZone==null&&p.fabricPattern==null;
+    }
+    setupPackageControls(){
+      const container=byId(this.containerId);
+      if(!container||container.dataset.readyPackageControls==='true')return;
+      if(!this.optionData?.designPresets?.some(p=>this.validateReadyPackage(p)))return;
+      const main=container.querySelector('.wm-telescopic-main-fields');
+      const advanced=byId('calc-design-preset')?.closest('.wm-telescopic-options-fields');
+      const layout=byId('calc-panel-config')?.closest('.calc-group');
+      const finish=byId('calc-color')?.closest('.calc-group');
+      const service=byId('calc-service-area')?.closest('.calc-group');
+      if(!main||!advanced||!layout||!finish||!service)return;
+      // Keep actual selects with their existing events and pricing roles;
+      // move finish and service location to the simple sizing controls.
+      finish.classList.add('wm-telescopic-package-finish');
+      service.classList.add('wm-telescopic-package-service');
+      main.append(finish,service);
+      advanced.prepend(layout);
+      const layoutNote=byId('wm-telescopic-auto-layout');
+      if(layoutNote){
+        const glassNote=document.createElement('p');
+        glassNote.id='wm-telescopic-package-glass';
+        glassNote.className='wm-telescopic-package-glass';
+        layoutNote.after(glassNote);
+      }
+      const heading=advanced.closest('details')?.querySelector('summary');
+      if(heading)heading.textContent='Customize layout, glass & estimate details';
+      container.dataset.readyPackageControls='true';
+    }
+    applyReadyPackage(option,{closeGallery=false}={}){
+      if(!this.validateReadyPackage(option))return false;
+      const p=option.readyPackage;
+      // Choosing a new package explicitly replaces prior custom glazing and
+      // panel choices, but never changes the user's opening, finish, or delivery.
+      byId('calc-design-preset').value=option.id;
+      byId('calc-panel-config').value=p.configuration;
+      this.fabricZones=[];this.priorFabricZone='';this.fabricPatternChoice='';
+      this.refreshGlassOptions();
+      byId('calc-glass').value=p.glass;
+      this.refreshDecorativeOptions(p);
+      const accent=byId('calc-accent-glass');
+      if(accent&&p.accentGlass!=null)accent.value=p.accentGlass;
+      const mode=byId('calc-fabric-mode');
+      if(mode)mode.value=p.fabricMode;
+      this.refreshFabricFields(p);
+      this.touched=true;this.publicLinkError=null;
+      this.syncGallery();
+      if(closeGallery){
+        const gallery=byId('wm-telescopic-design-gallery');
+        if(gallery)gallery.open=false;
+        const details=byId('calc-design-preset')?.closest('details.wm-telescopic-options');
+        if(details)details.open=false;
+      }
+      return true;
+    }
     renderGallery(){
       const field=byId('calc-design-preset');
       const options=this.optionData?.designPresets||[];
       if(!field||!options.some(x=>x.thumbnailUrl))return;
+      this.setupPackageControls();
+      const hasPackages=options.some(x=>this.validateReadyPackage(x));
       let gallery=byId('wm-telescopic-design-gallery');
       if(!gallery){
         gallery=document.createElement('details');
         gallery.id='wm-telescopic-design-gallery';
         gallery.className='wm-telescopic-gallery';
         const summary=document.createElement('summary');
-        summary.textContent='Browse design gallery ('+options.filter(x=>x.thumbnailUrl).length+' designs)';
+        summary.textContent='Browse design gallery ('+options.filter(x=>x.thumbnailUrl).length+(hasPackages?' ready packages)':' designs)');
         gallery.append(summary);
         const section=field.closest('details.wm-telescopic-options');
         if(section)section.before(gallery);
@@ -160,6 +237,12 @@
       }
       const grid=document.createElement('div');
       grid.className='wm-telescopic-gallery-groups';
+      if(hasPackages){
+        const note=document.createElement('p');
+        note.className='wm-telescopic-package-guide';
+        note.textContent='Choose a ready package to load its complete design and matching glass with automatic panel count. Change your opening size or finish; previous custom glass and layout selections are replaced. Extra options remain under Customize.';
+        grid.append(note);
+      }
       for(const [category,label] of [['glass','Glass patterns'],['arches','Arched designs'],['georgian','Georgian & geometric designs']]){
         const cards=options.filter(x=>(x.category||'glass')===category&&x.thumbnailUrl);
         if(!cards.length)continue;
@@ -174,14 +257,22 @@
           const button=document.createElement('button');
           button.type='button';button.className='wm-telescopic-gallery-card';
           button.dataset.designPreset=option.id;button.setAttribute('aria-pressed','false');
+          if(hasPackages)button.setAttribute('aria-label','Load ready package: '+option.label);
           const img=new Image();img.src=imageUrl.href;img.alt='';img.loading='lazy';img.decoding='async';
           const name=document.createElement('span');name.textContent=option.label;
           button.append(img,name);
           button.addEventListener('click',()=>{
-            field.value=option.id;
-            this.fabricZones=[];this.priorFabricZone='';this.touched=true;this.publicLinkError=null;
-            this.refreshGlassOptions();this.refreshDecorativeOptions();this.syncGallery();
-            const section=field.closest('details.wm-telescopic-options');if(section)section.open=true;
+            if(hasPackages){
+              if(!this.applyReadyPackage(option,{closeGallery:true})){
+                text('wm-telescopic-status','This ready package is temporarily unavailable. Choose another design or use Customize.');
+                return;
+              }
+            }else{
+              field.value=option.id;
+              this.fabricZones=[];this.priorFabricZone='';this.touched=true;this.publicLinkError=null;
+              this.refreshGlassOptions();this.refreshDecorativeOptions();this.syncGallery();
+              const section=field.closest('details.wm-telescopic-options');if(section)section.open=true;
+            }
             this.calculate();
           });
           row.append(button);
@@ -214,6 +305,12 @@
         field.value=value;return true;
       };
       if(!setOption('designPreset','calc-design-preset')){error();return;}
+      // A shared link that names just a design and simple dimensions opens
+      // the ready package. Links with explicit glazing/layout/fabric retain
+      // exactly those advanced choices; the package must not overwrite them.
+      const packageOnly=!['configuration','glass','accentGlass','fabricMode','fabricPattern','fabricPanel','fabricZone'].some(key=>params.has(key));
+      const preset=this.optionData?.designPresets?.find(x=>x.id===params.get('designPreset'));
+      if(packageOnly&&this.validateReadyPackage(preset))this.applyReadyPackage(preset);
       this.refreshGlassOptions();
       if(!setOption('configuration','calc-panel-config')||!setOption('glass','calc-glass')||
         !setOption('finish','calc-color')||!setOption('serviceArea','calc-service-area')){error();return;}
@@ -231,13 +328,13 @@
         if(params.has('height_mm'))byId('calc-height').value=params.get('height_mm');
       }
       if(params.has('qty'))byId('calc-number').value=params.get('qty');
-      this.fabricZones=[];this.priorFabricZone='';this.refreshDecorativeOptions();
+      this.fabricZones=[];this.priorFabricZone='';this.refreshDecorativeOptions(packageOnly?preset?.readyPackage||{}:{});
       if(params.has('accentGlass')&&(byId('calc-accent-glass')?.disabled||!setOption('accentGlass','calc-accent-glass'))){error();return;}
       if(!this.restoreFabricLink(params)){error();return;}
       this.updateUnitHints();
       this.syncGallery();
       const gallery=byId('wm-telescopic-design-gallery');
-      if(gallery){const outer=byId('calc-design-preset')?.closest('details.wm-telescopic-options');if(outer)outer.open=true;gallery.open=true;}
+      if(gallery&&!packageOnly){const outer=byId('calc-design-preset')?.closest('details.wm-telescopic-options');if(outer)outer.open=true;gallery.open=true;}
       this.touched=true;
     }
     restoreFabricLink(params){
@@ -378,8 +475,13 @@
       const panel=byId('calc-fabric-panel');
       assign(byId('wm-telescopic-fabric-panel-group'),'hidden',mode!=='one-panel');
       if(mode==='one-panel'&&panels.length){
-        formatOptions('calc-fabric-panel',panels,String(prior.fabricPanel||1));
-        if(prior.fabricPanel&&panels.some(x=>x.id===String(prior.fabricPanel)))panel.value=String(prior.fabricPanel);
+        const previous=String(prior.fabricPanel||panel?.value||'');
+        formatOptions('calc-fabric-panel',panels,previous||'1');
+        if(previous&&panels.some(x=>x.id===previous))panel.value=previous;
+        else if(previous&&panel){
+          panel.prepend(new Option('Choose a valid panel',''));
+          panel.value='';
+        }
       }
       const zones=(this.fabricZones||[]).filter(z=>Number.isInteger(z.panel)&&z.panel>=1&&z.panel<=6&&/^1[A-Z]{0,12}$/.test(z.zone)&&typeof z.label==='string').map(z=>({id:z.panel+'_'+z.zone,label:z.label.slice(0,95)}));
       const zone=byId('calc-fabric-zone');
@@ -413,7 +515,11 @@
           if(m){selection.fabricMode=fabricMode;selection.fabricPanel=Number(m[1]);selection.fabricZone=m[2];}
         } else if(fabricMode!=='none'){
           selection.fabricMode=fabricMode;
-          if(fabricMode==='one-panel')selection.fabricPanel=Number(v('calc-fabric-panel'))||1;
+          if(fabricMode==='one-panel'){
+            const panel=Number(v('calc-fabric-panel'));
+            if(!Number.isInteger(panel)||panel<1||panel>6)return null;
+            selection.fabricPanel=panel;
+          }
         }
         const pattern=this.fabricPatternChoice;
         if(selection.fabricMode&&this.optionData?.fabricPatterns?.some(x=>x.id===pattern))selection.fabricPattern=pattern;
@@ -427,6 +533,7 @@
       text('wm-telescopic-room-status','');
       assign(byId(this.containerId),'telescopicEstimateStatus',null);
       text('wm-telescopic-auto-layout','');
+      text('wm-telescopic-package-glass','');
       text('wm-telescopic-region-note','');
       assign(byId('wm-telescopic-extras'),'hidden',true);
       text('calc-area-display','');
@@ -460,7 +567,11 @@
       this.clearResult();
       assign(byId('wm-telescopic-retry'),'hidden',true);
       assign(byId('wm-telescopic-stack-group'),'hidden',byId('calc-panel-config')?.value==='2+2');
-      if(!s){text('wm-telescopic-status','Enter the finished opening width, height and quantity.');return;}
+      if(!s){
+        const missingPanel=byId('calc-fabric-mode')?.value==='one-panel'&&!byId('calc-fabric-panel')?.value;
+        text('wm-telescopic-status',missingPanel?'Choose a valid panel for the selected fabric coverage.':'Enter the finished opening width, height and quantity.');
+        return;
+      }
       const maxHeight=Number(this.optionData?.limits?.heightMaxMm);
       if(maxHeight>0&&s.height>maxHeight){
         text('wm-telescopic-status','Maximum opening height is '+decimals.format(maxHeight)+' mm'+(maxHeight===3048?' (10 ft).':'.'));
@@ -484,6 +595,7 @@
               : tooWide ? '1+1 is limited to 6 ft. Select Auto or another layout.'
               : 'This layout or glass option does not fit this opening. Try Auto layout or change the selection.';
             text('wm-telescopic-status',message);
+            if(s.configuration!=='auto'&&!overPreview){const details=byId('calc-panel-config')?.closest('details');if(details)details.open=true;}
             assign(byId('wm-telescopic-preview'),'hidden',true);
             assign(byId('wm-telescopic-measured-quote'),'hidden',!overPreview);
           }
@@ -504,6 +616,8 @@
         if(s.accentGlass&&d.accentGlass!==s.accentGlass)throw new Error('Wrong accent');
         if(s.fabricPattern&&d.fabricPattern!==s.fabricPattern)throw new Error('Wrong fabric pattern');
         if(s.fabricPanel&&d.fabricPanel!==s.fabricPanel||s.fabricZone&&d.fabricZone!==s.fabricZone)throw new Error('Wrong fabric coverage');
+        const nativeDrawing=verifiedDrawing(d.svg,d.layoutDecision?.panelCount);
+        if(!nativeDrawing)throw new Error('Drawing validation failed');
         this.lastPanelCount=d.layoutDecision?.panelCount;
         this.fabricZones=Array.isArray(d.fabricZones)?d.fabricZones.slice(0,50):[];
         if(this.fabricEnabled)this.refreshFabricFields();
@@ -514,6 +628,10 @@
         const panelWidth=d.layoutDecision?.panelWidthMm|| (widths.length?Math.max(...widths):null);
         const prefix=s.configuration==='auto'?'Auto selected ':'Selected ';
         text('wm-telescopic-auto-layout',prefix+d.configuration+(panelWidth?' · '+decimals.format(panelWidth/304.8)+' ft ('+decimals.format(panelWidth)+' mm) per panel':'')+(d.configuration==='2+2'?' · centre opening':'')+(d.layoutDecision?.wideFallback?' · wide-panel layout':'')+'.');
+        // When the advanced details are collapsed the selected glass still
+        // appears in the package result; no internally priced cost is exposed.
+        const packageNote=byId('wm-telescopic-package-glass');
+        if(packageNote)packageNote.textContent=[d.glassLabel,d.accentGlassLabel?'Accent: '+d.accentGlassLabel:''].filter(Boolean).join(' · ');
         this.lastCalculatedAmounts=designOnly?null:{perWindowCost:amount.unitPrice,subtotal:amount.lineTotal};
         text('calc-result-per-window',designOnly?'By quote':currency.format(amount.unitPrice));
         text('calc-result-total',designOnly?'By quote':currency.format(amount.lineTotal));
@@ -523,7 +641,9 @@
         }
         text('wm-telescopic-weight','Estimated weight: '+this.weightLabel(d,s.qty));
         const provisionalTrack=!designOnly&&d.trackVerified===false;
-        text('wm-telescopic-status',designOnly?'Design ready. Track and fitting need confirmation before pricing.':
+        const pendingFabric=byId('calc-fabric-mode')?.value==='one-zone'&&!s.fabricZone;
+        text('wm-telescopic-status',pendingFabric?'Choose the required glass zone. The preview and amount currently exclude fabric glass.':
+          designOnly?'Design ready. Track and fitting need confirmation before pricing.':
           provisionalTrack?'Budget includes track allowance. Final track and support need a site check.':'');
         text('wm-telescopic-region-note',designOnly?'Planning drawing only. Confirm track specification and installation separately.':this.serviceNote(s.serviceArea));
         assign(byId('wm-telescopic-measured-quote'),'hidden',!designOnly);
@@ -541,10 +661,10 @@
         if(typeof d.fixingNote==='string'&&d.fixingNote.length<=500)spec.push(d.fixingNote);
         text('wm-telescopic-spec',spec.join(' · '));
         assign(byId('wm-telescopic-site-notes'),'hidden',!spec.length);
-        assign(byId('calc-user-form')?.querySelector('[type=submit]'),'disabled',designOnly);
+        assign(byId('calc-user-form')?.querySelector('[type=submit]'),'disabled',designOnly||pendingFabric);
         const f=byId('wm-telescopic-preview');
         const svg=d.svg;
-        if(f&&typeof svg==='string'&&svg.length<=200000&&/^\s*<svg[\s>]/.test(svg)&&!/<(?:script|foreignObject|iframe|image|use)\b|\son[a-z]+\s*=|\b(?:href|xlink:href)\s*=/i.test(svg)){
+        if(f){
           this.slideSvg=this.tint(svg,s.finish);
           const viewBox=new DOMParser().parseFromString(this.slideSvg,'image/svg+xml').documentElement
             .getAttribute('viewBox')?.trim().split(/[,\s]+/).map(Number);
@@ -554,7 +674,7 @@
           const image=f.querySelector('img');
           image.alt=d.configuration+' telescopic partition – '+s.width+' by '+s.height+' mm';
           f.classList.add('has-preview');
-          assign(byId(this.containerId),'telescopicEstimateStatus',d.status);
+          assign(byId(this.containerId),'telescopicEstimateStatus',pendingFabric?null:d.status);
           const nodes=this.panelNodes(new DOMParser().parseFromString(svg,'image/svg+xml'));
           this.setMotionControl(false,nodes);
           assign(byId('wm-telescopic-motion'),'hidden',!nodes.length);
@@ -562,12 +682,15 @@
           if(drawingArea)drawingArea.style.cursor=nodes.length?'pointer':'';
           text('wm-telescopic-motion-status',nodes.length?'Tap the drawing to slide.':'');
           this.renderRoomButton();
-        }
+        } else throw new Error('Drawing validation failed');
         if(!designOnly&&this.touched&&typeof trackCalculatorCalculation==='function')trackCalculatorCalculation(amount.lineTotal,Number(d.areaSqft)||0,{layout:d.configuration,glass:s.glass,finish:s.finish},this.productId,JSON.stringify(s));
-      }catch{
+      }catch(error){
         if(this.generation!==generation)return;
+        this.clearResult();
         assign(byId('wm-telescopic-preview'),'hidden',true);
-        text('wm-telescopic-status','The live estimate could not load. Try again or request a measured quote.');
+        text('wm-telescopic-status',error?.message==='Drawing validation failed'
+          ?'The drawing did not match the returned panel layout. Retry the estimate or request a measured quote.'
+          :'The live estimate could not load. Try again or request a measured quote.');
         assign(byId('wm-telescopic-retry'),'hidden',false);
       }finally{clearTimeout(timer);if(this.generation===generation)this.pendingKey=null;}
     }
@@ -798,7 +921,8 @@
     }
     savedEstimate(){
       const c=this.current;
-      if(!c||!['budget','measured_quote'].includes(c.d.status)||!this.slideSvg||JSON.stringify(this.getSelection())!==c.key)return null;
+      if(!c||!['budget','measured_quote'].includes(c.d.status)||!this.slideSvg||JSON.stringify(this.getSelection())!==c.key||
+        (byId('calc-fabric-mode')?.value==='one-zone'&&!c.s.fabricZone))return null;
       const {s,d}=c;
       const selection=this.getCalculatorSelections();
       const measured=d.status==='measured_quote';
@@ -835,7 +959,8 @@
       return {width:s.width,height:s.height,unit:'mm',numberOfWindows:s.qty,panelConfig:current.d.configuration,profile:'Imported 16 × 45 mm telescopic system',glass:current.d.glassLabel||label('calc-glass'),design:label('calc-design-preset'),color:label('calc-color'),scope:this.serviceNote(s.serviceArea)};
     }
     submitUserDetails(userDetails){
-      if(this.isSubmittingEmail||!this.current||this.current.d.status!=='budget'||JSON.stringify(this.getSelection())!==JSON.stringify(this.current.s))return;
+      if(this.isSubmittingEmail||!this.current||this.current.d.status!=='budget'||JSON.stringify(this.getSelection())!==JSON.stringify(this.current.s)||
+        (byId('calc-fabric-mode')?.value==='one-zone'&&!this.current.s.fabricZone))return;
       const d=this.current.d, s=this.getCalculatorSelections(), p=d.priceBeforeGst;
       this.isSubmittingEmail=true;
       const lines=['Telescopic partition quote request',...Object.entries(s).map(([k,v])=>k+': '+v),'Estimate (before GST): '+currency.format(p.lineTotal)];
