@@ -144,3 +144,14 @@ button.wm-telescopic-motion:focus-visible, .wm-telescopic-small-action:focus-vis
 .wm-telescopic-fabric-choices label:has(input:checked){border-color:#795729;box-shadow:inset 0 0 0 1px #795729}
 .wm-telescopic-fabric-choices img{grid-column:2;display:block;width:100%;height:3.2rem;object-fit:cover;border-radius:.19rem;background:#eee8dc}
 .wm-telescopic-fabric-choices span{grid-column:1/-1;overflow-wrap:anywhere}
+
+/* Native 16 × 45 mm pattern thumbnail chooser; sizing/pricing stay API-owned. */
+.wm-telescopic-gallery { margin:.45rem 0; min-width:0; }
+.wm-telescopic-gallery > summary { padding:.45rem 0!important; min-height:44px; color:#123562; }
+.wm-telescopic-gallery-heading { font-size:.75rem; font-weight:700; color:#334155; margin:.55rem 0 .25rem; }
+.wm-telescopic-gallery-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,94px),1fr));gap:.35rem; }
+.wm-telescopic-gallery-card { min-width:0; min-height:44px; padding:.3rem; display:flex; flex-direction:column; gap:.25rem; align-items:center; justify-content:start; border:1px solid #cbd5e1; border-radius:.5rem; background:#fff; color:#1f2937; cursor:pointer; text-align:center; font:600 .69rem/1.25 system-ui; }
+.wm-telescopic-gallery-card[aria-pressed="true"] { border:2px solid #315989; padding:calc(.3rem - 1px); background:#eef6ff; }
+.wm-telescopic-gallery-card:focus-visible { outline:2px solid #3c77ae; outline-offset:2px; }
+.wm-telescopic-gallery-card img { width:100%; height:70px; object-fit:contain; }
+.wm-telescopic-gallery-card span { overflow-wrap:anywhere; }

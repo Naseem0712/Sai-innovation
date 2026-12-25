@@ -39,7 +39,7 @@
     }
     setupEventListeners() {
       const container=byId(this.containerId);
-      ['input','change'].forEach(event=>container?.addEventListener(event,e=>{if(e.isTrusted&&e.target.closest('input:not([id^=calc-user]),select:not([id^=calc-user])'))this.touched=true;},true));
+      ['input','change'].forEach(event=>container?.addEventListener(event,e=>{if(e.isTrusted&&e.target.closest('input:not([id^=calc-user]),select:not([id^=calc-user])')){this.touched=true;this.publicLinkError=null;}},true));
       super.setupEventListeners();
       document.querySelectorAll('[data-wm-tel-size]').forEach(link=>link.addEventListener('click',()=>{
         const [width,height,layout]=link.dataset.wmTelSize.split(',');
@@ -50,7 +50,7 @@
         this.touched=true;
         this.updateUnitHints();
         this.updateAreaDisplay();
-        this.fabricZones=[]; this.priorFabricZone='';
+        this.fabricZones=[]; this.priorFabricZone='';this.publicLinkError=null;
         if(this.optionsReady){
           const field=byId('calc-panel-config');
           if(field&&Array.from(field.options).some(option=>option.value===layout))field.value=layout;
@@ -66,6 +66,7 @@
         this.fabricZones=[]; this.priorFabricZone='';
         this.refreshGlassOptions();
         this.refreshDecorativeOptions();
+        this.syncGallery();
         this.calculate();
       });
       byId('calc-glass')?.addEventListener('change',()=>{this.refreshDecorativeOptions();this.calculate();});
@@ -105,15 +106,114 @@
         this.optionsReady=true;
         const store=window.WoodenMaxQuoteStore;
         const editing=store?.get?.(store?.getEditing?.());
-        if(!this.pendingSampleLayout&&editing?.telescopicEstimate && new URL(editing.pageUrl,location.href).pathname===location.pathname)
+        if(!new URLSearchParams(location.hash.slice(1)).has('designPreset')&&!this.pendingSampleLayout&&editing?.telescopicEstimate && new URL(editing.pageUrl,location.href).pathname===location.pathname)
           this.restoreSelection(editing.telescopicEstimate.selection);
         this.pendingSampleLayout=null;
+        this.renderGallery();
+        this.restorePublicLink();
         this.calculate();
       } catch {
         assign(byId('wm-telescopic-preview'),'hidden',true);
         text('wm-telescopic-status','Calculator options are temporarily unavailable. Try again or ask for a measured quote.');
         assign(byId('wm-telescopic-retry'),'hidden',false);
       } finally {this.loadingOptions=false;}
+    }
+    renderGallery(){
+      const field=byId('calc-design-preset');
+      const options=this.optionData?.designPresets||[];
+      if(!field||!options.some(x=>x.thumbnailUrl))return;
+      let gallery=byId('wm-telescopic-design-gallery');
+      if(!gallery){
+        gallery=document.createElement('details');
+        gallery.id='wm-telescopic-design-gallery';
+        gallery.className='wm-telescopic-gallery';
+        const summary=document.createElement('summary');
+        summary.textContent='Browse design gallery ('+options.filter(x=>x.thumbnailUrl).length+' designs)';
+        gallery.append(summary);
+        const section=field.closest('details.wm-telescopic-options');
+        if(section)section.before(gallery);
+        else field.closest('.wm-telescopic-options-fields')?.after(gallery);
+      }
+      const grid=document.createElement('div');
+      grid.className='wm-telescopic-gallery-groups';
+      for(const [category,label] of [['glass','Glass patterns'],['arches','Arched designs'],['georgian','Georgian & geometric designs']]){
+        const cards=options.filter(x=>(x.category||'glass')===category&&x.thumbnailUrl);
+        if(!cards.length)continue;
+        const heading=document.createElement('p');
+        heading.className='wm-telescopic-gallery-heading';
+        heading.textContent=label;
+        const row=document.createElement('div');
+        row.className='wm-telescopic-gallery-grid';
+        for(const option of cards){
+          const imageUrl=new URL(option.thumbnailUrl,base);
+          if(imageUrl.origin!==new URL(base).origin||imageUrl.pathname!==new URL(base+'telescopic-gallery/'+option.id).pathname)continue;
+          const button=document.createElement('button');
+          button.type='button';button.className='wm-telescopic-gallery-card';
+          button.dataset.designPreset=option.id;button.setAttribute('aria-pressed','false');
+          const img=new Image();img.src=imageUrl.href;img.alt='';img.loading='lazy';img.decoding='async';
+          const name=document.createElement('span');name.textContent=option.label;
+          button.append(img,name);
+          button.addEventListener('click',()=>{
+            field.value=option.id;
+            this.fabricZones=[];this.priorFabricZone='';this.touched=true;this.publicLinkError=null;
+            this.refreshGlassOptions();this.refreshDecorativeOptions();this.syncGallery();
+            const section=field.closest('details.wm-telescopic-options');if(section)section.open=true;
+            this.calculate();
+          });
+          row.append(button);
+        }
+        grid.append(heading,row);
+      }
+      gallery.querySelector('.wm-telescopic-gallery-groups')?.remove();
+      gallery.append(grid);
+      this.syncGallery();
+    }
+    syncGallery(){
+      const current=byId('calc-design-preset')?.value;
+      byId('wm-telescopic-design-gallery')?.querySelectorAll('button[data-design-preset]').forEach(button=>{
+        button.setAttribute('aria-pressed',String(button.dataset.designPreset===current));
+      });
+    }
+    restorePublicLink(){
+      const params=new URLSearchParams(location.hash.slice(1));
+      if(!params.has('designPreset'))return;
+      const error=()=>{
+        this.publicLinkError='This shared design link has an unsupported or incompatible option. Choose the required design and settings again.';
+        const gallery=byId('wm-telescopic-design-gallery');
+        const outer=byId('calc-design-preset')?.closest('details.wm-telescopic-options');
+        if(outer)outer.open=true;
+      };
+      const setOption=(key,id)=>{
+        if(!params.has(key))return true;
+        const field=byId(id),value=params.get(key);
+        if(!field||!Array.from(field.options).some(o=>o.value===value))return false;
+        field.value=value;return true;
+      };
+      if(!setOption('designPreset','calc-design-preset')){error();return;}
+      this.refreshGlassOptions();
+      if(!setOption('configuration','calc-panel-config')||!setOption('glass','calc-glass')||
+        !setOption('finish','calc-color')||!setOption('serviceArea','calc-service-area')){error();return;}
+      for(const [key,id] of [['width_mm','calc-width'],['height_mm','calc-height']]){
+        if(!params.has(key))continue;
+        const value=params.get(key);
+        if(!/^\d+(?:\.\d{1,2})?$/.test(value)||Number(value)<=0){error();return;}
+      }
+      if(params.has('qty')&&(!/^\d+$/.test(params.get('qty'))||Number(params.get('qty'))<1||Number(params.get('qty'))>20)){error();return;}
+      if(params.has('width_mm')||params.has('height_mm')){
+        const prior=this.getSelection();
+        if(prior){byId('calc-width').value=prior.width;byId('calc-height').value=prior.height;}
+        byId('calc-unit').value='mm';
+        if(params.has('width_mm'))byId('calc-width').value=params.get('width_mm');
+        if(params.has('height_mm'))byId('calc-height').value=params.get('height_mm');
+      }
+      if(params.has('qty'))byId('calc-number').value=params.get('qty');
+      this.fabricZones=[];this.priorFabricZone='';this.refreshDecorativeOptions();
+      if(params.has('accentGlass')&&(byId('calc-accent-glass')?.disabled||!setOption('accentGlass','calc-accent-glass'))){error();return;}
+      this.updateUnitHints();
+      this.syncGallery();
+      const gallery=byId('wm-telescopic-design-gallery');
+      if(gallery){const outer=byId('calc-design-preset')?.closest('details.wm-telescopic-options');if(outer)outer.open=true;gallery.open=true;}
+      this.touched=true;
     }
     restoreSelection(s){
       if(!this.optionsReady||!s)return;
@@ -127,6 +227,7 @@
       this.priorFabricZone=Number.isInteger(s.fabricPanel)&&s.fabricZone?s.fabricPanel+'_'+s.fabricZone:'';
       this.refreshDecorativeOptions(s);
       set('calc-service-area',s.serviceArea==='outside_hyderabad'?'outside_telangana':s.serviceArea);
+      this.syncGallery();
       this.calculate();
     }
     refreshGlassOptions(){
@@ -287,6 +388,7 @@
     }
     calculate(force=false){
       if(!this.optionsReady) return;
+      if(this.publicLinkError){this.clearResult();text('wm-telescopic-status',this.publicLinkError);return;}
       const s=this.getSelection(), key=s?JSON.stringify(s):null;
       if(!force&&key&&(key===this.pendingKey||key===this.current?.key))return;
       this.pendingKey=key;
