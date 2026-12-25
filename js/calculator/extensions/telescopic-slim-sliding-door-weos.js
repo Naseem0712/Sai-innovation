@@ -249,10 +249,15 @@
       const preset=d.designPresets.find(x=>x.id===byId('calc-design-preset')?.value);
       const baseGlass=byId('calc-glass').value;
       const allowedAccents=preset?.allowedAccentGlasses||[];
-      const accents=d.glasses.filter(x=>allowedAccents.includes(x.id)&&x.id!==baseGlass);
+      const matchedThickness=preset?.accentGlassThicknessMatch===true;
+      const baseThickness=d.glasses.find(x=>x.id===baseGlass)?.thicknessMm;
+      const accents=d.glasses.filter(x=>allowedAccents.includes(x.id)&&x.id!==baseGlass&&
+        (!matchedThickness||(Number(baseThickness)>0&&Number(x.thicknessMm)===Number(baseThickness))));
       const accent=byId('calc-accent-glass');
       const baseLabel=document.querySelector('label[for="calc-glass"]');
-      if(baseLabel)baseLabel.textContent=accents.length?'Base / outside glass':'Glass type';
+      const accentLabel=document.querySelector('label[for="calc-accent-glass"]');
+      if(baseLabel)baseLabel.textContent=accents.length?(matchedThickness?'Main / inside arch glass':'Base / outside glass'):'Glass type';
+      if(accentLabel)accentLabel.textContent=matchedThickness?'Outer glass around arch (same thickness)':'Accent glass inside pattern';
       assign(byId('wm-telescopic-accent-group'),'hidden',!accents.length);
       if(accents.length){
         formatOptions('calc-accent-glass',accents,prior.accentGlass||byId(this.containerId)?.dataset.defaultAccentGlass||(baseGlass==='fluted_8_brown'?'fluted_8_clear':'fluted_8_brown'));
