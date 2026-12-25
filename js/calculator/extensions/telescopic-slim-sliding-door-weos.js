@@ -23,8 +23,8 @@
       document.head.append(el);
     });
     roomModulePromise=Promise.all([
-      load('css',roomBase+'room-view.css?v=20261225-room-v2'),
-      typeof window.WeosRoomPreview?.open==='function'?Promise.resolve():load('js',roomBase+'room-view.js?v=20261225-room-v2')
+      load('css',roomBase+'room-view.css?v=20261225-room-v7'),
+      typeof window.WeosRoomPreview?.open==='function'?Promise.resolve():load('js',roomBase+'room-view.js?v=20261225-room-v7')
     ]).then(()=>{
       if(typeof window.WeosRoomPreview?.open!=='function')throw new Error('Room view unavailable');
       return window.WeosRoomPreview;
@@ -437,6 +437,7 @@
       this.setMotionControl(false);
       assign(byId('wm-telescopic-site-notes'),'hidden',true);
       text('wm-telescopic-supply','—'); text('wm-telescopic-fitting','—');
+      byId('wm-telescopic-motion-status')?.removeAttribute('data-error');
       text('wm-telescopic-motion-status','');
       byId('wm-telescopic-motion')?.setAttribute('aria-pressed','false');
       text('calc-result-per-window','—'); text('calc-result-total','—');
@@ -709,6 +710,7 @@
       const motion=new AbortController();
       this.motionListener=motion;
       control.disabled=true;assign(byId('wm-telescopic-room-view'),'disabled',true);
+      byId('wm-telescopic-motion-status')?.removeAttribute('data-error');
       text('wm-telescopic-motion-status',open?'Opening panels…':'Closing panels…');
       const done=()=>{
         if(motion.signal.aborted)return;
@@ -724,7 +726,7 @@
         }
       };
       image.addEventListener('load',()=>{this.settleTimer=setTimeout(done,reduce?0:motionMs);},{once:true,signal:motion.signal});
-      image.addEventListener('error',()=>{control.disabled=false;assign(byId('wm-telescopic-room-view'),'disabled',false);text('wm-telescopic-motion-status','Movement preview could not load. Try again.');},{once:true,signal:motion.signal});
+      image.addEventListener('error',()=>{control.disabled=false;assign(byId('wm-telescopic-room-view'),'disabled',false);byId('wm-telescopic-motion-status')?.setAttribute('data-error','true');text('wm-telescopic-motion-status','Movement preview could not load. Try again.');},{once:true,signal:motion.signal});
       this.showDrawing(new XMLSerializer().serializeToString(doc.documentElement));
     }
     serviceNote(area){
@@ -735,19 +737,35 @@
     setMotionControl(open,panels){
       const button=byId('wm-telescopic-motion');
       if(!button)return;
-      const s=this.current?.resolved;
-      const centre=s?.configuration==='2+2';
-      const right=s?.stackSide!=='left';
-      button.setAttribute('aria-label',open?'Close panels':'Open panels');
-      button.title=open?'Close panels':'Open panels';
-      button.querySelector('span').textContent=centre?(open?'→←':'←→'):((right!==open)?'→':'←');
-      if(s&&panels?.length){
-        const root=new DOMParser().parseFromString(this.slideSvg,'image/svg+xml').documentElement;
-        const box=(root.getAttribute('viewBox')||'').split(/[,\s]+/).map(Number);
-        const leaves=panels.filter(p=>!p.fixed);
-        const p=right&&!centre?leaves[leaves.length-1]:leaves[0];
-        const target=p&&box[2]>0?100*(p.x+(open?p.delta:0)+p.width/2-box[0])/box[2]:50;
-        button.style.setProperty('--motion-x',Math.min(90,Math.max(10,target))+'%');
+      // The entire drawing is one accessible tap surface, not a floating
+      // control. These small, non-interactive arrows show native leaf travel.
+      button.classList.add('wm-telescopic-motion-surface');
+      button.setAttribute('aria-label',open?'Tap drawing to close panels':'Tap drawing to open panels');
+      button.setAttribute('aria-pressed',String(open));
+      button.removeAttribute('title');
+      button.replaceChildren();
+      if(!this.slideSvg||!panels?.length)return;
+      const root=new DOMParser().parseFromString(this.slideSvg,'image/svg+xml').documentElement;
+      const box=(root.getAttribute('viewBox')||'').trim().split(/[,\s]+/).map(Number);
+      if(box.length!==4||box.some(x=>!Number.isFinite(x))||box[2]<=0||box[3]<=0)return;
+      const shown=new Set();
+      for(const panel of panels){
+        if(panel.fixed||!panel.delta)continue;
+        const rect=panel.node.querySelector(':scope > rect[data-profile-coat]');
+        const y=Number(rect?.getAttribute('y')),height=Number(rect?.getAttribute('height'));
+        if(!Number.isFinite(y)||!Number.isFinite(height)||height<=0)continue;
+        const px=100*(panel.x+(open?panel.delta:0)+panel.width/2-box[0])/box[2];
+        const py=100*(y+height*.12-box[1])/box[3];
+        const direction=(open?-panel.delta:panel.delta)>0?'→':'←';
+        const key=Math.round(px*10)+':'+Math.round(py*10)+':'+direction;
+        if(shown.has(key))continue;
+        shown.add(key);
+        const hint=document.createElement('span');
+        hint.className='wm-telescopic-direction';
+        hint.setAttribute('aria-hidden','true');hint.textContent=direction;
+        hint.style.left=Math.min(98,Math.max(2,px))+'%';
+        hint.style.top=Math.min(98,Math.max(2,py))+'%';
+        button.append(hint);
       }
     }
     weightLabel(d,qty){

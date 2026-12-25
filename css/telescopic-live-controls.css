@@ -155,3 +155,26 @@ button.wm-telescopic-motion:focus-visible, .wm-telescopic-small-action:focus-vis
 .wm-telescopic-gallery-card:focus-visible { outline:2px solid #3c77ae; outline-offset:2px; }
 .wm-telescopic-gallery-card img { width:100%; height:70px; object-fit:contain; }
 .wm-telescopic-gallery-card span { overflow-wrap:anywhere; }
+
+
+/* The door is itself the tap target; direction hints consume no layout space. */
+button.wm-telescopic-motion.wm-telescopic-motion-surface {
+  position:absolute; inset:0; width:100%; height:100%; min-width:0; min-height:0;
+  margin:0; transform:none; padding:0; border:0; border-radius:0;
+  background:transparent; box-shadow:none; touch-action:pan-y pinch-zoom;
+}
+button.wm-telescopic-motion.wm-telescopic-motion-surface:disabled {
+  opacity:1; cursor:default;
+}
+.wm-telescopic-direction {
+  position:absolute; transform:translate(-50%,-50%); pointer-events:none;
+  min-width:1.36rem; padding:.08rem .19rem; border-radius:4px;
+  background:rgba(255,255,255,.84); color:#123562;
+  font:700 clamp(.85rem,3vw,1.08rem)/1.05 system-ui; text-align:center;
+  box-shadow:0 1px 3px #0f172a30;
+}
+.wm-telescopic-motion-surface:disabled .wm-telescopic-direction { visibility:hidden; }
+#wm-telescopic-motion-status:not([data-error="true"]) {
+  position:absolute; width:1px; height:1px; min-height:0!important; padding:0;
+  margin:-1px!important; border:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+}
