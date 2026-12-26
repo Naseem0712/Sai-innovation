@@ -142,43 +142,43 @@
           "href": "/products/telescope-windows/telescopic-slim-sliding-door"
         },
         {
-          "label": "3-Panel Kitchen Partition",
+          "label": "Kitchen Glass Partition",
           "href": "/products/telescope-windows/3-panel-telescopic-kitchen-partition"
         },
         {
-          "label": "Centre-Opening 2+2 Partition",
+          "label": "Double Sliding Room Divider",
           "href": "/products/telescope-windows/centre-opening-2-plus-2-glass-partition"
         },
         {
-          "label": "4-Panel Fluted Telescopic Partition",
+          "label": "Fluted Glass Room Divider",
           "href": "/products/telescope-windows/4-panel-fluted-telescopic-glass-partition"
         },
         {
-          "label": "1+1 Sliding Partition with Fluted Band",
+          "label": "Two-Tone Glass Partition",
           "href": "/products/telescope-windows/1-plus-1-fluted-band-sliding-partition"
         },
         {
-          "label": "1+2 Clear Glass Shower Partition",
+          "label": "Wide Sliding Shower Partition",
           "href": "/products/telescope-windows/1-plus-2-clear-glass-telescopic-shower-partition"
         },
         {
-          "label": "1+1 NR Privacy Sliding Partition",
+          "label": "Privacy Glass Partition",
           "href": "/products/telescope-windows/1-plus-1-nr-privacy-sliding-glass-partition"
         },
         {
-          "label": "6-Panel Fluted Glass Partition",
+          "label": "Large Sliding Glass Wall",
           "href": "/products/telescope-windows/6-panel-telescopic-glass-partition"
         },
         {
-          "label": "Capsule Glass Partition",
+          "label": "Rounded Glass Partition",
           "href": "/products/telescope-windows/capsule-glass-partition"
         },
         {
-          "label": "Alternating Capsule Partition",
+          "label": "Alternating Curve Divider",
           "href": "/products/telescope-windows/alternating-capsule-partition"
         },
         {
-          "label": "Standalone Capsule Metal Divider",
+          "label": "Decorative Metal Room Divider",
           "href": "/products/telescope-windows/capsule-metal-room-divider"
         },
         {
@@ -186,7 +186,7 @@
           "href": "/products/telescope-windows/arched-glass-partition"
         },
         {
-          "label": "Georgian-Bar Glass Partition",
+          "label": "Black Frame Bar Partition",
           "href": "/products/telescope-windows/georgian-bar-glass-partition"
         }
       ]
