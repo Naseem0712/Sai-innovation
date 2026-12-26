@@ -848,7 +848,7 @@
           try{navigator.vibrate(12);}catch{}
         }
       };
-      image.addEventListener('load',()=>{this.settleTimer=setTimeout(done,reduce?0:motionMs);},{once:true,signal:motion.signal});
+      image.addEventListener('load',()=>{this.setMotionControl(open,panels,true);this.settleTimer=setTimeout(done,reduce?0:motionMs);},{once:true,signal:motion.signal});
       image.addEventListener('error',()=>{control.disabled=false;assign(byId('wm-telescopic-room-view'),'disabled',false);byId('wm-telescopic-motion-status')?.setAttribute('data-error','true');text('wm-telescopic-motion-status','Movement preview could not load. Try again.');},{once:true,signal:motion.signal});
       this.showDrawing(new XMLSerializer().serializeToString(doc.documentElement));
     }
@@ -857,21 +857,21 @@
         ? 'Delivery only. Your local installer fits it; we provide a fixing guide and support by video and phone. Freight is confirmed separately.'
         : (area==='hyderabad'?'Hyderabad':'Rest of Telangana')+' · Supply + fitting. Site preparation is separate.';
     }
-    setMotionControl(open,panels){
+    setMotionControl(open,panels,moving=false){
       const button=byId('wm-telescopic-motion');
       if(!button)return;
-      // The entire drawing is one accessible tap surface, not a floating
-      // control. These small, non-interactive arrows show native leaf travel.
       button.classList.add('wm-telescopic-motion-surface');
-      button.setAttribute('aria-label',open?'Tap drawing to close panels':'Tap drawing to open panels');
-      button.setAttribute('aria-pressed',String(open));
+      if(!moving){
+        button.setAttribute('aria-label',open?'Tap drawing to close panels':'Tap drawing to open panels');
+        button.setAttribute('aria-pressed',String(open));
+      }
       button.removeAttribute('title');
-      button.replaceChildren();
-      if(!this.slideSvg||!panels?.length)return;
+      button.dataset.moving=String(moving);
+      if(!this.slideSvg||!panels?.length){button.replaceChildren();return;}
       const root=new DOMParser().parseFromString(this.slideSvg,'image/svg+xml').documentElement;
       const box=(root.getAttribute('viewBox')||'').trim().split(/[,\s]+/).map(Number);
       if(box.length!==4||box.some(x=>!Number.isFinite(x))||box[2]<=0||box[3]<=0)return;
-      const shown=new Set();
+      const shown=new Set(), retained=new Set(), ns='http://www.w3.org/2000/svg';
       for(const panel of panels){
         if(panel.fixed||!panel.delta)continue;
         const rect=panel.node.querySelector(':scope > rect[data-profile-coat]');
@@ -879,17 +879,29 @@
         if(!Number.isFinite(y)||!Number.isFinite(height)||height<=0)continue;
         const px=100*(panel.x+(open?panel.delta:0)+panel.width/2-box[0])/box[2];
         const py=100*(y+height*.12-box[1])/box[3];
-        const direction=(open?-panel.delta:panel.delta)>0?'→':'←';
+        const direction=(moving?(open?panel.delta:-panel.delta):(open?-panel.delta:panel.delta))>0?1:-1;
         const key=Math.round(px*10)+':'+Math.round(py*10)+':'+direction;
-        if(shown.has(key))continue;
-        shown.add(key);
-        const hint=document.createElement('span');
-        hint.className='wm-telescopic-direction';
-        hint.setAttribute('aria-hidden','true');hint.textContent=direction;
+        let hint=button.querySelector('[data-motion-ordinal="'+panel.ordinal+'"]');
+        if(!hint){
+          hint=document.createElement('span');
+          hint.className='wm-telescopic-direction';
+          hint.dataset.motionOrdinal=String(panel.ordinal);
+          hint.setAttribute('aria-hidden','true');
+          const svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+          svg.setAttribute('viewBox','0 0 20 14');svg.setAttribute('aria-hidden','true');
+          path.setAttribute('d','M2 7H17M12 2L17 7L12 12');
+          path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');
+          path.setAttribute('stroke-width','1.7');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');
+          svg.append(path);hint.append(svg);button.append(hint);
+        }
+        retained.add(hint);
         hint.style.left=Math.min(98,Math.max(2,px))+'%';
         hint.style.top=Math.min(98,Math.max(2,py))+'%';
-        button.append(hint);
+        hint.style.setProperty('--wm-direction',String(direction));
+        hint.style.opacity=(!moving&&shown.has(key))?'0':'1';
+        shown.add(key);
       }
+      for(const hint of button.querySelectorAll('.wm-telescopic-direction'))if(!retained.has(hint))hint.remove();
     }
     weightLabel(d,qty){
       const present=n=>Number.isFinite(n)&&n>0;
